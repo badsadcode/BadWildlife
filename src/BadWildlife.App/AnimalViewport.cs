@@ -58,7 +58,7 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
     public void Frame()
     {
         if (_animal is null) return;
-        var (min, max) = _animal.Lods[0].Mesh.Bounds();
+        var (min, max) = _animal.Lods[0].Bounds();
         float size = Vector3.Distance(min, max) + (_lod < 0 ? AnimalRenderer.Spacing(_animal) * (_animal.Lods.Count - 1) : 0);
         _target = new Vector3(0, (min.Y + max.Y) * 0.48f, (min.Z + max.Z) / 2);
         _distance = size * 1.75f;

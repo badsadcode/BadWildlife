@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace BadWildlife.Core;
 
-/// <summary>Skinned glTF 2.0 binary with no extensions and no textures: one material, one skeleton, looping clips.</summary>
+/// <summary>Skinned glTF 2.0 binary with no extensions: one skeleton, looping clips, and a second alpha-tested material if there is fur.</summary>
 public static class GlbWriter
 {
     /// <summary>Every level becomes its own mesh node on the shared skeleton, with its switching distance in the node's extras.</summary>
@@ -28,12 +28,14 @@ public static class GlbWriter
             nodes.Add(node);
         }
         var meshes = new List<object>();
+        bool furry = lods.Any(l => l.Fur is not null);
+        var furTexture = lods.Select(l => l.FurTexture).FirstOrDefault(t => t is not null);
         foreach (var lod in lods)
         {
             string id = $"{name}_{lod.Label}";
             object extras = float.IsFinite(lod.MaxDistance) ? new { lod = lod.Label, maxDistance = lod.MaxDistance } : new { lod = lod.Label };
             nodes.Add(new { name = id, mesh = meshes.Count, skin = 0, extras });
-            meshes.Add(new { name = id, primitives = new[] { Geometry(lod.Mesh) } });
+            meshes.Add(new { name = id, primitives = lod.Fur is null ? new[] { Geometry(lod.Mesh, 0, false) } : [Geometry(lod.Mesh, 0, false), Geometry(lod.Fur, 1, furTexture is not null)] });
         }
 
         int inverse = Accessor(bones.Count, 5126, "MAT4", 64, (s, i) =>
@@ -49,10 +51,20 @@ public static class GlbWriter
             ["scenes"] = new[] { new { name, nodes = new[] { 0 }.Concat(Enumerable.Range(bones.Count, lods.Count)) } },
             ["nodes"] = nodes,
             ["meshes"] = meshes,
-            ["materials"] = new[] { new { name = "Coat", pbrMetallicRoughness = new { metallicFactor = 0, roughnessFactor = 0.85 } } },
+            ["materials"] = furry ? new object[] { CoatMaterial(), FurMaterial() } : [CoatMaterial()],
             ["skins"] = new[] { new { name = "Skeleton", skeleton = 0, inverseBindMatrices = inverse, joints = Enumerable.Range(0, bones.Count) } },
             ["animations"] = animal.Clips.Select(Animation).ToList(),
         };
+        if (furTexture is not null)
+        {
+            Align();
+            byte[] png = furTexture.ToPng();
+            views.Add(new { buffer = 0, byteOffset = (int)bin.Length, byteLength = png.Length });
+            bin.Write(png);
+            root["images"] = new[] { new { name = "Fur", bufferView = views.Count - 1, mimeType = "image/png" } };
+            root["samplers"] = new[] { new { magFilter = 9729, minFilter = 9987, wrapS = 33071, wrapT = 33071 } };
+            root["textures"] = new[] { new { source = 0, sampler = 0 } };
+        }
         Align();
         root["buffers"] = new[] { new { byteLength = (int)bin.Length } };
         root["bufferViews"] = views;
@@ -69,7 +81,13 @@ public static class GlbWriter
         w.Flush();
         return glb.ToArray();
 
-        object Geometry(AnimalMesh mesh)
+        object CoatMaterial() => new { name = "Coat", pbrMetallicRoughness = new { metallicFactor = 0, roughnessFactor = 0.85 } };
+
+        object FurMaterial() => furTexture is null
+            ? new { name = "Fur", pbrMetallicRoughness = new { metallicFactor = 0, roughnessFactor = 0.85 } }
+            : new { name = "Fur", alphaMode = "MASK", alphaCutoff = FurTexture.Cutoff, pbrMetallicRoughness = new { baseColorTexture = new { index = 0 }, metallicFactor = 0, roughnessFactor = 0.85 } };
+
+        object Geometry(AnimalMesh mesh, int material, bool textured)
         {
             var v = mesh.Vertices;
             var (min, max) = mesh.Bounds();
@@ -84,12 +102,13 @@ public static class GlbWriter
                 ["JOINTS_0"] = Accessor(v.Length, 5121, "VEC4", 4, (s, i) => BinaryPrimitives.WriteUInt32LittleEndian(s, v[i].Joints)),
                 ["WEIGHTS_0"] = Accessor(v.Length, 5121, "VEC4", 4, (s, i) => PackWeights(s, v[i].Weights), normalized: true),
             };
+            if (textured) attributes["TEXCOORD_0"] = Accessor(v.Length, 5126, "VEC2", 8, (s, i) => Floats(s, v[i].Uv.X, v[i].Uv.Y));
             bool wide = v.Length > 65535;
             int indices = Accessor(mesh.Indices.Length, wide ? 5125 : 5123, "SCALAR", wide ? 4 : 2, (s, i) =>
             {
                 if (wide) BinaryPrimitives.WriteInt32LittleEndian(s, mesh.Indices[i]); else BinaryPrimitives.WriteUInt16LittleEndian(s, (ushort)mesh.Indices[i]);
             }, target: 34963);
-            return new { attributes, indices, material = 0 };
+            return new { attributes, indices, material };
         }
 
         object Animation(Clip clip)
@@ -166,7 +185,7 @@ public static class AnimalExporter
         var written = new List<string>();
         if (together) Write($"{name}.glb", GlbWriter.Encode(animal, name, animal.Lods));
         else foreach (var lod in animal.Lods) Write($"{name}_{lod.Label}.glb", GlbWriter.Encode(animal, name, [lod]));
-        Write($"{name}.png", Rasterizer.Draw(animal.Lods[0].Mesh, 512).ToPng());
+        Write($"{name}.png", Rasterizer.Draw(animal.Lods[0], 512).ToPng());
         Write($"{name}.wildlife.json", Encoding.UTF8.GetBytes(animal.Recipe.ToJson()));
         return written;
 

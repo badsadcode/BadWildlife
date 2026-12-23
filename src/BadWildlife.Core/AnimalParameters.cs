@@ -79,6 +79,15 @@ public static class AnimalParameters
         new("TailAngle", "Droop", "Tail", -60, 100, 1, 0.15f),
         new("TailBrush", "Brush", "Tail", 0, 1, 0.01f, 0.2f),
 
+        new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0),
+        new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f),
+        new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f),
+        new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f),
+        new("BackFur", "Back crest", "Fur", 0, 1, 0.01f, 0.2f),
+        new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f),
+        new("TailFur", "Tail", "Fur", 0, 1, 0.01f, 0.2f),
+        new("BodyFur", "Whole body", "Fur", 0, 1, 0.01f, 0.2f),
+
         new("AntlerSize", "Antler size", "Weapons", 0, 1.6f, 0.01f, 0.4f),
         new("AntlerPoints", "Antler points", "Weapons", 1, 8, 1, 0.5f),
         new("TuskSize", "Tusks", "Weapons", 0, 0.3f, 0.005f, 0.4f),
@@ -136,7 +145,7 @@ public static class AnimalParameters
             r.WaistDepth *= Lerp(1, 0.9f);
             r.LegThickness *= Lerp(1, 1.12f);
             r.TailLength *= Lerp(1, 0.75f);
-            r.Hump *= 1 - y; r.Ruff *= 1 - y; r.Mane *= 1 - y;
+            r.Hump *= 1 - y; r.Ruff *= 1 - y; r.Mane *= 1 - y; r.BackFur *= 1 - y; r.FurLength *= Lerp(1, 0.7f);
             r.AntlerSize *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
         }

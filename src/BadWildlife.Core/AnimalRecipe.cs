@@ -92,6 +92,21 @@ public sealed class AnimalRecipe
     /// <summary>0 is widest at the root, 1 is a brush widest near the end.</summary>
     public float TailBrush { get; set; }
 
+    // Fur: tufts of longer hair on cards. The regions set both how dense and how long it is there.
+    /// <summary>Share of the triangle budget spent on tufts; 0 leaves them out.</summary>
+    public float FurShare { get; set; } = 0.25f;
+    public float FurLength { get; set; }
+    /// <summary>0 lies flat, 1 stands on end.</summary>
+    public float FurLift { get; set; } = 0.35f;
+    /// <summary>Neck, throat, breast and cheeks.</summary>
+    public float NeckFur { get; set; }
+    /// <summary>A crest along the spine, from the ears to the hips.</summary>
+    public float BackFur { get; set; }
+    public float BellyFur { get; set; }
+    public float TailFur { get; set; }
+    /// <summary>Shaggy all over, except face and lower legs.</summary>
+    public float BodyFur { get; set; }
+
     // Weapons
     public float AntlerSize { get; set; }
     public int AntlerPoints { get; set; } = 4;

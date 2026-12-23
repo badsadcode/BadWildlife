@@ -5,8 +5,9 @@ namespace BadWildlife.Core;
 
 /// <param name="Joints">Four bone indices, one byte each, lowest byte first.</param>
 /// <param name="Color">Linear RGB.</param>
+/// <param name="Uv">Only used by fur; the body has no texture.</param>
 [StructLayout(LayoutKind.Sequential)]
-public readonly record struct Vertex(Vector3 Position, Vector3 Normal, Vector3 Color, uint Joints, Vector4 Weights)
+public readonly record struct Vertex(Vector3 Position, Vector3 Normal, Vector3 Color, uint Joints, Vector4 Weights, Vector2 Uv = default)
 {
     public int Joint(int i) => (int)(Joints >> (i * 8) & 255);
 }
@@ -52,6 +53,7 @@ internal sealed class MeshBuilder
     private readonly List<int> _indices = [];
 
     public int TriangleCount => _indices.Count / 3;
+    public Point this[int i] => _points[i];
     public int Add(Point p) { _points.Add(p); return _points.Count - 1; }
     public void Triangle(int a, int b, int c) { _indices.Add(a); _indices.Add(b); _indices.Add(c); }
 

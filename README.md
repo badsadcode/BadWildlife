@@ -6,8 +6,9 @@ Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad 
 
 Deer, fox, wolf, bear, boar and rabbit, each with:
 
-- one mesh, one material and **no textures**; colours and soft shading live in the vertices
-- a triangle budget you choose (150 to 12,000; the presets use 1,200 to 1,800)
+- a body with one material and **no texture**; colours and soft shading live in the vertices
+- tufts of longer hair for ruffs, manes, crests and tails, with one shared 256×256 texture
+- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 1,800)
 - three levels of detail on one 31-bone skeleton
 - looping idle, walk and run, with planted feet
 - two styles: smooth *stylized* and faceted *low-poly*
@@ -30,11 +31,18 @@ dotnet run -c Release --project src/BadWildlife.App
 
 Pick an animal, move sliders, click a variation to breed the next batch from it, and press **Export GLB**. The lock beside a slider keeps that setting out of the variations.
 
+## Fur
+
+Tufts are flat cards rooted in the skin. They take their colour and light from the skin below, so one grey texture serves every animal. The **Fur** sliders set where they grow, how long they are and which share of the triangles they get; a share of 0 leaves them out, and with them the texture and the second material. The low-poly style uses solid pointed tufts without a texture. The farthest level of detail has no fur.
+
+Tufts cover skin well where they are dense. A small share spread over a whole body looks moth-eaten: prefer one or two regions.
+
 ## Command line
 
 ```
 dotnet run -c Release --project src/BadWildlife.Cli -- export --species fox --seed 7 --out out
 dotnet run -c Release --project src/BadWildlife.Cli -- export --species wolf --style lowpoly --budget 900 --variants 5 --out out
+dotnet run -c Release --project src/BadWildlife.Cli -- export --species bear --fur 0 --out out
 dotnet run -c Release --project src/BadWildlife.Cli -- export --recipe out/Fox.wildlife.json --out out
 dotnet run -c Release --project src/BadWildlife.Cli -- sheet --view run --out run.png
 ```
@@ -44,13 +52,14 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 ## Using the files
 
 - Metres, +Y up, facing +Z, feet at the origin.
+- Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
 - Clips are `Idle-loop`, `Walk-loop` and `Run-loop`; Godot reads the ending and loops them.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
 
 ## How it works
 
-`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` (ears, eyes, antlers, hooves…) → `Export`. `Motion` makes the clips by placing the feet and solving the legs.
+`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` (ears, eyes, antlers, hooves…) → `Fur` → `Export`. `Motion` makes the clips by placing the feet and solving the legs.
 
 A new four-legged animal is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs).
 
@@ -60,4 +69,4 @@ A new four-legged animal is a new preset in [Species.cs](src/BadWildlife.Core/Sp
 dotnet test -c Release
 ```
 
-They take about a minute, and check budgets, closed surfaces, bone weights, repeatability, planted feet, smooth loops and the exported files.
+They take a minute or two, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops and the exported files.

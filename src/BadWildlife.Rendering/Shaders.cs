@@ -13,12 +13,15 @@ internal static class Shaders
         layout(location = 2) in vec3 aColor;
         layout(location = 3) in uvec4 aJoints;
         layout(location = 4) in vec4 aWeights;
+        layout(location = 5) in vec2 aUv;
         uniform mat4 uViewProjection;
         uniform mat4 uBones[{{MaxBones}}];
         uniform vec3 uOffset;
         out vec3 vNormal;
         out vec3 vColor;
+        out vec2 vUv;
         void main() {
+            vUv = aUv;
             mat4 skin = uBones[aJoints.x] * aWeights.x + uBones[aJoints.y] * aWeights.y + uBones[aJoints.z] * aWeights.z + uBones[aJoints.w] * aWeights.w;
             vNormal = mat3(skin) * aNormal;
             vColor = aColor;
@@ -29,14 +32,20 @@ internal static class Shaders
     public const string AnimalFragment = """
         in vec3 vNormal;
         in vec3 vColor;
+        in vec2 vUv;
         uniform int uMode;
+        uniform int uCutout; // 1 for tufts, whose texture has holes
+        uniform sampler2D uStrands;
+        uniform float uCutoff;
         out vec4 oColor;
         void main() {
             if (uMode == 1) { oColor = vec4(sqrt(vColor * 1.4 + 0.12), 1.0); return; }
+            vec4 strand = texture(uStrands, vUv);
+            if (uCutout == 1 && strand.a < uCutoff) discard;
             vec3 n = normalize(vNormal);
             float sun = max(dot(n, normalize(vec3(0.45, 0.8, 0.5))), 0.0);
             vec3 light = vec3(1.75, 1.6, 1.35) * sun + vec3(0.42, 0.47, 0.55) * (0.75 + 0.25 * n.y);
-            vec3 c = vColor * light;
+            vec3 c = vColor * light * (uCutout == 1 ? strand.rgb : vec3(1.0));
             if (uMode == 2) c = mix(c, vec3(0.30), 0.75);
             oColor = vec4(sqrt(c), 1.0); // stored as square root: keeps dark fur smooth in 8 bits
         }

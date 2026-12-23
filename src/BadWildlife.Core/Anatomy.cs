@@ -110,6 +110,12 @@ public sealed class Anatomy
         return TailRoot + (TailDirection * t + up * t * t * 0.16f) * Recipe.TailLength;
     }
 
+    public float TailRadius(float t)
+    {
+        float thin = 1 - 0.72f * t, brush = 0.40f + 0.60f * MathF.Sin(MathF.PI * MathF.Pow(t, 0.9f) * 0.90f);
+        return Recipe.TailThickness * (thin + (brush - thin) * Recipe.TailBrush);
+    }
+
     public Vector3 this[int bone] => Bones[bone].Position;
 
     private static Vector3 Bend(Vector3 a, Vector3 b, float at, float amount, int forward)

@@ -2,8 +2,24 @@ using System.Numerics;
 
 namespace BadWildlife.Core;
 
+/// <param name="Fur">Tufts of longer hair; null if this level has none.</param>
+/// <param name="FurTexture">Cuts strands out of the tufts; null if they are solid.</param>
 /// <param name="MaxDistance">Metres from the camera up to which this level looks right; infinite for the last one.</param>
-public sealed record AnimalLod(string Label, AnimalMesh Mesh, float MaxDistance);
+public sealed record AnimalLod(string Label, AnimalMesh Mesh, AnimalMesh? Fur, Image? FurTexture, float MaxDistance)
+{
+    public int TriangleCount => Mesh.TriangleCount + (Fur?.TriangleCount ?? 0);
+    public int VertexCount => Mesh.Vertices.Length + (Fur?.Vertices.Length ?? 0);
+
+    public (Vector3 Min, Vector3 Max) Bounds()
+    {
+        var (min, max) = Mesh.Bounds();
+        if (Fur is null) return (min, max);
+        var (a, b) = Fur.Bounds();
+        return (Vector3.Min(min, a), Vector3.Max(max, b));
+    }
+
+    public AnimalLod Skinned(ReadOnlySpan<Matrix4x4> palette) => this with { Mesh = Mesh.Skinned(palette), Fur = Fur?.Skinned(palette) };
+}
 
 /// <summary>A finished animal: one skeleton, a few levels of detail that share it, and its movements. Lengths are metres.</summary>
 public sealed class Animal
@@ -11,6 +27,10 @@ public sealed class Animal
     private static readonly float[] LodShares = [1, 0.45f, 0.20f];
     private const float Cell = 1 / 84f; // shoulder heights
     private const int WeightSmoothing = 7;
+    /// <summary>Levels with fur; farther ones do without.</summary>
+    private const int FurryLods = 2;
+    /// <summary>Losing the fur counts as an error of this share of its length.</summary>
+    private const float FurError = 0.2f;
     /// <summary>Pixels per radian at 1080p with a 40° view, divided by the 1.5 pixels of error we let pass.</summary>
     private const float ErrorToDistance = 1480 / 1.5f;
 
@@ -47,10 +67,12 @@ public sealed class Animal
         weights = Diffuse(weights, bones, triangles, vertices.Count);
         var simplifier = new Simplifier(vertices, triangles, colors, weights, bones);
 
-        var meshes = new List<(AnimalMesh Mesh, float Error)>();
+        var meshes = new List<(AnimalMesh Mesh, AnimalMesh? Fur, float Error)>();
         foreach (float share in shares)
         {
             int budget = Math.Max(60, (int)(r.TriangleBudget * share));
+            var fur = new Fur(anatomy, field, coat);
+            int furBudget = meshes.Count < FurryLods ? fur.Plan(budget) : 0;
             var builder = new MeshBuilder();
             Features features;
             int detail = budget >= 1000 ? 3 : budget >= 420 ? 2 : budget >= 180 ? 1 : 0;
@@ -62,12 +84,16 @@ public sealed class Animal
                 if (detail == 0 || builder.TriangleCount <= budget * 0.42f) break;
                 detail--;
             }
-            simplifier.Reduce((budget - builder.TriangleCount) / 2);
+            simplifier.Reduce((budget - furBudget - builder.TriangleCount) / 2);
             var body = simplifier.Snapshot();
-            AddBody(builder, body, field, coat, bones, parts, features.Opposite);
-            meshes.Add((builder.Build(r.Style, r.Size), Deviation(field, body) * r.Size));
+            AddBody(builder, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null);
+            if (furBudget > 0) fur.AddTail(features.TailWeights);
+            var tufts = furBudget > 0 ? fur.Build(furBudget, features.Opposite) : null;
+            float error = Deviation(field, body);
+            if (tufts is null && meshes.Count > 0 && meshes[^1].Fur is not null) error = MathF.Max(error, r.FurLength * FurError);
+            meshes.Add((builder.Build(r.Style, r.Size), tufts, error * r.Size));
         }
-        var lods = meshes.Select((m, i) => new AnimalLod($"LOD{i}", m.Mesh, i == meshes.Count - 1 ? float.PositiveInfinity : MathF.Round(meshes[i + 1].Error * ErrorToDistance, 1))).ToList();
+        var lods = meshes.Select((m, i) => new AnimalLod($"LOD{i}", m.Mesh, m.Fur, m.Fur is not null && r.Style == AnimalStyle.Stylized ? FurTexture.Image : null, i == meshes.Count - 1 ? float.PositiveInfinity : MathF.Round(meshes[i + 1].Error * ErrorToDistance, 1))).ToList();
         for (int i = 1; i < lods.Count - 1; i++) // switches must come in order
             if (lods[i].MaxDistance < lods[i - 1].MaxDistance * 1.3f) lods[i] = lods[i] with { MaxDistance = lods[i - 1].MaxDistance * 1.3f };
         return new Animal { Recipe = recipe.Clone(), Individual = r, Anatomy = anatomy, Lods = lods, Clips = Motion.Build(anatomy) };
@@ -99,7 +125,7 @@ public sealed class Animal
         return weights;
     }
 
-    private static void AddBody(MeshBuilder builder, (Vector3[] Positions, float[] Weights, int[] Triangles) body, Field field, Coat coat, int bones, int parts, Func<int, int> opposite)
+    private static void AddBody(MeshBuilder builder, (Vector3[] Positions, float[] Weights, int[] Triangles) body, Field field, Coat coat, int bones, int parts, Func<int, int> opposite, Fur? fur)
     {
         int count = body.Positions.Length;
         var left = new int[count];
@@ -128,6 +154,7 @@ public sealed class Animal
             int a = body.Triangles[i], b = body.Triangles[i + 1], c = body.Triangles[i + 2];
             builder.Triangle(left[a], left[b], left[c]);
             builder.Triangle(right[a], right[c], right[b]);
+            fur?.AddSkin(builder[left[a]], builder[left[b]], builder[left[c]], bones);
         }
     }
 
@@ -143,7 +170,7 @@ public sealed class Animal
         return 1 - 0.55f * MathF.Min(1, blocked * 0.7f);
     }
 
-    private static (uint Joints, Vector4 Weights) Strongest(ReadOnlySpan<float> shares)
+    internal static (uint Joints, Vector4 Weights) Strongest(ReadOnlySpan<float> shares)
     {
         Span<float> rest = stackalloc float[shares.Length];
         shares.CopyTo(rest);

@@ -150,7 +150,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private static Core.Image Thumbnail(AnimalRecipe recipe) => Rasterizer.Draw(Animal.Preview(recipe).Lods[0].Mesh, 128);
+    private static Core.Image Thumbnail(AnimalRecipe recipe) => Rasterizer.Draw(Animal.Preview(recipe).Lods[0], 128);
 
     private static WriteableBitmap ToBitmap(Core.Image image)
     {
@@ -191,11 +191,11 @@ public sealed partial class MainWindow : Window
     {
         if (_session.Animal is not { } animal) return;
         var parts = new List<string>();
-        if (LodList.SelectedIndex == 3) parts.AddRange(animal.Lods.Select(l => $"{l.Label}: {l.Mesh.TriangleCount:N0} triangles, {Range(l)}"));
+        if (LodList.SelectedIndex == 3) parts.AddRange(animal.Lods.Select(l => $"{l.Label}: {l.TriangleCount:N0} triangles, {Range(l)}"));
         else
         {
             var lod = animal.Lods[Math.Clamp(LodList.SelectedIndex, 0, animal.Lods.Count - 1)];
-            parts.AddRange([$"{lod.Label}: {lod.Mesh.TriangleCount:N0} triangles", $"{lod.Mesh.Vertices.Length:N0} vertices", Range(lod), $"{animal.Anatomy.Bones.Count} bones", "1 draw call", "no texture"]);
+            parts.AddRange([$"{lod.Label}: {lod.TriangleCount:N0} triangles", $"{lod.VertexCount:N0} vertices", Range(lod), $"{animal.Anatomy.Bones.Count} bones", lod.Fur is null ? "1 draw call" : "2 draw calls", lod.FurTexture is { } t ? $"{t.Width}² fur texture" : "no texture"]);
         }
         if (animal.Clips.FirstOrDefault(c => c.Name == Viewport.Playing) is { } clip)
             parts.Add($"{clip.Name}: {clip.Duration:0.00} s" + (clip.Speed > 0 ? $" at {clip.Speed:0.0} m/s" : ""));

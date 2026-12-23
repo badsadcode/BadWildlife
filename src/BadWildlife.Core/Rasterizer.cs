@@ -9,13 +9,13 @@ public static class Rasterizer
     private static readonly Vector3 Sun = Vector3.Normalize(new Vector3(0.45f, 0.8f, 0.5f));
 
     /// <summary>Lit picture on a transparent background. Yaw 0 looks at the face, 1.57 at the left flank.</summary>
-    /// <param name="frame">Bounds to fit in view; the mesh's own if left out. Pass the same ones for every frame of a movement.</param>
-    public static Image Draw(AnimalMesh mesh, int size, float yaw = 0.95f, float pitch = 0.18f, (Vector3 Min, Vector3 Max)? frame = null)
+    /// <param name="frame">Bounds to fit in view; the animal's own if left out. Pass the same ones for every frame of a movement.</param>
+    public static Image Draw(AnimalLod lod, int size, float yaw = 0.95f, float pitch = 0.18f, (Vector3 Min, Vector3 Max)? frame = null)
     {
         var back = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
         var right = new Vector3(MathF.Cos(yaw), 0, -MathF.Sin(yaw));
         var up = Vector3.Cross(back, right);
-        var (min, max) = frame ?? mesh.Bounds();
+        var (min, max) = frame ?? lod.Bounds();
         Vector2 low = new(float.MaxValue), high = new(float.MinValue);
         for (int i = 0; i < 8; i++)
         {
@@ -30,34 +30,46 @@ public static class Rasterizer
         var depth = new float[n * n];
         Array.Fill(depth, float.MinValue);
         var color = new Vector3[n * n];
-        var points = new Vector3[mesh.Vertices.Length];
-        for (int i = 0; i < points.Length; i++)
+        Paint(lod.Mesh, false);
+        if (lod.Fur is not null) Paint(lod.Fur, true);
+
+        void Paint(AnimalMesh mesh, bool fur)
         {
-            var p = mesh.Vertices[i].Position;
-            points[i] = new((Vector3.Dot(p, right) - center.X) * scale + n / 2f, n / 2f - (Vector3.Dot(p, up) - center.Y) * scale, Vector3.Dot(p, back));
-        }
-        for (int t = 0; t < mesh.Indices.Length; t += 3)
-        {
-            int ia = mesh.Indices[t], ib = mesh.Indices[t + 1], ic = mesh.Indices[t + 2];
-            Vector3 a = points[ia], b = points[ib], c = points[ic];
-            float area = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
-            if (area >= 0) continue; // y points down here, so front faces have negative area
-            int x0 = Math.Max(0, (int)MathF.Min(a.X, MathF.Min(b.X, c.X))), x1 = Math.Min(n - 1, (int)MathF.Max(a.X, MathF.Max(b.X, c.X)));
-            int y0 = Math.Max(0, (int)MathF.Min(a.Y, MathF.Min(b.Y, c.Y))), y1 = Math.Min(n - 1, (int)MathF.Max(a.Y, MathF.Max(b.Y, c.Y)));
-            for (int y = y0; y <= y1; y++)
-                for (int x = x0; x <= x1; x++)
-                {
-                    float px = x + 0.5f, py = y + 0.5f;
-                    float wa = ((b.X - px) * (c.Y - py) - (b.Y - py) * (c.X - px)) / area, wb = ((c.X - px) * (a.Y - py) - (c.Y - py) * (a.X - px)) / area, wc = 1 - wa - wb;
-                    if (wa < 0 || wb < 0 || wc < 0) continue;
-                    float z = a.Z * wa + b.Z * wb + c.Z * wc;
-                    int at = y * n + x;
-                    if (z <= depth[at]) continue;
-                    depth[at] = z;
-                    var normal = Vector3.Normalize(mesh.Vertices[ia].Normal * wa + mesh.Vertices[ib].Normal * wb + mesh.Vertices[ic].Normal * wc);
-                    var fur = mesh.Vertices[ia].Color * wa + mesh.Vertices[ib].Color * wb + mesh.Vertices[ic].Color * wc;
-                    color[at] = fur * (new Vector3(1.75f, 1.6f, 1.35f) * MathF.Max(0, Vector3.Dot(normal, Sun)) + new Vector3(0.42f, 0.47f, 0.55f) * (0.75f + 0.25f * normal.Y));
-                }
+            var points = new Vector3[mesh.Vertices.Length];
+            for (int i = 0; i < points.Length; i++)
+            {
+                var p = mesh.Vertices[i].Position;
+                points[i] = new((Vector3.Dot(p, right) - center.X) * scale + n / 2f, n / 2f - (Vector3.Dot(p, up) - center.Y) * scale, Vector3.Dot(p, back));
+            }
+            for (int t = 0; t < mesh.Indices.Length; t += 3)
+            {
+                int ia = mesh.Indices[t], ib = mesh.Indices[t + 1], ic = mesh.Indices[t + 2];
+                Vector3 a = points[ia], b = points[ib], c = points[ic];
+                float area = (b.X - a.X) * (c.Y - a.Y) - (b.Y - a.Y) * (c.X - a.X);
+                if (area >= 0) continue; // y points down here, so front faces have negative area
+                int x0 = Math.Max(0, (int)MathF.Min(a.X, MathF.Min(b.X, c.X))), x1 = Math.Min(n - 1, (int)MathF.Max(a.X, MathF.Max(b.X, c.X)));
+                int y0 = Math.Max(0, (int)MathF.Min(a.Y, MathF.Min(b.Y, c.Y))), y1 = Math.Min(n - 1, (int)MathF.Max(a.Y, MathF.Max(b.Y, c.Y)));
+                for (int y = y0; y <= y1; y++)
+                    for (int x = x0; x <= x1; x++)
+                    {
+                        float px = x + 0.5f, py = y + 0.5f;
+                        float wa = ((b.X - px) * (c.Y - py) - (b.Y - py) * (c.X - px)) / area, wb = ((c.X - px) * (a.Y - py) - (c.Y - py) * (a.X - px)) / area, wc = 1 - wa - wb;
+                        if (wa < 0 || wb < 0 || wc < 0) continue;
+                        float z = a.Z * wa + b.Z * wb + c.Z * wc;
+                        int at = y * n + x;
+                        if (z <= depth[at]) continue;
+                        var paint = mesh.Vertices[ia].Color * wa + mesh.Vertices[ib].Color * wb + mesh.Vertices[ic].Color * wc;
+                        if (fur && lod.FurTexture is { } texture)
+                        {
+                            var (light, alpha) = texture.Sample(mesh.Vertices[ia].Uv * wa + mesh.Vertices[ib].Uv * wb + mesh.Vertices[ic].Uv * wc);
+                            if (alpha < FurTexture.Cutoff) continue;
+                            paint *= light;
+                        }
+                        depth[at] = z;
+                        var normal = Vector3.Normalize(mesh.Vertices[ia].Normal * wa + mesh.Vertices[ib].Normal * wb + mesh.Vertices[ic].Normal * wc);
+                        color[at] = paint * (new Vector3(1.75f, 1.6f, 1.35f) * MathF.Max(0, Vector3.Dot(normal, Sun)) + new Vector3(0.42f, 0.47f, 0.55f) * (0.75f + 0.25f * normal.Y));
+                    }
+            }
         }
         var pixels = new byte[size * size * 4];
         for (int y = 0; y < size; y++)

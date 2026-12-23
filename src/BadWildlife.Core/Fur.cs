@@ -1,0 +1,295 @@
+using System.Numerics;
+
+namespace BadWildlife.Core;
+
+/// <summary>
+/// Tufts of longer hair: flat cards rooted in the skin, coloured and lit like the skin below so that they blend in.
+/// "Shingles" lie along the fur's direction and cover an area; "fins" stand on the animal's outline, where shingles are seen edge-on.
+/// Tufts are one-sided: a fin's mirrored twin shows its other side, and nothing is ever lit from behind.
+/// </summary>
+internal sealed class Fur
+{
+    /// <summary>The place a tuft can grow from.</summary>
+    /// <param name="Flow">Direction of the hair along the skin.</param>
+    /// <param name="Weight">Relative density, 0 to 1. Hair is shorter where it is sparse.</param>
+    private readonly record struct Root(Vector3 Position, Vector3 Normal, Vector3 Flow, Vector3 Color, uint Joints, Vector4 Weights, float Weight, bool Crest);
+
+    private const int CandidatesPerTuft = 14;
+    private readonly Anatomy _a;
+    private readonly AnimalRecipe _r;
+    private readonly Coat _coat;
+    private readonly Field _field;
+    private readonly bool _textured;
+    private readonly List<Root> _roots = [];
+    private float _area;
+
+    /// <summary>A textured card needs a rectangle; a solid tuft is a single pointed triangle.</summary>
+    private int TrianglesPerTuft => _textured ? 2 : 1;
+
+    public Fur(Anatomy anatomy, Field field, Coat coat)
+    {
+        (_a, _r, _field, _coat) = (anatomy, anatomy.Recipe, field, coat);
+        _textured = _r.Style == AnimalStyle.Stylized;
+    }
+
+    /// <summary>Triangles that will be used out of a budget, for both sides of the animal together.</summary>
+    public int Plan(int budget)
+    {
+        bool any = _r.FurLength > 0.005f && MathF.Max(MathF.Max(_r.NeckFur, _r.BackFur), MathF.Max(MathF.Max(_r.BellyFur, _r.BodyFur), _r.TailFur)) > 0.02f;
+        int tufts = any ? (int)(budget * _r.FurShare) / (2 * TrianglesPerTuft) : 0;
+        return tufts < 6 ? 0 : tufts * 2 * TrianglesPerTuft;
+    }
+
+    /// <summary>Offers one triangle of the left side of the body. Tufts are rooted on the real mesh, so they move exactly with it.</summary>
+    public void AddSkin(MeshBuilder.Point a, MeshBuilder.Point b, MeshBuilder.Point c, int bones)
+    {
+        const float spacing = 0.022f;
+        float area = Vector3.Cross(b.Position - a.Position, c.Position - a.Position).Length() / 2;
+        var rng = new Rng(Rng.Key(_r.Seed, 9000 + _roots.Count * 31 + (int)(a.Position.Z * 4096) * 7 + (int)(b.Position.Y * 4096)));
+        int count = (int)(area / (spacing * spacing) + rng.Value());
+        Span<float> parts = stackalloc float[Enum.GetValues<Part>().Length];
+        Span<float> unused = stackalloc float[bones], blend = stackalloc float[bones];
+        for (int i = 0; i < count; i++)
+        {
+            float u = rng.Value(), v = rng.Value();
+            if (u + v > 1) (u, v) = (1 - u, 1 - v);
+            float w = 1 - u - v;
+            var p = a.Position * w + b.Position * u + c.Position * v;
+            var n = Geo.SafeNormalize(a.Normal * w + b.Normal * u + c.Normal * v, Vector3.UnitY);
+            _field.Describe(p, unused, parts);
+            var (weight, crest) = Density(p, n, parts);
+            if (weight < 0.04f) continue;
+            blend.Clear();
+            for (int k = 0; k < 4; k++)
+            {
+                blend[Joint(a, k)] += a.Weights[k] * w;
+                blend[Joint(b, k)] += b.Weights[k] * u;
+                blend[Joint(c, k)] += c.Weights[k] * v;
+            }
+            var (joints, weights) = Animal.Strongest(blend);
+            _roots.Add(new Root(p, n, Along(Flow(n, parts), n), a.Color * w + b.Color * u + c.Color * v, joints, weights, weight, crest));
+            _area += spacing * spacing * weight;
+        }
+        static int Joint(MeshBuilder.Point p, int k) => (int)(p.Joints >> (k * 8) & 255);
+    }
+
+    public void AddTail(Func<float, (uint, Vector4)> weights)
+    {
+        if (_r.TailFur <= 0.02f) return;
+        const int steps = 26, around = 14;
+        var rng = new Rng(Rng.Key(_r.Seed, 8000));
+        for (int i = 0; i < steps; i++)
+            for (int k = 0; k < around; k++)
+            {
+                float t = (i + rng.Value()) / steps, angle = (k + rng.Value()) / around * MathF.PI - MathF.PI / 2; // left half
+                var axis = Vector3.Normalize(_a.TailPoint(t + 0.05f) - _a.TailPoint(t - 0.05f));
+                var up = Vector3.Cross(axis, Vector3.UnitX);
+                var n = Vector3.UnitX * MathF.Cos(angle) + up * MathF.Sin(angle);
+                float radius = _a.TailRadius(t);
+                var (joints, shares) = weights(t);
+                float weight = _r.TailFur * Coat.Smooth(-0.05f, 0.25f, t);
+                _roots.Add(new Root(_a.TailPoint(t) + n * radius * 0.82f, n, axis, _coat.Tail(t, n.Y), joints, shares, weight, false));
+                _area += radius * MathF.PI / around * _r.TailLength / steps * weight;
+            }
+    }
+
+    /// <summary>Where the longer hair grows.</summary>
+    private (float Weight, bool Crest) Density(Vector3 p, Vector3 n, ReadOnlySpan<float> parts)
+    {
+        float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], head = parts[(int)Part.Head], legs = parts[(int)Part.Leg];
+        // Only behind the eyes and below the ears; the face stays clean.
+        var q = (p - _a.Skull) / _r.HeadSize;
+        float cheek = head * Coat.Smooth(0.15f, -0.25f, Vector3.Dot(q, _a.HeadForward)) * Coat.Smooth(0.35f, -0.05f, Vector3.Dot(q, _a.HeadUp));
+        float front = torso * Coat.Smooth(_a.ShoulderZ - 0.10f, _a.ShoulderZ + 0.05f, p.Z);
+        float weight = _r.NeckFur * MathF.Max(MathF.Max(neck, front * 0.85f), cheek * 0.8f);
+
+        float behindEars = Coat.Smooth(-0.35f, -0.75f, Vector3.Dot(q, _a.HeadForward));
+        float back = _r.BackFur * (torso * Coat.Smooth(_a.HipZ - 0.05f, _a.ShoulderZ - 0.15f, p.Z) + neck + head * behindEars) * Coat.Smooth(0.75f, 0.93f, n.Y + (neck > 0.3f ? 0.12f : 0)) * Coat.Smooth(0.07f, 0.035f, p.X);
+        bool crest = back > weight && back > 0.04f;
+
+        float belly = _r.BellyFur * torso * Coat.Smooth(-0.25f, -0.7f, n.Y);
+        float upperLeg = legs * Coat.Smooth(MathF.Max(_r.HockHeight, _r.WristHeight) + 0.05f, MathF.Max(_r.HockHeight, _r.WristHeight) + 0.2f, p.Y);
+        float body = _r.BodyFur * MathF.Max(MathF.Min(1, torso + neck + upperLeg), cheek);
+        return (Math.Clamp(MathF.Max(MathF.Max(weight, back), MathF.Max(belly, body)), 0, 1), crest);
+    }
+
+    private Vector3 Flow(Vector3 n, ReadOnlySpan<float> parts)
+    {
+        var neck = Vector3.Normalize(_a[_a["Neck"]] - _a[_a["Head"]]);
+        float legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
+        return parts[(int)Part.Torso] * new Vector3(0, -0.35f - 1.5f * MathF.Max(0, n.Z), -1)
+            + parts[(int)Part.Neck] * (neck + new Vector3(0, -0.45f, 0))
+            + (parts[(int)Part.Head] + parts[(int)Part.Muzzle]) * (new Vector3(0, -0.4f, 0) - _a.HeadForward)
+            + legs * new Vector3(0, -1, -0.25f);
+    }
+
+    private static Vector3 Along(Vector3 flow, Vector3 n) => Geo.SafeNormalize(flow - n * Vector3.Dot(flow, n), Geo.Frame(n).N);
+
+    /// <summary>Grows tufts on both sides. <paramref name="triangles"/> comes from <see cref="Plan"/>.</summary>
+    public AnimalMesh? Build(int triangles, Func<int, int> opposite)
+    {
+        int wanted = triangles / (2 * TrianglesPerTuft);
+        if (wanted == 0 || _roots.Count == 0) return null;
+        var chosen = Spread(wanted);
+        // Fewer tufts get wider, so that the same skin stays covered.
+        float share = _area / chosen.Count * 2.6f;
+        var vertices = new List<Vertex>();
+        var indices = new List<int>();
+        for (int i = 0; i < chosen.Count; i++) Tuft(chosen[i], new Rng(Rng.Key(_r.Seed, 5000 + i)), share, vertices, indices, opposite);
+        return new AnimalMesh([.. vertices], [.. indices]);
+    }
+
+    /// <summary>Picks evenly spread roots, denser where the weight is higher: always the candidate farthest from those already taken.</summary>
+    private List<Root> Spread(int wanted)
+    {
+        var rng = new Rng(Rng.Key(_r.Seed, 7000));
+        var pool = _roots.OrderBy(_ => rng.Next()).Take(wanted * CandidatesPerTuft).ToArray();
+        var distance = new float[pool.Length];
+        Array.Fill(distance, float.MaxValue);
+        var chosen = new List<Root>();
+        int next = 0;
+        while (chosen.Count < Math.Min(wanted, pool.Length))
+        {
+            var root = pool[next];
+            chosen.Add(root);
+            distance[next] = -1;
+            int best = 0;
+            float most = -2;
+            for (int i = 0; i < pool.Length; i++)
+            {
+                if (distance[i] >= 0) distance[i] = MathF.Min(distance[i], Vector3.DistanceSquared(pool[i].Position, root.Position) * pool[i].Weight * (pool[i].Crest ? 2.5f : 1));
+                if (distance[i] > most) (most, best) = (distance[i], i);
+            }
+            next = best;
+        }
+        return chosen;
+    }
+
+    private void Tuft(in Root root, Rng rng, float area, List<Vertex> vertices, List<int> indices, Func<int, int> opposite)
+    {
+        Vector3 n = root.Normal, flow = root.Flow;
+        float length = _r.FurLength * (0.35f + 0.65f * root.Weight) * (0.8f + 0.4f * rng.Value());
+        float widest = _textured ? 1.25f : 0.7f;
+        float width = length * Math.Clamp(area / (length * length), root.Crest ? widest * 0.8f : 0.35f, widest);
+        float lift = (0.10f + 0.75f * _r.FurLift) * (0.8f + 0.4f * rng.Value()); // radians
+        bool fin = root.Crest || MathF.Abs(n.X) < 0.4f && rng.Value() < 0.65f;
+        Vector3 direction, side, light = n;
+        if (fin)
+        {
+            float lean = MathF.PI / 2 - MathF.Min(1.35f, lift * (root.Crest ? 2.2f : 1.4f) + 0.15f);
+            direction = n * MathF.Cos(lean) + flow * MathF.Sin(lean);
+            side = flow * MathF.Cos(lean) - n * MathF.Sin(lean);
+            light = Vector3.Normalize(n + Vector3.UnitX * 0.35f);
+        }
+        else
+        {
+            direction = flow * MathF.Cos(lift) + n * MathF.Sin(lift);
+            var across = Vector3.Cross(direction, n);
+            var (sin, cos) = MathF.SinCos(rng.Signed() * 0.7f);
+            side = Vector3.Normalize(across) * cos + Vector3.Cross(direction, Vector3.Normalize(across)) * sin;
+        }
+        var outward = fin ? Vector3.UnitX : n;
+        if (Vector3.Dot(Vector3.Cross(side, direction), outward) < 0) side = -side;
+
+        var start = root.Position - n * (0.006f + width * 0.05f) - direction * length * 0.06f;
+        var end = start + direction * length - Vector3.UnitY * length * 0.08f;
+        // Where the body curves up under a tuft, bend the tuft away: half-buried tips look like dirt.
+        float clearance = length * MathF.Sin(lift) * 0.9f;
+        for (int i = 0; i < 2; i++) end += n * MathF.Max(0, clearance - _field.Distance(end with { X = MathF.Abs(end.X) }));
+        // The strands of the texture are a little darker than white; this makes up for it.
+        var color = root.Color * (0.94f + 0.14f * rng.Value()) * (_textured ? 1 / FurTexture.Brightness : 1);
+        var tip = Vector3.Clamp(color * 1.10f, default, Vector3.One);
+        color = Vector3.Clamp(color, default, Vector3.One);
+
+        int first = vertices.Count;
+        var (joints, weights) = (root.Joints, root.Weights);
+        if (_textured)
+        {
+            int cell = (int)(rng.Next() % FurTexture.Cells);
+            bool flip = rng.Value() < 0.5f;
+            float left = cell % 2 * 0.5f, right = left + 0.5f, bottom = cell / 2, top = 0.5f; // roots at the picture's edge, tips at its middle
+            if (flip) (left, right) = (right, left);
+            Add(start - side * width / 2, color, new(left, bottom));
+            Add(start + side * width / 2, color, new(right, bottom));
+            Add(end + side * width * 0.55f, tip, new(right, top));
+            Add(end - side * width * 0.55f, tip, new(left, top));
+            Face(0, 1, 2);
+            Face(0, 2, 3);
+        }
+        else
+        {
+            Add(start - side * width / 2, color, default);
+            Add(start + side * width / 2, color, default);
+            Add(end, color, default);
+            Face(0, 1, 2);
+        }
+        int count = vertices.Count - first, faces = TrianglesPerTuft * 3;
+        for (int i = 0; i < count; i++)
+        {
+            var v = vertices[first + i];
+            uint mirrored = 0;
+            for (int k = 0; k < 4; k++) mirrored |= (uint)opposite(v.Joint(k)) << (k * 8);
+            vertices.Add(v with { Position = v.Position with { X = -v.Position.X }, Normal = v.Normal with { X = -v.Normal.X }, Joints = mirrored });
+        }
+        int begin = indices.Count - faces;
+        for (int i = 0; i < faces; i += 3) { indices.Add(indices[begin + i] + count); indices.Add(indices[begin + i + 2] + count); indices.Add(indices[begin + i + 1] + count); }
+
+        void Add(Vector3 p, Vector3 c, Vector2 uv) => vertices.Add(new Vertex(p * _r.Size, light, c, joints, weights, uv));
+        void Face(int a, int b, int c) { indices.Add(first + a); indices.Add(first + b); indices.Add(first + c); }
+    }
+}
+
+/// <summary>
+/// One small grey picture with four different tufts, shared by every animal. The coat colour comes from the vertices.
+/// The upper two hang upside down: solid roots next to another tuft's tips would leave stray lines in the smaller mipmaps.
+/// </summary>
+public static class FurTexture
+{
+    public const int Size = 256, Cells = 4;
+    /// <summary>Average linear brightness of a strand.</summary>
+    public const float Brightness = 0.80f;
+    /// <summary>Alpha below this is a hole.</summary>
+    public const float Cutoff = 0.4f;
+
+    public static Image Image { get; } = Paint();
+
+    private static Image Paint()
+    {
+        const int cell = Size / 2;
+        var light = new float[Size * Size];
+        var alpha = new float[Size * Size];
+        Array.Fill(light, Brightness); // holes keep the strands' colour, so blurred edges do not turn dark
+        for (int c = 0; c < Cells; c++)
+        {
+            var rng = new Rng(Rng.Key(4242, c));
+            for (int s = 0; s < 46; s++)
+            {
+                float u = rng.Signed() * 0.86f; // across the tuft
+                float height = (0.38f + 0.60f * MathF.Sqrt(1 - u * u)) * (0.62f + 0.38f * rng.Value());
+                float from = cell * (0.5f + 0.5f * u), drift = cell * (0.07f * rng.Signed() - 0.10f * u), curl = cell * 0.09f * rng.Signed();
+                float thick = cell * (0.030f + 0.020f * rng.Value()), shade = Brightness * (0.72f + 0.50f * rng.Value());
+                int rows = (int)(height * (cell - 5));
+                for (int y = 0; y < rows; y++)
+                {
+                    float t = y / (float)rows, x = from + drift * t + curl * t * t, half = thick * (1 - t * t) + 0.35f;
+                    for (int px = Math.Max(3, (int)(x - half - 1)); px <= Math.Min(cell - 4, (int)(x + half + 1)); px++)
+                    {
+                        float off = MathF.Abs(px + 0.5f - x), cover = Math.Clamp(half - off + 0.5f, 0, 1);
+                        if (cover <= 0) continue;
+                        int at = (c < 2 ? y : Size - 1 - y) * Size + c % 2 * cell + px;
+                        float glow = MathF.Min(1, shade * (1.08f - 0.30f * off / half) * (0.84f + 0.22f * t));
+                        light[at] += (glow - light[at]) * cover;
+                        alpha[at] = MathF.Max(alpha[at], cover);
+                    }
+                }
+            }
+        }
+        var pixels = new byte[Size * Size * 4];
+        for (int i = 0; i < light.Length; i++)
+        {
+            pixels[i * 4] = pixels[i * 4 + 1] = pixels[i * 4 + 2] = (byte)(Geo.LinearToSrgb(light[i]) * 255 + 0.5f);
+            pixels[i * 4 + 3] = (byte)(alpha[i] * 255 + 0.5f);
+        }
+        return new Image(Size, Size, pixels);
+    }
+}

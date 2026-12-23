@@ -50,8 +50,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
             float t = i == 0 ? 0 : i / (rings + 0.6f);
             var center = i == 0 ? a.TailRoot + new Vector3(0, -_r.TailThickness * 0.4f, MathF.Min(0.12f, _r.TailThickness * 1.5f)) : a.TailPoint(t);
             var axis = Vector3.Normalize(a.TailPoint(t + 0.05f) - a.TailPoint(t - 0.05f));
-            float thin = 1 - 0.72f * t, brush = 0.40f + 0.60f * MathF.Sin(MathF.PI * MathF.Pow(t, 0.9f) * 0.90f);
-            float radius = _r.TailThickness * (thin + (brush - thin) * _r.TailBrush);
+            float radius = a.TailRadius(t);
             var (joints, weights) = TailWeights(t);
             list.Add(new Ring(center, Vector3.UnitX * radius, Vector3.Cross(axis, Vector3.UnitX) * radius, joints, weights));
         }
@@ -59,7 +58,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         Tube(list, sides, (s, k) => coat.Tail(s / (rings + 0.6f), -MathF.Sin(k * MathF.Tau / sides)), a.TailPoint(1), coat.Tail(1, 0), tipJoints, tipWeights);
     }
 
-    private (uint, Vector4) TailWeights(float t)
+    public (uint, Vector4) TailWeights(float t)
     {
         float u = Math.Clamp(t * Anatomy.TailBones - 0.5f, -1, Anatomy.TailBones - 1);
         int low = (int)MathF.Floor(u);

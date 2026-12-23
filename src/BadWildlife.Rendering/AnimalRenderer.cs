@@ -19,11 +19,13 @@ public sealed unsafe class AnimalRenderer : IDisposable
 
     private readonly GL _gl;
     private readonly uint _animalProgram, _boneProgram, _groundProgram, _skyProgram, _resolveProgram, _emptyVao, _boneVao, _boneBuffer;
-    private readonly List<GpuLod> _lods = [];
+    private readonly List<(GpuLod Body, GpuLod? Fur)> _lods = [];
+    private uint _furTexture;
     private Animal? _animal;
     private uint _msaa, _msaaColor, _msaaDepth, _resolve, _resolveTexture;
     private (int Width, int Height) _size;
     private Vector3 _extent;
+    private bool _textured;
 
     public GpuTimer Timer { get; }
 
@@ -53,7 +55,7 @@ public sealed unsafe class AnimalRenderer : IDisposable
     /// <summary>Metres between neighbours when all levels are shown.</summary>
     public static float Spacing(Animal animal)
     {
-        var (min, max) = animal.Lods[0].Mesh.Bounds();
+        var (min, max) = animal.Lods[0].Bounds();
         return MathF.Max((max.X - min.X) * 1.5f, (max.Z - min.Z) * 0.55f);
     }
 
@@ -62,9 +64,11 @@ public sealed unsafe class AnimalRenderer : IDisposable
         if (animal.Anatomy.Bones.Count > Shaders.MaxBones) throw new InvalidOperationException("Too many bones for the preview shader.");
         ReleaseLods();
         _animal = animal;
-        var (min, max) = animal.Lods[0].Mesh.Bounds();
+        var (min, max) = animal.Lods[0].Bounds();
         _extent = max - min;
-        foreach (var lod in animal.Lods) _lods.Add(Create(lod.Mesh));
+        foreach (var lod in animal.Lods) _lods.Add((Create(lod.Mesh), lod.Fur is null ? null : Create(lod.Fur)));
+        _textured = animal.Lods.Any(l => l.FurTexture is not null);
+        if (_textured && _furTexture == 0) _furTexture = Texture(FurTexture.Image);
     }
 
     private GpuLod Create(AnimalMesh mesh)
@@ -83,10 +87,11 @@ public sealed unsafe class AnimalRenderer : IDisposable
         uint vao = _gl.GenVertexArray(), stride = (uint)sizeof(Vertex);
         _gl.BindVertexArray(vao);
         _gl.BindBuffer(BufferTargetARB.ArrayBuffer, vertices);
-        for (uint i = 0; i < 5; i++) _gl.EnableVertexAttribArray(i);
+        for (uint i = 0; i < 6; i++) _gl.EnableVertexAttribArray(i);
         for (uint i = 0; i < 3; i++) _gl.VertexAttribPointer(i, 3, VertexAttribPointerType.Float, false, stride, (void*)(i * 12));
         _gl.VertexAttribIPointer(3, 4, VertexAttribIType.UnsignedByte, stride, (void*)36);
         _gl.VertexAttribPointer(4, 4, VertexAttribPointerType.Float, false, stride, (void*)40);
+        _gl.VertexAttribPointer(5, 2, VertexAttribPointerType.Float, false, stride, (void*)56);
         _gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, indices);
         _gl.BindVertexArray(0);
         return vao;
@@ -141,13 +146,28 @@ public sealed unsafe class AnimalRenderer : IDisposable
         Set(_animalProgram, "uViewProjection", viewProjection);
         _gl.Uniform1(At(_animalProgram, "uMode"), (int)s.Mode);
         fixed (Matrix4x4* p = palette) _gl.UniformMatrix4(At(_animalProgram, "uBones"), (uint)palette.Length, false, (float*)p);
+        _gl.Uniform1(At(_animalProgram, "uCutout"), 0);
+        _gl.Uniform1(At(_animalProgram, "uStrands"), 0);
+        _gl.Uniform1(At(_animalProgram, "uCutoff"), FurTexture.Cutoff);
+        _gl.ActiveTexture(TextureUnit.Texture0);
+        _gl.BindTexture(TextureTarget.Texture2D, _furTexture);
         bool wire = s.Mode == ViewMode.Wireframe;
         for (int i = 0; i < shown; i++)
         {
             var lod = _lods[s.Lod < 0 ? i : Math.Min(s.Lod, _lods.Count - 1)];
             Set(_animalProgram, "uOffset", new Vector3((i - (shown - 1) / 2f) * spacing, 0, 0));
-            _gl.BindVertexArray(wire ? lod.LineVao : lod.Vao);
-            _gl.DrawElements(wire ? PrimitiveType.Lines : PrimitiveType.Triangles, (uint)(wire ? lod.LineCount : lod.Count), DrawElementsType.UnsignedInt, null);
+            Draw(lod.Body);
+            if (lod.Fur is null) continue;
+            _gl.Uniform1(At(_animalProgram, "uCutout"), _textured ? 1 : 0);
+            Draw(lod.Fur);
+            _gl.Uniform1(At(_animalProgram, "uCutout"), 0);
+        }
+        _gl.BindTexture(TextureTarget.Texture2D, 0);
+
+        void Draw(GpuLod mesh)
+        {
+            _gl.BindVertexArray(wire ? mesh.LineVao : mesh.Vao);
+            _gl.DrawElements(wire ? PrimitiveType.Lines : PrimitiveType.Triangles, (uint)(wire ? mesh.LineCount : mesh.Count), DrawElementsType.UnsignedInt, null);
         }
         if (s.Mode == ViewMode.Skeleton) DrawBones(viewProjection, palette);
 
@@ -236,6 +256,21 @@ public sealed unsafe class AnimalRenderer : IDisposable
         }
     }
 
+    private uint Texture(Image image)
+    {
+        uint texture = _gl.GenTexture();
+        _gl.BindTexture(TextureTarget.Texture2D, texture);
+        _gl.PixelStore(PixelStoreParameter.UnpackAlignment, 4);
+        fixed (byte* p = image.Pixels) _gl.TexImage2D(TextureTarget.Texture2D, 0, InternalFormat.Srgb8Alpha8, (uint)image.Width, (uint)image.Height, 0, PixelFormat.Rgba, PixelType.UnsignedByte, p);
+        _gl.GenerateMipmap(TextureTarget.Texture2D);
+        _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
+        _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter, (int)TextureMagFilter.Linear);
+        _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS, (int)TextureWrapMode.ClampToEdge);
+        _gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT, (int)TextureWrapMode.ClampToEdge);
+        _gl.BindTexture(TextureTarget.Texture2D, 0);
+        return texture;
+    }
+
     private uint Buffer<T>(BufferTargetARB target, T[] data) where T : unmanaged
     {
         uint buffer = _gl.GenBuffer();
@@ -267,7 +302,7 @@ public sealed unsafe class AnimalRenderer : IDisposable
 
     private void ReleaseLods()
     {
-        foreach (var l in _lods)
+        foreach (var l in _lods.SelectMany(l => new[] { l.Body, l.Fur }).OfType<GpuLod>())
         {
             _gl.DeleteVertexArray(l.Vao); _gl.DeleteVertexArray(l.LineVao);
             _gl.DeleteBuffer(l.Vertices); _gl.DeleteBuffer(l.Indices); _gl.DeleteBuffer(l.Lines);
@@ -290,6 +325,7 @@ public sealed unsafe class AnimalRenderer : IDisposable
         Timer.Dispose();
         ReleaseLods();
         ReleaseTargets();
+        _gl.DeleteTexture(_furTexture);
         foreach (uint program in new[] { _animalProgram, _boneProgram, _groundProgram, _skyProgram, _resolveProgram }) _gl.DeleteProgram(program);
         _gl.DeleteVertexArray(_emptyVao);
         _gl.DeleteVertexArray(_boneVao);

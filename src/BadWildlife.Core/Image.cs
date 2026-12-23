@@ -14,6 +14,19 @@ public sealed record Image(int Width, int Height, byte[] Pixels)
         return new Image(width, height, pixels);
     }
 
+    /// <summary>Smoothly interpolated linear brightness (red channel) and alpha, both 0 to 1.</summary>
+    internal (float Light, float Alpha) Sample(System.Numerics.Vector2 uv)
+    {
+        float x = Math.Clamp(uv.X * Width - 0.5f, 0, Width - 1.001f), y = Math.Clamp(uv.Y * Height - 0.5f, 0, Height - 1.001f);
+        int left = (int)x, top = (int)y;
+        float fx = x - left, fy = y - top;
+        return (Geo.SrgbToLinear(Mix(0)), Mix(3));
+
+        float Mix(int channel) =>
+            ((At(left, top, channel) * (1 - fx) + At(left + 1, top, channel) * fx) * (1 - fy) + (At(left, top + 1, channel) * (1 - fx) + At(left + 1, top + 1, channel) * fx) * fy) / 255f;
+        float At(int px, int py, int channel) => Pixels[(py * Width + px) * 4 + channel];
+    }
+
     /// <summary>Lays another picture over this one.</summary>
     public void Draw(Image image, int left, int top)
     {

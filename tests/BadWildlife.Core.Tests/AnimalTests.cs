@@ -18,14 +18,22 @@ public class AnimalTests
                 var recipe = Species.Get(species);
                 (recipe.TriangleBudget, recipe.Style) = (budget, style);
                 var animal = Animal.Generate(recipe);
-                Assert.InRange(animal.Lods[0].Mesh.TriangleCount, budget * 0.95, budget);
+                Assert.InRange(animal.Lods[0].TriangleCount, budget * 0.95, budget);
                 for (int i = 1; i < animal.Lods.Count; i++)
                 {
-                    Assert.True(animal.Lods[i].Mesh.TriangleCount < animal.Lods[i - 1].Mesh.TriangleCount * 0.6);
+                    Assert.True(animal.Lods[i].TriangleCount < animal.Lods[i - 1].TriangleCount * 0.6);
                     Assert.True(animal.Lods[i].MaxDistance > animal.Lods[i - 1].MaxDistance);
                 }
-                foreach (var lod in animal.Lods) CheckMesh(lod.Mesh, animal.Anatomy.Bones.Count);
+                foreach (var lod in animal.Lods) CheckLevel(lod, animal.Anatomy.Bones.Count);
             }
+    }
+
+    private static void CheckLevel(AnimalLod lod, int bones)
+    {
+        CheckMesh(lod.Mesh, bones);
+        if (lod.Fur is null) return;
+        CheckMesh(lod.Fur, bones);
+        Assert.All(lod.Fur.Vertices, v => Assert.True(v.Uv.X is >= 0 and <= 1 && v.Uv.Y is >= 0 and <= 1));
     }
 
     private static void CheckMesh(AnimalMesh mesh, int bones)
@@ -73,8 +81,8 @@ public class AnimalTests
             var rng = new Rng((ulong)i);
             foreach (var p in AnimalParameters.All) if (rng.Value() < 0.5f) p.Set(recipe, rng.Range(p.Min, p.Max));
             var animal = Animal.Generate(recipe);
-            Assert.InRange(animal.Lods[0].Mesh.TriangleCount, 100, recipe.TriangleBudget);
-            foreach (var lod in animal.Lods) CheckMesh(lod.Mesh, animal.Anatomy.Bones.Count);
+            Assert.InRange(animal.Lods[0].TriangleCount, 100, recipe.TriangleBudget);
+            foreach (var lod in animal.Lods) CheckLevel(lod, animal.Anatomy.Bones.Count);
             foreach (var clip in animal.Clips)
             {
                 Assert.True(clip.Duration is > 0.05f and < 20);
@@ -83,6 +91,81 @@ public class AnimalTests
         }
     }
 
+    // ---------------------------------------------------------------- fur
+
+    [Theory, MemberData(nameof(SpeciesNames))]
+    public void FurStaysInsideItsShareAndDisappearsFarAway(string species)
+    {
+        var recipe = Species.Get(species);
+        foreach (var style in Enum.GetValues<AnimalStyle>())
+        {
+            recipe.Style = style;
+            var animal = Animal.Generate(recipe);
+            Assert.NotNull(animal.Lods[0].Fur);
+            Assert.InRange(animal.Lods[0].Fur!.TriangleCount, recipe.TriangleBudget * recipe.FurShare * 0.9, recipe.TriangleBudget * recipe.FurShare);
+            Assert.NotNull(animal.Lods[1].Fur);
+            Assert.Null(animal.Lods[2].Fur);
+            Assert.Equal(style == AnimalStyle.Stylized, animal.Lods[0].FurTexture is not null);
+        }
+        recipe.FurShare = 0;
+        Assert.All(Animal.Generate(recipe).Lods, l => Assert.Null(l.Fur));
+    }
+
+    /// <summary>Each tuft moves as one piece and starts at the skin, in the rest pose and at a gallop.</summary>
+    [Theory, MemberData(nameof(SpeciesNames))]
+    public void TuftsStayRootedWhileRunning(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        var run = animal.Clips[2];
+        for (int f = 0; f < 4; f++)
+        {
+            var lod = animal.Lods[0].Skinned(Motion.Palette(animal, run, run.Duration * f / 4));
+            for (int i = 0; i < lod.Fur!.Vertices.Length; i += 4)
+            {
+                var v = lod.Fur.Vertices;
+                Assert.Equal(v[i].Weights, v[i + 3].Weights);
+                var root = (v[i].Position + v[i + 1].Position) / 2;
+                float nearest = float.MaxValue;
+                for (int t = 0; t < lod.Mesh.Indices.Length; t += 3)
+                    nearest = MathF.Min(nearest, ToTriangle(root, Corner(t), Corner(t + 1), Corner(t + 2)));
+                Assert.True(nearest < 0.05f * animal.Individual.Size, $"tuft {i / 4} is {nearest / animal.Individual.Size:0.000} away from the skin");
+            }
+            Vector3 Corner(int i) => lod.Mesh.Vertices[lod.Mesh.Indices[i]].Position;
+        }
+
+        // Good enough for a limit: the closest of a few points on the triangle.
+        static float ToTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i <= 6; i++) for (int k = 0; k <= 6 - i; k++) best = MathF.Min(best, Vector3.DistanceSquared(p, a + (b - a) * i / 6 + (c - a) * k / 6));
+            return MathF.Sqrt(best);
+        }
+    }
+
+    [Fact]
+    public void OnlyCutOutFurBringsATexture()
+    {
+        var recipe = Species.Get("Wolf");
+        Assert.Equal((2, 1), Count(recipe));
+        recipe.Style = AnimalStyle.LowPoly;
+        Assert.Equal((2, 0), Count(recipe));
+        recipe.FurShare = 0;
+        Assert.Equal((1, 0), Count(recipe));
+
+        static (int Materials, int Textures) Count(AnimalRecipe r)
+        {
+            var animal = Animal.Generate(r);
+            byte[] glb = GlbWriter.Encode(animal, "Wolf", animal.Lods);
+            using var json = JsonDocument.Parse(glb.AsMemory(20, BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(12))));
+            return (json.RootElement.GetProperty("materials").GetArrayLength(), json.RootElement.TryGetProperty("textures", out var t) ? t.GetArrayLength() : 0);
+        }
+    }
+
+    /// <summary>Recipe files from before fur existed must give the same animal as before: without any.</summary>
+    [Fact]
+    public void RecipesWithoutFurSettingsHaveNone() =>
+        Assert.All(Animal.Generate(AnimalRecipe.FromJson("{\"Species\":\"Old\"}")).Lods, l => Assert.Null(l.Fur));
+
     [Fact]
     public void RecipesSurviveJsonAndBadValuesAreHandled()
     {
@@ -90,7 +173,7 @@ public class AnimalTests
         Assert.Equal(recipe.ToJson(), AnimalRecipe.FromJson(recipe.ToJson()).ToJson());
         recipe.TriangleBudget = -5;
         recipe.BodyLength = 900;
-        Assert.InRange(Animal.Generate(recipe).Lods[0].Mesh.TriangleCount, 50, AnimalParameters.MinimumBudget);
+        Assert.InRange(Animal.Generate(recipe).Lods[0].TriangleCount, 50, AnimalParameters.MinimumBudget);
         recipe.CoatColor = "mud";
         Assert.Throws<FormatException>(() => Animal.Generate(recipe));
     }
