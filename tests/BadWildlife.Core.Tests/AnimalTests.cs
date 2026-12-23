@@ -239,7 +239,7 @@ public class AnimalTests
         (recipe.StripeColor, recipe.PatchColor) = ("#0000FF", "#0000FF");
         (recipe.InnerEarColor, recipe.FootColor, recipe.FurShare, recipe.Blaze, recipe.NeckCrest) = ("#FF0000", "#FF0000", 0, 0, 0);
         // Soft colours on belly, legs, muzzle and udder fade over the markings on purpose.
-        (recipe.SockHeight, recipe.MuzzleBand, recipe.FaceMask, recipe.Bib, recipe.Udder, recipe.TailTip, recipe.BellyHeight, recipe.TailLength) = (0, 0, 0, 0, 0, 0, 0, 0.08f);
+        (recipe.CatFace, recipe.SockHeight, recipe.MuzzleBand, recipe.FaceMask, recipe.Bib, recipe.Udder, recipe.TailTip, recipe.BellyHeight, recipe.TailLength) = (0, 0, 0, 0, 0, 0, 0, 0, 0.08f);
         var animal = Animal.Generate(recipe);
         var tail = animal.Anatomy.TailRoot * animal.Individual.Size;
         foreach (var lod in animal.Lods)
@@ -256,6 +256,33 @@ public class AnimalTests
             Assert.True(red > 0 && blue > 0, $"{lod.Label}: {red} plain, {blue} marked");
             Assert.True(mixed <= mesh.Indices.Length / 3 * 0.015f, $"{lod.Label}: {mixed} of {mesh.Indices.Length / 3} triangles blend");
         }
+    }
+
+    /// <summary>Whisker pads make the muzzle wide close to the nose, where a dog's is narrow.</summary>
+    [Fact]
+    public void CatsHaveABroadShortMuzzle()
+    {
+        var recipe = Species.Get("Lion");
+        recipe.Individuality = 0;
+        float cat = Width();
+        recipe.CatFace = 0;
+        Assert.True(cat > Width() * 1.25f, $"{cat} against {Width()}");
+
+        float Width()
+        {
+            var a = new Anatomy(AnimalParameters.Individual(recipe));
+            var at = a.WhiskerPad.Center with { X = 0 };
+            return Flesh.Build(a).Surface(at, Vector3.UnitX).X;
+        }
+    }
+
+    [Fact]
+    public void SpotsShowUpCloseAndNotFarAway()
+    {
+        var recipe = Species.Get("Lynx");
+        (recipe.StripeColor, recipe.FurShare) = ("#0000FF", 0);
+        var blue = Animal.Generate(recipe).Lods.Select(l => l.Mesh.Vertices.Count(v => v.Color.Z > v.Color.X * 1.5f)).ToList();
+        Assert.True(blue[0] > 200 && blue[1] > 50 && blue[2] == 0, string.Join(" ", blue));
     }
 
     [Fact]

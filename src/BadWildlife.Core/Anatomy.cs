@@ -28,6 +28,15 @@ public sealed class Anatomy
     public Vector3 HeadUp { get; }
     public Vector3 Skull { get; }
     public Vector3 Nose { get; }
+    /// <summary>The left of the two round pads a cat's whiskers grow from.</summary>
+    public (Vector3 Center, float Radius) WhiskerPad
+    {
+        get
+        {
+            float tip = Recipe.MuzzleThickness * Recipe.MuzzleTaper;
+            return (Nose - HeadForward * tip * 0.95f - HeadUp * tip * 0.38f + Vector3.UnitX * tip * 0.52f, tip * 0.80f);
+        }
+    }
     public Vector3 TailRoot { get; }
     public Vector3 TailDirection { get; }
 

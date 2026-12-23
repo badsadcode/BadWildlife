@@ -38,13 +38,15 @@ public sealed class Coat
     }
 
     /// <summary>Patches are the only marking that differs between left and right.</summary>
-    public bool Lopsided => _r.Patches > 0.01f && !Striped && !Netted;
+    public bool Lopsided => _r.Patches > 0.01f && !Striped && !Netted && !Spotted;
     /// <summary>Whether the marking is too fine for the farthest level of detail.</summary>
-    public bool Fine => Striped || Netted;
+    public bool Fine => Striped || Netted || Spotted;
+    /// <summary>A few big spots look like dirt, so the farthest level has none.</summary>
+    private bool Spotted => _spread == 1 && _r.Spots > 0.01f && !Striped && !Netted;
     private bool Striped => _r.Stripes > 0.01f;
     private bool Netted => _r.Net > 0.01f;
     /// <summary>Whether the coat has a marking with a sharp outline, see <see cref="Mark"/>.</summary>
-    public bool Marked => Striped || Netted || _r.Patches > 0.01f;
+    public bool Marked => Striped || Netted || Spotted || _r.Patches > 0.01f;
 
     /// <summary>Above 0 inside a stripe, patch or line of the net, below 0 outside, and 0 on its outline.</summary>
     public float Mark(Vector3 p, ReadOnlySpan<float> parts, bool right = false)
@@ -80,6 +82,19 @@ public sealed class Coat
             }
             return _r.Net * 0.5f - (second * second - first * first) / Vector3.Distance(near, next) - head; // twice the distance to the middle
         }
+        if (Spotted)
+        {
+            var q = p / (_r.SpotSize * _spread) + new Vector3(0.43f, 0.29f, 0.17f);
+            var cell = new Vector3(MathF.Floor(q.X), MathF.Floor(q.Y), MathF.Floor(q.Z));
+            float near = 9;
+            for (int i = 0; i < 27; i++)
+            {
+                var c = cell + new Vector3(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1);
+                var rng = new Rng(Rng.Key(Rng.Key(Rng.Key(_r.Seed, (int)c.X), (int)c.Y), (int)c.Z));
+                near = MathF.Min(near, Vector3.Distance(q, c + new Vector3(0.2f) + 0.6f * new Vector3(rng.Value(), rng.Value(), rng.Value())));
+            }
+            return _r.Spots * 0.7f - near - 2 * head;
+        }
         var at = (right ? p with { X = -p.X } : p) / _r.PatchSize + new Vector3(3.7f, 1.3f, 0.6f); // not on the noise's own grid
         return Noise(at) + 0.30f * Noise(at * 2.3f) - 2 * head - 0.62f + 1.24f * _r.Patches; // never on the head, which has its own markings
     }
@@ -100,7 +115,7 @@ public sealed class Coat
         var c = _coat;
         if (_r.BackStripe > 0)
             c = Vector3.Lerp(c, _back, Smooth(1.05f - _r.BackStripe * 0.95f, 1.25f - _r.BackStripe * 0.6f, n.Y + 0.15f) * (torso + neck + head * 0.5f) * 0.9f);
-        if (mark && !Striped) c = _patch;
+        if (mark && !Striped && !Spotted) c = _patch;
         if (_r.Cross > 0.01f)
         {
             float half = 0.012f + 0.022f * _r.Cross, across = _a.ShoulderZ - 0.03f;
@@ -131,7 +146,7 @@ public sealed class Coat
             float front = torso * Smooth(_a.ShoulderZ - 0.16f, _a.ShoulderZ + 0.02f, p.Z);
             c = Vector3.Lerp(c, Hair / _tint, _r.Collar * Smooth(0.25f, 0.6f, neck + front + behind));
         }
-        if (mark && Striped) c = _stripe;
+        if (mark && (Striped || Spotted)) c = _stripe;
         if (_r.SockHeight > 0) c = Vector3.Lerp(c, _leg, (1 - Smooth(_r.SockHeight * 0.75f, _r.SockHeight * 1.2f, p.Y)) * legs);
         // The hoof itself is a separate shape; this hides the foot inside it, and stands in for it on far levels.
         if (_r.Foot == FootKind.Hoof) c = Vector3.Lerp(c, Foot / _tint, Smooth(_r.FootSize * 1.25f, _r.FootSize * 0.95f, p.Y));
@@ -141,6 +156,12 @@ public sealed class Coat
             float ahead = Vector3.Dot(q, _a.HeadForward) / (_r.HeadSize + _r.MuzzleLength), up = Vector3.Dot(q, _a.HeadUp) / _r.HeadSize;
             float edge = 1.0f - _r.FaceMask * 1.15f;
             c = Vector3.Lerp(c, _muzzle, Smooth(edge - 0.1f, edge + 0.12f, ahead * 0.75f - up * 0.65f) * head);
+        }
+        if (_r.CatFace > 0.01f)
+        {
+            var (pad, size) = _a.WhiskerPad;
+            float d = Vector3.Distance(p with { X = MathF.Abs(p.X) }, pad - _a.HeadUp * size * 0.35f);
+            c = Vector3.Lerp(c, _muzzle, Smooth(size * 1.75f, size * 1.25f, d) * Smooth(0.75f, 0.45f, Vector3.Dot(n, _a.HeadUp)) * _r.CatFace);
         }
         c = Vector3.Lerp(c, InnerEar, parts[(int)Part.Udder]);
         c = Vector3.Lerp(c, _wool, Smooth(0.35f, 0.65f, parts[(int)Part.Wool]));
@@ -175,14 +196,18 @@ public sealed class Coat
     }
 
     /// <summary>The tail is its own tube; t runs from root to tip.</summary>
-    public Vector3 Tail(float t, float upwards)
+    /// <summary>Rings on the tail of a striped animal, plain and dark in turn. A tail with a tuft has none.</summary>
+    public int TailBands => Striped && _r.TailFur < 0.02f && _r.TailHair < 0.02f && _r.TailLength > 0.3f ? 11 : 0;
+
+    /// <param name="band">Which ring the point belongs to; if left out, its place decides.</param>
+    public Vector3 Tail(float t, float upwards, int band = -1)
     {
         if (_r.TailHair > 0.02f) return Vector3.Lerp(_coat * _tint, Hair * 0.8f, Smooth(-0.02f, 0.08f, t));
         if (_r.Wool > 0.004f) return _wool * _tint;
         var c = Vector3.Lerp(_coat, _back, Math.Clamp(upwards, 0, 1) * MathF.Min(1, _r.BackStripe * 1.3f));
         c = Vector3.Lerp(c, _belly, Math.Clamp(-upwards, 0, 1) * (_r.RumpPatch > 0 ? 0.9f : 0.25f));
-        if (Striped && (int)(t * 6.6f + 0.5f) % 2 == 1) c = _stripe;
-        if (_r.TailTip > 0) c = Vector3.Lerp(c, _tailTip, Smooth(1 - _r.TailTip - 0.06f, 1 - _r.TailTip + 0.06f, t));
+        if (Striped && (band >= 0 ? band : (int)(t * 6.6f + 0.5f)) % 2 == 1) c = _stripe;
+        if (_r.TailTip > 0 && band < 0) c = Vector3.Lerp(c, _tailTip, Smooth(1 - _r.TailTip - 0.06f, 1 - _r.TailTip + 0.06f, t));
         return c * _tint;
     }
 

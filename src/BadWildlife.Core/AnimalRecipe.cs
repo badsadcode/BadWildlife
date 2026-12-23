@@ -99,6 +99,12 @@ public sealed class AnimalRecipe
     public float EarTilt { get; set; } = 15;
     /// <summary>0 sits on top of the skull, 1 behind it, at the poll.</summary>
     public float EarSet { get; set; }
+    /// <summary>From a dog's or horse's muzzle at 0 to a cat's at 1: two round whisker pads, a small chin and a flat nose.</summary>
+    public float CatFace { get; set; }
+    /// <summary>Size of dark spots, as a share of the space each has. They take the stripes' colour.</summary>
+    public float Spots { get; set; }
+    /// <summary>From one spot to the next.</summary>
+    public float SpotSize { get; set; } = 0.12f;
     /// <summary>A lynx's brush on the tip.</summary>
     public float EarTuft { get; set; }
     public float EarRoundness { get; set; } = 0.3f;

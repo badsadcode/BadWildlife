@@ -24,7 +24,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [twelve wild ones](docs/images/wild.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
+More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [twelve wild ones](docs/images/wild.png), [the cats up close](docs/images/cats.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -56,9 +56,9 @@ One horn takes a few angles: how it leaves the head (**splay**, **lean back**) a
 
 **Patches** covers a share of the coat with big irregular spots. The seed places them, differently on the left and the right, so every cow in a herd looks like itself.
 
-**Stripes** run around the body, neck and legs; **Ragged stripes** turns a zebra into a tiger. **Net** draws a giraffe's pale lines, in the patch colour and at the patch size.
+**Stripes** run around the body, neck and legs; **Ragged stripes** turns a zebra into a tiger. **Net** draws a giraffe's pale lines, in the patch colour and at the patch size. **Spots** scatters dark dots over everything but the head.
 
-All three stay sharp without a texture: their outlines are cut into the mesh, and the simplifier keeps them like it keeps the shape. That takes triangles, so a finely striped animal wants a bigger budget than a plain one. The farthest level of detail gets fewer, wider stripes.
+They all stay sharp without a texture: their outlines are cut into the mesh, and the simplifier keeps them like it keeps the shape. That takes triangles, so a finely striped animal wants a bigger budget than a plain one. The farthest level of detail gets fewer, wider stripes and no spots.
 
 **Antler shovels** flattens a stag's antlers into a moose's, and **Nose horn** grows a rhino's pair. **Mane colour** gives neck, breast and cheeks the hair colour; with long, dense neck fur that is a lion.
 
@@ -68,6 +68,7 @@ All three stay sharp without a texture: their outlines are cut into the mesh, an
 - **Splay** above about 110 lets the ears hang, like a dog's.
 - **Camel hump** and **Camel humps** put one or two on the back, and **Dip** makes the neck sag.
 - **Pupils** go from a goat's bar to a cat's slit. They only show in pale eyes.
+- **Cat muzzle** turns a dog's muzzle into whisker pads, a small chin, a flat nose and a mouth line.
 - **Tip brush** puts a lynx's tufts on the ears.
 - **Beard**, **Standing mane**, **Shoulder cross** and **Eye rings** do what they say.
 

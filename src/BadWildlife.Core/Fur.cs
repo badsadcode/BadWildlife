@@ -114,6 +114,10 @@ internal sealed class Fur
         float front = torso * Coat.Smooth(_a.ShoulderZ - 0.10f, _a.ShoulderZ + 0.05f, p.Z);
         float weight = _r.NeckFur * MathF.Max(MathF.Max(neck, front * 0.85f), cheek * 0.8f);
 
+        // A lion's mane starts behind the face, where the skin has the mane's colour.
+        if (_r.Collar * _r.CatFace > 0.01f)
+            weight *= 1 - _r.Collar * _r.CatFace * Coat.Smooth(-0.75f, -0.45f, Vector3.Dot(q, _a.HeadForward)) * Coat.Smooth(1.9f, 1.5f, q.Length());
+
         float behindEars = Coat.Smooth(-0.35f, -0.75f, Vector3.Dot(q, _a.HeadForward));
         float back = _r.BackFur * (torso * Coat.Smooth(_a.HipZ - 0.05f, _a.ShoulderZ - 0.15f, p.Z) + neck + head * behindEars) * Coat.Smooth(0.75f, 0.93f, n.Y + (neck > 0.3f ? 0.12f : 0)) * Coat.Smooth(0.07f, 0.035f, p.X);
         back = MathF.Max(back, _r.NeckCrest * (torso * Coat.Smooth(_a.ShoulderZ - 0.02f, _a.ShoulderZ + 0.06f, p.Z) + neck + head * behindEars)

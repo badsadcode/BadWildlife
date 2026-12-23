@@ -45,10 +45,13 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         if (_r.TailLength < 0.2f) rings = Math.Max(1, rings - 2);
         if (_r.TailThickness < 0.025f) sides = Math.Max(3, sides - 3);
         rings += (int)(MathF.Abs(_r.TailCurl) / 90 * detail / 3);
+        // A striped tail has two rings at every edge between bands, so that the colours do not blend.
+        bool banded = coat.TailBands > 0 && detail >= 3;
+        if (banded) (rings, sides) = (coat.TailBands * 2 - 1, Math.Min(sides, 6));
         var list = new List<Ring>();
         for (int i = 0; i <= rings; i++)
         {
-            float t = i == 0 ? 0 : i / (rings + 0.6f);
+            float t = i == 0 ? 0 : At(i);
             var center = i == 0 ? a.TailRoot + new Vector3(0, -_r.TailThickness * 0.4f, MathF.Min(0.12f, _r.TailThickness * 1.5f)) : a.TailPoint(t);
             var axis = Vector3.Normalize(a.TailPoint(t + 0.05f) - a.TailPoint(t - 0.05f));
             float radius = a.TailRadius(t);
@@ -56,7 +59,9 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
             list.Add(new Ring(center, Vector3.UnitX * radius, Vector3.Cross(axis, Vector3.UnitX) * radius, joints, weights));
         }
         var (tipJoints, tipWeights) = TailWeights(1);
-        Tube(list, sides, (s, k) => coat.Tail(s / (rings + 0.6f), -MathF.Sin(k * MathF.Tau / sides)), a.TailPoint(1), coat.Tail(1, 0), tipJoints, tipWeights);
+        Tube(list, sides, (s, k) => coat.Tail(At(s), -MathF.Sin(k * MathF.Tau / sides), banded ? s / 2 : -1), a.TailPoint(1), coat.Tail(1, 0, banded ? coat.TailBands - 1 : -1), tipJoints, tipWeights);
+
+        float At(int ring) => banded ? ((ring + 1) / 2 + (ring % 2 == 0 ? 0.03f : -0.03f)) / coat.TailBands : ring / (rings + 0.6f);
     }
 
     public (uint, Vector4) TailWeights(float t)
@@ -115,7 +120,13 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         var rings = new List<Ring> { new(at - normal * size * 0.35f, right * size, up * size, _head, Whole) };
         if (detail >= 3) rings.Add(new(at + normal * size * 0.28f, right * size * 0.72f, up * size * 0.72f, _head, Whole));
         var rim = coat.Eye * 0.25f;
-        Tube(rings, detail switch { 3 => 8, 2 => 5, _ => 3 }, (s, _) => s == 0 ? rim : coat.Eye, at + normal * size * 0.55f, new Vector3(0.004f), _head, Whole);
+        if (_r.CatFace > 0.3f) // dark lids, drawn out to the nose and the temple
+        {
+            var slant = Vector3.Normalize(right + up * 0.30f);
+            rings[0] = new(at + normal * size * (detail >= 3 ? -0.10f : 0.35f), slant * size * 1.45f, Vector3.Cross(normal, slant) * size * 1.02f, _head, Whole);
+            rim = detail >= 3 ? new Vector3(0.012f) : coat.Eye;
+        }
+        Tube(rings, detail switch { 3 => 8, 2 => 5, _ => 3 }, (s, _) => s == 0 ? rim : coat.Eye, at + normal * size * (_r.CatFace > 0.3f && detail < 3 ? 0.75f : 0.55f), new Vector3(0.004f), _head, Whole);
         if (detail < 3) return;
         if (coat.Eye.X + coat.Eye.Y + coat.Eye.Z > 0.12f)
         {
@@ -149,6 +160,11 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
             mesh.Mirror(mark, Opposite);
             return;
         }
+        if (_r.CatFace > 0.3f)
+        {
+            CatNose(tip, forward, up);
+            return;
+        }
         if (_r.Nostrils > 0.05f)
         {
             // Two dark openings on a broad soft muzzle instead of a dog's nose.
@@ -168,6 +184,39 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         var rings = new List<Ring> { new(base_, Vector3.UnitX * width, Vector3.Cross(forward, Vector3.UnitX) * width * 0.75f, _head, Whole) };
         if (detail >= 3) rings.Add(new(base_ + forward * tip * 0.62f, Vector3.UnitX * width * 0.8f, Vector3.Cross(forward, Vector3.UnitX) * width * 0.55f, _head, Whole));
         Tube(rings, detail >= 3 ? 6 : 4, (_, _) => coat.Nose, base_ + forward * tip * 0.82f, coat.Nose, _head, Whole);
+    }
+
+    /// <summary>A flat triangle, wide side up, and below it the line that splits the lip and runs back under both pads.</summary>
+    private void CatNose(float tip, Vector3 forward, Vector3 up)
+    {
+        float wide = tip * 0.50f;
+        var at = Surface(a.Nose - forward * tip * 1.2f + up * tip * 0.22f, forward);
+        var lean = Vector3.Normalize(forward + up * 0.45f);
+        var down = -Vector3.Cross(lean, Vector3.UnitX);
+        Tube([new(at - lean * tip * 0.35f, down * wide * 0.95f, Vector3.UnitX * wide * 1.1f, _head, Whole), new(at + lean * tip * 0.07f, down * wide * 0.8f, Vector3.UnitX * wide, _head, Whole)],
+            3, (_, _) => coat.Nose, at + lean * tip * 0.12f, coat.Nose, _head, Whole);
+        if (detail < 3) return;
+        var (pad, size) = a.WhiskerPad;
+        var mark = mesh.Mark;
+        var line = coat.Nose * 0.35f;
+        var split = pad with { X = 0 };
+        Vector3[] path =
+        [
+            On(split, forward + up * 0.1f),
+            On(split, forward - up * 0.55f),
+            On(pad, forward - up * 0.85f - Vector3.UnitX * 0.1f),
+            On(pad, forward * 0.6f - up * 0.75f + Vector3.UnitX * 0.6f),
+            On(pad, forward * 0.05f - up * 0.45f + Vector3.UnitX),
+        ];
+        Limb(path, size * 0.10f, size * 0.07f, 3, line, line);
+        mesh.Mirror(mark, Opposite);
+
+        // A little proud of the skin, because the reduced mesh does not follow it exactly.
+        Vector3 On(Vector3 from, Vector3 direction)
+        {
+            var at = Surface(from, Vector3.Normalize(direction));
+            return at + field.Normal(at) * size * 0.06f;
+        }
     }
 
     private void Hoof(Leg leg)

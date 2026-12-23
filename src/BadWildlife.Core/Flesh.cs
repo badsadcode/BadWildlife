@@ -78,9 +78,21 @@ public static class Flesh
         Vector3 skull = a.Skull, nose = a.Nose, forward = a.HeadForward, up = a.HeadUp;
         float hs = r.HeadSize, mt = r.MuzzleThickness, tip = mt * r.MuzzleTaper;
         f.Ball(Part.Head, skull, hs, 0.88f, 0.05f, head);
-        f.Add(Part.Head, skull + forward * hs * 0.1f, hs * (0.92f - 0.34f * r.Brow), nose - forward * tip * 0.6f, tip * 0.95f, 0.78f, 0.03f, head, head);
-        f.Add(Part.Muzzle, skull + forward * hs * 0.55f - up * hs * 0.22f, mt * 1.12f, nose - forward * tip * 0.5f, tip, 0.88f, 0.03f, head, head);
-        f.Add(Part.Muzzle, skull - up * hs * 0.52f, hs * 0.42f, nose - up * tip * 0.62f - forward * tip * 1.1f, tip * 0.62f, 0.8f, 0.025f, head, head);
+        if (r.CatFace > 0.01f)
+        {
+            // Pads and chin grow out of a muzzle that shrinks to the bridge of the nose.
+            float cat = r.CatFace, thin = 1 - 0.38f * cat;
+            var (pad, padSize) = a.WhiskerPad;
+            f.Add(Part.Head, skull + forward * hs * 0.1f, hs * (0.92f - 0.34f * r.Brow), nose - forward * tip * 0.75f + up * tip * 0.30f * cat, tip * 0.95f * thin, 0.85f, 0.03f, head, head);
+            f.Add(Part.Muzzle, skull + forward * hs * 0.40f - up * hs * 0.30f + new Vector3(hs * 0.28f, 0, 0), mt * 0.95f, pad, padSize, 0.95f, 0.022f, head, head);
+            f.Add(Part.Muzzle, skull - up * hs * 0.52f, hs * 0.42f, nose - up * tip * 1.05f - forward * tip * 1.25f, tip * 0.60f, 1, 0.02f, head, head);
+        }
+        else
+        {
+            f.Add(Part.Head, skull + forward * hs * 0.1f, hs * (0.92f - 0.34f * r.Brow), nose - forward * tip * 0.6f, tip * 0.95f, 0.78f, 0.03f, head, head);
+            f.Add(Part.Muzzle, skull + forward * hs * 0.55f - up * hs * 0.22f, mt * 1.12f, nose - forward * tip * 0.5f, tip, 0.88f, 0.03f, head, head);
+            f.Add(Part.Muzzle, skull - up * hs * 0.52f, hs * 0.42f, nose - up * tip * 0.62f - forward * tip * 1.1f, tip * 0.62f, 0.8f, 0.025f, head, head);
+        }
         f.Ball(Part.Head, skull + new Vector3(hs * 0.46f, 0, 0) - up * hs * 0.34f - forward * hs * 0.12f, hs * (0.42f + 0.32f * r.Cheeks), 0.8f, 0.04f, head);
         // Brow bone, so the eye sits under something.
         f.Add(Part.Head, skull + new Vector3(hs * 0.42f, 0, 0) + up * hs * 0.38f + forward * hs * 0.42f, hs * 0.3f, skull + new Vector3(hs * 0.3f, 0, 0) + up * hs * 0.4f, hs * 0.36f, 1, 0.03f, head, head);
