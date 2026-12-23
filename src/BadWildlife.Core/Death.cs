@@ -84,7 +84,7 @@ internal sealed class Death
         foreach (var leg in _a.Legs) Sink(pose, [leg.Upper], leg.Lower, -Vector3.UnitY, -0.35f, leg.Left ? 0.30f : 0.45f);
         Sink(pose, [_a["Neck"], _a["Neck2"]], _a["Head"], Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]), -0.9f, 0.7f);
         Sink(pose, [_a["Head"]], _a["Head"], _a.HeadForward, -0.3f, 0.5f);
-        foreach (string ear in (ReadOnlySpan<string>)["EarL", "EarR"]) Sink(pose, [_a[ear]], _a[ear], _a.HeadUp, -1.4f, 0.3f);
+        foreach (string ear in (ReadOnlySpan<string>)["EarL", "EarR"]) Sink(pose, [_a[ear]], _a[ear], _a.Recipe.EarSplay > 110 ? -_a.HeadUp : _a.HeadUp, -1.4f, 0.3f); // hanging ears fold the other way
         Sink(pose, [_a["Tail1"], _a["Tail2"]], _a["Tail2"], _a.TailDirection, -0.5f, 0.6f);
         return pose;
     }

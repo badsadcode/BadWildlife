@@ -55,6 +55,13 @@ public sealed class Coat
             float edge = 0.62f - 1.24f * _r.Patches;
             c = Vector3.Lerp(c, _patch, Smooth(edge - 0.02f, edge + 0.02f, noise - 2 * head)); // never on the head, which has its own markings
         }
+        if (_r.Cross > 0.01f)
+        {
+            float half = 0.012f + 0.022f * _r.Cross, across = _a.ShoulderZ - 0.03f;
+            float spine = Smooth(half * 1.5f, half * 0.7f, p.X) * Smooth(0.2f, 0.6f, n.Y) * (torso + neck);
+            float shoulder = Smooth(half * 1.5f, half * 0.7f, MathF.Abs(p.Z - across)) * Smooth(0.35f, 0.5f, height) * (torso + neck);
+            c = Vector3.Lerp(c, _back, MathF.Min(1, MathF.Max(spine, shoulder)));
+        }
         // Belly, and the inside of the legs.
         float belly = _r.BellyHeight <= 0 ? 0 : 1 - Smooth(_r.BellyHeight - 0.12f, _r.BellyHeight + 0.10f, height);
         c = Vector3.Lerp(c, _belly, belly * Smooth(0.35f, -0.25f, n.Y) * torso);
@@ -92,7 +99,7 @@ public sealed class Coat
             float extent = Smooth(-0.12f, 0.0f, ahead) * Smooth(0.92f, 0.80f, ahead);
             c = Vector3.Lerp(c, _blaze, Smooth(width * 1.25f, width * 0.75f, MathF.Abs(p.X)) * Smooth(-0.1f, 0.15f, Vector3.Dot(n, _a.HeadUp)) * extent * head);
         }
-        if (_r.ManeLength > 0.02f)
+        if (_r.ManeLength > 0.02f || _r.NeckCrest > 0.02f)
         {
             // Dark skin along the crest: hides gaps between locks, and stands in for the mane where a far level has none.
             float crest = Smooth(0.075f, 0.025f, MathF.Abs(p.X)) * Smooth(0.1f, -0.5f, Vector3.Dot(n, _throat));
@@ -103,6 +110,12 @@ public sealed class Coat
         {
             float back = Vector3.Dot(_a.Nose - p, _a.HeadForward) / _r.MuzzleLength; // 0 at the nose
             c = Vector3.Lerp(c, _muzzle, Smooth(_r.MuzzleBand + 0.08f, _r.MuzzleBand - 0.08f, back) * head);
+        }
+        if (_r.EyeRing > 0.01f)
+        {
+            var q = p - _a.Skull - _a.HeadForward * _r.HeadSize * 0.45f - _a.HeadUp * _r.HeadSize * 0.25f;
+            float reach = _r.HeadSize * (0.35f + 0.35f * _r.EyeRing);
+            c = Vector3.Lerp(c, _muzzle, Smooth(reach * 1.2f, reach * 0.8f, (q with { X = 0 }).Length()) * Smooth(0.35f, 0.6f, n.X) * head);
         }
         return c * _tint;
     }

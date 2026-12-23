@@ -187,6 +187,45 @@ public class AnimalTests
         Assert.NotEqual(horned.Lods[0].Bounds(), Animal.Preview(recipe).Lods[0].Bounds());
     }
 
+    /// <summary>Skin that follows a neck bone before reaching its joint gets levered up into a hunch when the neck goes down.</summary>
+    [Theory]
+    [InlineData("Horse")]
+    [InlineData("Cow")]
+    [InlineData("Llama")]
+    [InlineData("Dog")]
+    public void NeckBendsAtItsJoints(string species)
+    {
+        var a = Animal.Generate(Species.Get(species)).Anatomy;
+        var field = Flesh.Build(a);
+        Span<float> bones = stackalloc float[a.Bones.Count], parts = stackalloc float[Enum.GetValues<Part>().Length];
+        Vector3 start = a[a["Neck"]], middle = a[a["Neck2"]], end = a[a["Head"]];
+        field.Describe(field.Surface(Vector3.Lerp(start, middle, 0.25f), Vector3.UnitX), bones, parts);
+        Assert.True(bones[a["Neck2"]] + bones[a["Head"]] < 0.1f, "follows the upper neck too early");
+        field.Describe(field.Surface(middle, Vector3.UnitX), bones, parts);
+        Assert.InRange(bones[a["Neck2"]] + bones[a["Head"]], 0.3f, 0.7f);
+        field.Describe(field.Surface(Vector3.Lerp(middle, end, 0.5f), Vector3.UnitX), bones, parts);
+        Assert.True(bones[a["Neck2"]] + bones[a["Head"]] > 0.8f, "stays with the lower neck too long");
+    }
+
+    [Fact]
+    public void CamelsHaveOneHumpOrTwo()
+    {
+        var recipe = Species.Get("Camel");
+        recipe.Individuality = 0;
+        Assert.Equal(1, Humps());
+        recipe.CamelHumps = 2;
+        Assert.Equal(2, Humps());
+
+        int Humps()
+        {
+            var animal = Animal.Preview(recipe);
+            var field = Flesh.Build(animal.Anatomy);
+            float hips = animal.Anatomy.HipZ, length = recipe.BodyLength;
+            var back = Enumerable.Range(0, 60).Select(i => field.Surface(new Vector3(0, 0.75f, hips + length * i / 59), Vector3.UnitY).Y).ToList();
+            return Enumerable.Range(1, 58).Count(i => back[i] > back[i - 1] && back[i] >= back[i + 1] && back[i] > 1.08f);
+        }
+    }
+
     /// <summary>A fleece makes the body bigger but leaves face and lower legs bare, and costs no extra triangles or draw call.</summary>
     [Fact]
     public void WoolCoversTheBodyButNotTheFace()
@@ -308,7 +347,7 @@ public class AnimalTests
                 {
                     Vector3 a = Toe(animal, clip, leg, f * step), b = Toe(animal, clip, leg, (f + 1) * step);
                     Assert.True(a.Y > -0.02f * size, $"{clip.Name} {leg.Name} sinks {a.Y / size:0.000} into the ground at frame {f}");
-                    if (a.Y > 0.004f * size || b.Y > 0.004f * size) continue;
+                    if (a.Y > 0.002f * size || b.Y > 0.002f * size) continue; // still landing
                     planted++;
                     float slide = MathF.Abs(b.Z - a.Z + clip.Speed * step) / size;
                     Assert.True(slide < 0.02f, $"{clip.Name} {leg.Name} slides {slide:0.000} at frame {f}");

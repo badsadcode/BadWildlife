@@ -39,6 +39,9 @@ public sealed class AnimalRecipe
     public float Arch { get; set; }
 
     public float Udder { get; set; }
+    /// <summary>Height of a camel's hump in the middle of the back.</summary>
+    public float CamelHump { get; set; }
+    public int CamelHumps { get; set; } = 1;
 
     // Legs
     public float LegThickness { get; set; } = 0.055f;
@@ -58,6 +61,8 @@ public sealed class AnimalRecipe
     public float NeckLength { get; set; } = 0.4f;
     public float NeckAngle { get; set; } = 45;
     public float NeckThickness { get; set; } = 0.12f;
+    /// <summary>Makes the neck sag on its way to the head, like a camel's; negative arches it.</summary>
+    public float NeckDip { get; set; }
     /// <summary>Fur around the neck.</summary>
     public float Ruff { get; set; }
     /// <summary>A ridge of bristles along the neck and shoulders.</summary>
@@ -77,14 +82,18 @@ public sealed class AnimalRecipe
     public float Snout { get; set; }
     /// <summary>Two openings on a soft muzzle instead of a dog's nose.</summary>
     public float Nostrils { get; set; }
+    /// <summary>Length of a goat's beard.</summary>
+    public float Beard { get; set; }
     public float EyeSize { get; set; } = 0.018f;
+    /// <summary>Shape of the pupil in a pale eye: 1 an upright slit like a cat's, 0 round, -1 a flat bar like a goat's.</summary>
+    public float Pupil { get; set; }
     /// <summary>0 looks sideways like prey, 1 looks ahead like a hunter.</summary>
     public float EyesForward { get; set; } = 0.5f;
 
     // Ears and tail
     public float EarLength { get; set; } = 0.14f;
     public float EarWidth { get; set; } = 0.06f;
-    /// <summary>0 stands straight up, 90 sticks out sideways.</summary>
+    /// <summary>0 stands straight up, 90 sticks out sideways, 150 hangs down.</summary>
     public float EarSplay { get; set; } = 30;
     /// <summary>0 points forwards from the head's top, 90 lies back along the neck.</summary>
     public float EarTilt { get; set; } = 15;
@@ -95,6 +104,8 @@ public sealed class AnimalRecipe
     public float TailThickness { get; set; } = 0.04f;
     /// <summary>90 hangs straight down, 0 points backwards, negative stands up.</summary>
     public float TailAngle { get; set; } = 60;
+    /// <summary>Degrees the tail bends upwards on its way to the tip; past 360 it is a corkscrew.</summary>
+    public float TailCurl { get; set; }
     /// <summary>0 is widest at the root, 1 is a brush widest near the end.</summary>
     public float TailBrush { get; set; }
 
@@ -108,6 +119,8 @@ public sealed class AnimalRecipe
     public float NeckFur { get; set; }
     /// <summary>A crest along the spine, from the ears to the hips.</summary>
     public float BackFur { get; set; }
+    /// <summary>A short mane that stands up along the neck, in the colour of long hair.</summary>
+    public float NeckCrest { get; set; }
     public float BellyFur { get; set; }
     public float TailFur { get; set; }
     /// <summary>Where along the tail its fur begins; near 1 leaves a tassel at the end.</summary>
@@ -120,6 +133,9 @@ public sealed class AnimalRecipe
     public float Wool { get; set; }
     /// <summary>Size of its lumps.</summary>
     public float WoolLumps { get; set; } = 0.13f;
+
+    /// <summary>Wool on top of the head.</summary>
+    public float WoolCap { get; set; }
 
     // Long hair: locks that hang down. They share the fur's triangles.
     /// <summary>A mane that falls over one side of the neck, with a forelock.</summary>
@@ -188,6 +204,10 @@ public sealed class AnimalRecipe
     public float PatchSize { get; set; } = 0.3f;
     /// <summary>Width of the pale stripe down the face.</summary>
     public float Blaze { get; set; }
+    /// <summary>Muzzle colour around the eyes.</summary>
+    public float EyeRing { get; set; }
+    /// <summary>A donkey's dark line along the back, and across it down the shoulders.</summary>
+    public float Cross { get; set; }
     /// <summary>Belly colour up the front of the throat.</summary>
     public float Bib { get; set; } = 0.3f;
     /// <summary>Belly colour around the tail.</summary>

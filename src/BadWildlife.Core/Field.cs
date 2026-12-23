@@ -21,6 +21,15 @@ public sealed class Field
     /// <summary>Depth and size of the lumps in the wool; no wool if 0.</summary>
     private float _lumpDepth, _lumpSize;
     public int BoneCount { get; }
+
+    /// <summary>A joint of the neck. The skin bends evenly over <paramref name="Reach"/> to both sides of it.</summary>
+    public sealed record Bend(int Before, int Bone, Vector3 Joint, Vector3 Along, float Reach);
+
+    /// <summary>
+    /// The neck's joints from chest to head. If skin followed the next bone before it reaches that bone's joint, a lowered
+    /// neck would lever it up into a hunch.
+    /// </summary>
+    public IReadOnlyList<Bend> Bends { get; set; } = [];
     public Vector3 Min { get; private set; } = new(float.MaxValue);
     public Vector3 Max { get; private set; } = new(float.MinValue);
 
@@ -125,6 +134,7 @@ public sealed class Field
     {
         bones.Clear();
         parts.Clear();
+        float ofNeck = 0;
         Span<float> distances = stackalloc float[_cones.Count];
         float nearest = float.MaxValue;
         for (int i = 0; i < _cones.Count; i++) nearest = MathF.Min(nearest, distances[i] = Distance(_cones[i], p));
@@ -135,10 +145,22 @@ public sealed class Field
             float share = MathF.Exp(-(distances[i] - nearest) / (0.10f * MathF.Min(c.RadiusA, c.RadiusB) + 0.004f));
             if (share < 1e-3f) continue;
             float t = Math.Clamp(Vector3.Dot(p with { X = p.X / c.Flat } - c.A, c.Axis) * c.InverseLengthSquared, 0, 1);
-            bones[c.BoneA] += share * (1 - t);
-            bones[c.BoneB] += share * t;
+            if (Bends.Any(b => b.Bone != Bends[^1].Bone && (b.Bone == c.BoneA || b.Bone == c.BoneB))) ofNeck += share;
+            else
+            {
+                bones[c.BoneA] += share * (1 - t);
+                bones[c.BoneB] += share * t;
+            }
             parts[(int)c.Part] += share;
             total += share;
+        }
+        foreach (var b in Bends)
+        {
+            // What is beyond this joint follows its bone; the rest stays with the bones before it.
+            float beyond = Coat.Smooth(-b.Reach, b.Reach, Vector3.Dot(p - b.Joint, b.Along));
+            bones[b.Before] += ofNeck * (1 - beyond);
+            ofNeck *= beyond;
+            if (b == Bends[^1]) bones[b.Bone] += ofNeck;
         }
         foreach (ref float b in bones) b /= total;
         foreach (ref float q in parts) q /= total;

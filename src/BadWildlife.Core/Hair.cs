@@ -108,7 +108,7 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
         {
             float t = start + reach * Steps[k];
             var axis = Vector3.Normalize(a.TailPoint(t + 0.05f) - a.TailPoint(t - 0.05f));
-            var n = Vector3.UnitX * MathF.Cos(angle) + Vector3.Cross(axis, Vector3.UnitX) * MathF.Sin(angle);
+            var n = Vector3.UnitX * MathF.Cos(angle) + Vector3.Normalize(Vector3.Cross(axis, Vector3.UnitX)) * MathF.Sin(angle);
             float radius = a.TailRadius(MathF.Min(t, 1)) * (k == 0 ? 0.8f : 1 + (flare - 1) * MathF.Sin(MathF.PI * Steps[k] * 0.8f));
             var (joints, share) = weights(MathF.Min(t, 1));
             knots[k] = new Knot(a.TailPoint(t) + n * radius, n, joints, share);

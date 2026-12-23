@@ -188,23 +188,29 @@ public static class Motion
             body.TailSwing = MathF.Sin(t * MathF.Tau * 3) * 0.14f;
             body.EarBack = 0.12f;
             body.EarFlick = Bump(t, 0.36f, 0.025f) * 0.5f + Bump(t, 0.68f, 0.025f) * 0.4f;
-            return Solve(a, body, Stance());
+            return Solve(a, body, Stance(down));
         });
 
         // One front foot a little ahead of the other, as grazing animals stand.
-        Foot[] Stance() => [.. a.Legs.Select(l => new Foot(l.Front ? new Vector3(0, 0, l.Left ? 0.07f : -0.05f) : default, 0, 0))];
+        Foot[] Stance(float s)
+        {
+            float wide = 1 + 0.9f * MathF.Max(0, s - 1);
+            return [.. a.Legs.Select(l => new Foot(l.Front ? new Vector3(0, 0, (l.Left ? 0.08f : -0.05f) * wide) : default, 0, 0))];
+        }
 
         Body Graze(float s)
         {
-            float neck = MathF.Min(s, 1) * (r.NeckAngle + 62) * MathF.PI / 180, crouch = MathF.Max(0, s - 1);
-            float head = MathF.Min(s, 1) * (58 - r.HeadAngle) * MathF.PI / 180;
-            return new Body { Pitch = crouch * 0.34f, Lift = -0.01f - crouch * 0.12f, NeckBend = neck * 0.62f, Neck2Bend = neck * 0.38f, HeadBend = head - neck };
+            // The shoulders sink first, so that back, withers and neck make one line; the neck does the rest.
+            float crouch = MathF.Max(0, s - 1), stoop = MathF.Min(s, 1) * 0.16f + crouch * 0.12f;
+            float neck = MathF.Min(s, 1) * (r.NeckAngle + 64) * MathF.PI / 180 + crouch * 0.35f - stoop;
+            float head = MathF.Min(s, 1) * (62 - r.HeadAngle) * MathF.PI / 180 + crouch * 0.20f - stoop;
+            return new Body { Pitch = crouch * 0.24f, Lift = -0.01f - crouch * 0.10f, Stoop = stoop, NeckBend = neck * 0.56f, Neck2Bend = neck * 0.44f, HeadBend = head - neck };
         }
 
         float Muzzle(float s)
         {
             int head = a["Head"];
-            var world = World(a, Solve(a, Graze(s), Stance()))[head];
+            var world = World(a, Solve(a, Graze(s), Stance(s)))[head];
             // The nose, and the chin below it.
             var tip = a.Nose - a[head];
             return MathF.Min(Vector3.Transform(tip, world).Y, Vector3.Transform(tip - a.HeadUp * r.MuzzleThickness, world).Y) - r.MuzzleThickness * 0.35f;
@@ -253,6 +259,8 @@ public static class Motion
         int count = Math.Max(24, (int)MathF.Ceiling(duration * (loops && speed == 0 ? CalmFramesPerSecond : FramesPerSecond)));
         var frames = Enumerable.Range(0, loops ? count : count + 1).Select(i => pose(i / (float)count)).ToList();
         Sway.Apply(a, frames, duration, speed, loops);
+        foreach (var frame in frames)
+            for (int b = 0; b < a.Bones.Count; b++) frame.Rotations[b] = Quaternion.Normalize(frame.Rotations[b]);
         if (loops) frames.Add(frames[0]);
         for (int f = 1; f < frames.Count; f++) // neighbouring keys must take the short way round
             for (int b = 0; b < a.Bones.Count; b++)
@@ -267,7 +275,7 @@ public static class Motion
     {
         public float Lift, Sway, Pitch, Yaw, Flex, Head, Look, NeckReach, TailLift, TailSwing, TailWave, EarBack, EarFlick;
         /// <summary>Extra bends of the neck and head, on top of what they do to stay level.</summary>
-        public float NeckBend, Neck2Bend, HeadBend, NeckSwing;
+        public float Stoop, NeckBend, Neck2Bend, HeadBend, NeckSwing;
     }
 
     /// <param name="Offset">Toe position relative to where it rests.</param>
@@ -288,7 +296,7 @@ public static class Motion
         pose.Translations[hips] += new Vector3(body.Sway, body.Lift, 0);
         local[hips] = Turn(body.Pitch - body.Flex * 0.9f, body.Yaw);
         local[a["Spine"]] = Turn(body.Flex * 0.9f, -body.Yaw);
-        local[a["Chest"]] = Turn(body.Flex * 0.7f, -body.Yaw);
+        local[a["Chest"]] = Turn(body.Flex * 0.7f + body.Stoop, -body.Yaw);
         float trunk = body.Pitch + body.Flex * 0.7f;
         local[a["Neck"]] = Turn(-trunk * 0.5f + body.NeckReach + body.Head * 0.4f + body.NeckBend, body.Yaw * 0.5f + body.Look * 0.35f + body.NeckSwing);
         local[a["Neck2"]] = Turn(-trunk * 0.3f + body.NeckReach * 0.5f + body.Neck2Bend, body.Look * 0.35f);

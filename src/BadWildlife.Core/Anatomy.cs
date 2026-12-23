@@ -51,7 +51,7 @@ public sealed class Anatomy
         var neckDirection = new Vector3(0, MathF.Sin(neckAngle), MathF.Cos(neckAngle));
         var neckBase = new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
         int neck = Add("Neck", chest, neckBase);
-        int neck2 = Add("Neck2", neck, neckBase + neckDirection * r.NeckLength * 0.52f);
+        int neck2 = Add("Neck2", neck, neckBase + neckDirection * r.NeckLength * 0.52f - new Vector3(0, neckDirection.Z, -neckDirection.Y) * r.NeckDip);
         var headJoint = neckBase + neckDirection * r.NeckLength;
         int head = Add("Head", neck2, headJoint);
         HeadForward = new Vector3(0, -MathF.Sin(headAngle), MathF.Cos(headAngle));
@@ -92,7 +92,7 @@ public sealed class Anatomy
         if (r.FurSway > 0.01f && r.FurShare > 0 && r.SwingingHair > 0.005f)
         {
             bool tufts = r.FurLength > 0.005f;
-            bool front = tufts && MathF.Max(r.NeckFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f || r.ManeLength > 0.02f, rear = tufts && MathF.Max(r.BellyFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f;
+            bool front = tufts && MathF.Max(MathF.Max(r.NeckFur, r.NeckCrest), MathF.Max(r.BackFur, r.BodyFur)) > 0.02f || r.ManeLength > 0.02f, rear = tufts && MathF.Max(r.BellyFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f;
             if (rear) { Hair(hips, bones[hips].Position); Hair(spine, bones[spine].Position); }
             if (front || rear) Hair(chest, new(0, 1 - r.ChestDepth * 0.55f, ShoulderZ));
             if (front) { Hair(neck, (neckBase + bones[neck2].Position) / 2); Hair(neck2, (bones[neck2].Position + headJoint) / 2); Hair(head, Skull); }
@@ -122,7 +122,11 @@ public sealed class Anatomy
     public Vector3 TailPoint(float t)
     {
         var up = new Vector3(0, -TailDirection.Z, TailDirection.Y); // perpendicular, upwards for a level tail
-        return TailRoot + (TailDirection * t + up * t * t * 0.16f) * Recipe.TailLength;
+        float along = t, rise = 0, bend = Radians(Recipe.TailCurl);
+        if (MathF.Abs(bend) > 0.01f) (along, rise) = (MathF.Sin(bend * t) / bend, (1 - MathF.Cos(bend * t)) / bend);
+        // A full turn drifts sideways, or it would run into itself. Fur is mirrored, so a furry tail has to stay in the middle.
+        var aside = Recipe.TailFur > 0.02f ? default : Vector3.UnitX * MathF.Max(0, MathF.Abs(bend) / MathF.Tau - 0.6f) * 0.14f * t;
+        return TailRoot + (TailDirection * along + up * (rise + t * t * 0.16f) + aside) * Recipe.TailLength;
     }
 
     public float TailRadius(float t)

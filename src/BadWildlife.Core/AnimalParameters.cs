@@ -40,6 +40,8 @@ public static class AnimalParameters
         new("Hump", "Shoulder hump", "Body", 0, 0.25f, 0.01f, 0.5f),
         new("Arch", "Back arch", "Body", -0.12f, 0.25f, 0.01f, 0.3f),
         new("Udder", "Udder", "Body", 0, 1, 0.01f, 0.2f),
+        new("CamelHump", "Camel hump", "Body", 0, 0.4f, 0.01f, 0.2f),
+        new("CamelHumps", "Camel humps", "Body", 1, 2, 1, 0),
 
         new("LegThickness", "Leg thickness", "Legs", 0.025f, 0.15f, 0.001f, 0.2f),
         new("ThighSize", "Thighs", "Legs", 0.08f, 0.32f, 0.01f, 0.15f),
@@ -55,6 +57,7 @@ public static class AnimalParameters
         new("NeckLength", "Length", "Neck", 0.1f, 1.2f, 0.01f, 0.15f),
         new("NeckAngle", "Angle", "Neck", -20, 85, 1, 0.12f),
         new("NeckThickness", "Thickness", "Neck", 0.05f, 0.35f, 0.005f, 0.2f),
+        new("NeckDip", "Dip", "Neck", -0.15f, 0.25f, 0.005f, 0.15f),
         new("Ruff", "Neck fur", "Neck", 0, 1, 0.01f, 0.5f),
         new("Mane", "Bristle ridge", "Neck", 0, 0.2f, 0.005f, 0.5f),
 
@@ -67,12 +70,14 @@ public static class AnimalParameters
         new("Cheeks", "Cheeks", "Head", 0, 1, 0.01f, 0.4f),
         new("Snout", "Snout disc", "Head", 0, 1, 0.01f, 0.1f),
         new("Nostrils", "Nostrils", "Head", 0, 1.5f, 0.01f, 0.1f),
+        new("Beard", "Beard", "Head", 0, 0.4f, 0.005f, 0.3f),
         new("EyeSize", "Eyes", "Head", 0.008f, 0.08f, 0.001f, 0.1f),
+        new("Pupil", "Pupils", "Head", -1, 1, 0.01f, 0),
         new("EyesForward", "Eyes forward", "Head", 0, 1, 0.01f, 0),
 
         new("EarLength", "Length", "Ears", 0.03f, 1, 0.01f, 0.2f),
         new("EarWidth", "Width", "Ears", 0.02f, 0.25f, 0.005f, 0.2f),
-        new("EarSplay", "Splay", "Ears", 0, 100, 1, 0.3f),
+        new("EarSplay", "Splay", "Ears", 0, 160, 1, 0.12f),
         new("EarTilt", "Lean back", "Ears", -30, 90, 1, 0.3f),
         new("EarSet", "Set back", "Ears", 0, 1, 0.01f, 0.05f),
         new("EarRoundness", "Roundness", "Ears", 0, 1, 0.01f, 0.2f),
@@ -80,6 +85,7 @@ public static class AnimalParameters
         new("TailLength", "Length", "Tail", 0.03f, 1.4f, 0.01f, 0.2f),
         new("TailThickness", "Thickness", "Tail", 0.01f, 0.25f, 0.005f, 0.25f),
         new("TailAngle", "Droop", "Tail", -60, 100, 1, 0.15f),
+        new("TailCurl", "Curl", "Tail", -180, 720, 1, 0.2f),
         new("TailBrush", "Brush", "Tail", 0, 1, 0.01f, 0.2f),
 
         new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0),
@@ -88,10 +94,12 @@ public static class AnimalParameters
         new("FurSway", "Bounce, with tail", "Fur", 0, 2, 0.01f, 0.2f),
         new("Wool", "Wool", "Fur", 0, 0.25f, 0.005f, 0.3f),
         new("WoolLumps", "Wool lumps", "Fur", 0.06f, 0.3f, 0.005f, 0.1f),
+        new("WoolCap", "Wool on the head", "Fur", 0, 1, 0.01f, 0.3f),
         new("ManeLength", "Long mane", "Fur", 0, 0.7f, 0.01f, 0.25f),
         new("TailHair", "Long tail hair", "Fur", 0, 1, 0.01f, 0.2f),
         new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f),
         new("BackFur", "Back crest", "Fur", 0, 1, 0.01f, 0.2f),
+        new("NeckCrest", "Standing mane", "Fur", 0, 1, 0.01f, 0.2f),
         new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f),
         new("TailFur", "Tail", "Fur", 0, 1, 0.01f, 0.2f),
         new("TailFurStart", "Tail tassel", "Fur", 0, 0.9f, 0.01f, 0.05f),
@@ -119,6 +127,8 @@ public static class AnimalParameters
         new("Patches", "Patches", "Coat", 0, 1, 0.01f, 0.4f),
         new("PatchSize", "Patch size", "Coat", 0.08f, 0.8f, 0.01f, 0.25f),
         new("Blaze", "Blaze", "Coat", 0, 1, 0.01f, 0.5f),
+        new("EyeRing", "Eye rings", "Coat", 0, 1, 0.01f, 0.2f),
+        new("Cross", "Shoulder cross", "Coat", 0, 1, 0.01f, 0.2f),
         new("Bib", "Bib", "Coat", 0, 1, 0.01f, 0.4f),
         new("RumpPatch", "Rump patch", "Coat", 0, 1, 0.01f, 0.3f),
         new("TailTip", "Tail tip", "Coat", 0, 1, 0.01f, 0.3f),
@@ -169,6 +179,8 @@ public static class AnimalParameters
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
             r.HornLength *= MathF.Max(0, 1 - y * 1.6f);
             r.Wool *= Lerp(1, 0.4f);
+            r.Beard *= MathF.Max(0, 1 - y * 1.6f);
+            r.CamelHump *= Lerp(1, 0.35f);
             r.Udder *= MathF.Max(0, 1 - y * 2);
         }
         return r;

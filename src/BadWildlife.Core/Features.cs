@@ -20,6 +20,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
     {
         Tail();
         Nose();
+        if (_r.Beard > 0.01f && detail >= 1) Beard();
         var left = mesh.Mark;
         Ear();
         if (detail >= 1) Eye();
@@ -42,6 +43,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         int sides = detail switch { 3 => 8, 2 => 6, 1 => 4, _ => 3 }, rings = detail switch { 3 => 6, 2 => 4, 1 => 2, _ => 1 };
         if (_r.TailLength < 0.2f) rings = Math.Max(1, rings - 2);
         if (_r.TailThickness < 0.025f) sides = Math.Max(3, sides - 3);
+        rings += (int)(MathF.Abs(_r.TailCurl) / 90 * detail / 3);
         var list = new List<Ring>();
         for (int i = 0; i <= rings; i++)
         {
@@ -72,7 +74,8 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         var up = Vector3.Normalize(a.HeadUp * MathF.Cos(tilt) - a.HeadForward * MathF.Sin(tilt));
         var axis = Vector3.Normalize(up * MathF.Cos(splay) + Vector3.UnitX * MathF.Sin(splay));
         // The opening looks ahead and a little outwards.
-        var ahead = a.HeadForward + Vector3.UnitX * 0.55f;
+        // A hanging ear turns its inside to the cheek.
+        var ahead = Vector3.Lerp(a.HeadForward + Vector3.UnitX * 0.55f, a.HeadForward * 0.25f - Vector3.UnitX, Coat.Smooth(95, 125, _r.EarSplay));
         var open = Vector3.Normalize(ahead - axis * Vector3.Dot(ahead, axis));
         var right = Vector3.Cross(open, axis);
         int sides = detail switch { 3 => 6, 2 => 6, 1 => 4, _ => 3 }, rings = detail switch { 3 => _r.EarLength > 0.3f ? 5 : 4, 2 => 3, 1 => 2, _ => 1 };
@@ -107,8 +110,13 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         var rim = coat.Eye * 0.25f;
         Tube(rings, detail switch { 3 => 8, 2 => 5, _ => 3 }, (s, _) => s == 0 ? rim : coat.Eye, at + normal * size * 0.55f, new Vector3(0.004f), _head, Whole);
         if (detail < 3) return;
+        if (coat.Eye.X + coat.Eye.Y + coat.Eye.Z > 0.12f)
+        {
+            float wide = 0.42f * (1 - 0.6f * MathF.Max(0, _r.Pupil)), tall = 0.42f * (1 - 0.6f * MathF.Max(0, -_r.Pupil));
+            Tube([new(at + normal * size * 0.43f, right * size * wide, up * size * tall, _head, Whole)], 6, (_, _) => new Vector3(0.004f), at + normal * size * 0.60f, new Vector3(0.004f), _head, Whole);
+        }
         // A fixed glint: tiny, but it is what makes the animal look awake.
-        var glint = at + normal * size * 0.56f + up * size * 0.36f + right * size * 0.2f;
+        var glint = at + normal * size * 0.60f + up * size * 0.36f + right * size * 0.2f;
         var shine = new List<Ring> { new(glint - normal * size * 0.25f, right * size * 0.24f, up * size * 0.24f, _head, Whole) };
         Tube(shine, 3, (_, _) => Vector3.One, glint, Vector3.One, _head, Whole);
     }
@@ -125,11 +133,11 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
             var center = a.Nose + up * tip * 0.05f;
             var right = Vector3.UnitX * disc;
             var tall = Vector3.Cross(forward, Vector3.UnitX) * disc * 0.95f;
-            Tube([new(center - forward * tip * 0.6f, right * 0.9f, tall * 0.9f, _head, Whole), new(center + forward * tip * 0.35f, right, tall, _head, Whole)],
-                detail >= 2 ? 8 : 5, (_, _) => coat.Nose, center + forward * tip * 0.36f, coat.Nose, _head, Whole);
+            Tube([new(center - forward * tip * 0.6f, right * 0.9f, tall * 0.9f, _head, Whole), new(center + forward * tip * 0.54f, right, tall, _head, Whole)],
+                detail >= 2 ? 8 : 5, (_, _) => coat.Nose, center + forward * tip * 0.56f, coat.Nose, _head, Whole);
             if (detail < 3) return;
             var mark = mesh.Mark;
-            var nostril = center + forward * tip * 0.30f + Vector3.UnitX * disc * 0.36f;
+            var nostril = center + forward * tip * 0.50f + Vector3.UnitX * disc * 0.36f;
             Tube([new(nostril, right * 0.17f, tall * 0.26f, _head, Whole)], 4, (_, _) => new Vector3(0.01f), nostril + forward * tip * 0.09f, new Vector3(0.01f), _head, Whole);
             mesh.Mirror(mark, Opposite);
             return;
@@ -186,6 +194,16 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         var root = Surface(a.Nose - a.HeadForward * (tip + _r.MuzzleLength * 0.18f) - a.HeadUp * tip * 0.35f, Vector3.UnitX) - Vector3.UnitX * size * 0.1f;
         var out_ = Vector3.Normalize(Vector3.UnitX + a.HeadForward * 0.3f);
         Limb([root, root + out_ * size * 0.38f + a.HeadUp * size * 0.25f, root + out_ * size * 0.45f + a.HeadUp * size * 0.95f - a.HeadForward * size * 0.1f], size * 0.15f, size * 0.10f, detail >= 2 ? 4 : 3, coat.Horn, coat.Horn);
+    }
+
+    private void Beard()
+    {
+        float tip = _r.MuzzleThickness * _r.MuzzleTaper, length = _r.Beard;
+        var root = Surface(a.Nose - a.HeadForward * (tip + _r.MuzzleLength * 0.22f), -a.HeadUp) + a.HeadUp * tip * 0.35f;
+        var down = Vector3.Normalize(-Vector3.UnitY - a.HeadForward * 0.12f);
+        var ahead = Vector3.Cross(Vector3.UnitX, down);
+        Tube([new(root, Vector3.UnitX * tip * 0.55f, ahead * tip * 0.75f, _head, Whole), new(root + down * length * 0.45f, Vector3.UnitX * tip * 0.42f, ahead * tip * 0.60f, _head, Whole)],
+            detail >= 3 ? 6 : 4, (s, _) => coat.Hair * (s == 0 ? 0.85f : 1), root + down * length - ahead * length * 0.12f, coat.Hair, _head, Whole);
     }
 
     private void Teats()

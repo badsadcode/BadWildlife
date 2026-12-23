@@ -25,6 +25,18 @@ public static class Flesh
         float hump = chestR * 0.62f;
         f.Add(Part.Torso, new(0, 1.005f + r.Hump - hump, a.ShoulderZ - 0.06f), hump, new(0, 0.99f + r.Hump * 0.3f - hump, a.ShoulderZ - length * 0.42f), hump * 0.8f, 0.5f, 0.10f, chest, spine);
 
+        if (r.CamelHump > 0.01f)
+        {
+            float round = MathF.Min(0.17f, length * 0.19f) * (r.CamelHumps == 2 ? 0.75f : 1);
+            for (int i = 0; i < r.CamelHumps; i++)
+            {
+                float at = r.CamelHumps == 1 ? 0.52f : 0.30f + 0.45f * i;
+                float back = r.HipHeight + (1 - r.HipHeight) * at + r.Arch;
+                var bottom = new Vector3(0, back - round * 0.8f, a.HipZ + length * at);
+                f.Add(Part.Torso, bottom, round * 1.15f, bottom with { Y = back + r.CamelHump - round * 0.72f }, round * 0.72f, 0.62f, 0.09f, spine, spine);
+            }
+        }
+
         if (r.Udder > 0.02f)
         {
             // Hangs between the thighs, a little ahead of them.
@@ -53,6 +65,15 @@ public static class Flesh
             f.Add(Part.Neck, top, rm, a.Skull + a.HeadUp * (r.HeadSize * 0.8f + r.Mane * 0.4f - rm) - a.HeadForward * r.HeadSize * 0.5f, rm * 0.7f, 0.55f, 0.08f, chest, head);
         }
 
+        var first = Vector3.Normalize(a[neck2] - neckBase);
+        var second = Vector3.Normalize(headJoint - a[neck2]);
+        f.Bends =
+        [
+            new(chest, neck, neckBase, Vector3.Normalize(first + Vector3.UnitZ * 0.6f), MathF.Max(nt * 1.3f, chestR * 0.6f)),
+            new(neck, neck2, a[neck2], Vector3.Normalize(first + second), r.NeckLength * 0.38f),
+            new(neck2, head, headJoint, second, r.HeadSize * 0.8f),
+        ];
+
         // Head.
         Vector3 skull = a.Skull, nose = a.Nose, forward = a.HeadForward, up = a.HeadUp;
         float hs = r.HeadSize, mt = r.MuzzleThickness, tip = mt * r.MuzzleTaper;
@@ -63,6 +84,9 @@ public static class Flesh
         f.Ball(Part.Head, skull + new Vector3(hs * 0.46f, 0, 0) - up * hs * 0.34f - forward * hs * 0.12f, hs * (0.42f + 0.32f * r.Cheeks), 0.8f, 0.04f, head);
         // Brow bone, so the eye sits under something.
         f.Add(Part.Head, skull + new Vector3(hs * 0.42f, 0, 0) + up * hs * 0.38f + forward * hs * 0.42f, hs * 0.3f, skull + new Vector3(hs * 0.3f, 0, 0) + up * hs * 0.4f, hs * 0.36f, 1, 0.03f, head, head);
+
+        if (r.WoolCap > 0.02f)
+            f.Add(Part.Wool, skull + up * hs * 0.80f + forward * hs * 0.25f, hs * (0.35f + 0.35f * r.WoolCap), skull + up * hs * 0.35f - forward * hs * 0.6f, hs * (0.55f + 0.3f * r.WoolCap), 0.85f, 0.03f, head, head);
 
         // Legs: left side only, the mesh is mirrored.
         float lt = r.LegThickness;

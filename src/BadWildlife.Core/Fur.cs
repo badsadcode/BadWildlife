@@ -41,7 +41,7 @@ internal sealed class Fur
     /// <summary>Triangles that will be used out of a budget, for both sides of the animal together.</summary>
     public int Plan(int budget)
     {
-        bool any = _r.FurLength > 0.005f && MathF.Max(MathF.Max(_r.NeckFur, _r.BackFur), MathF.Max(MathF.Max(_r.BellyFur, _r.BodyFur), _r.TailFur)) > 0.02f;
+        bool any = _r.FurLength > 0.005f && MathF.Max(MathF.Max(_r.NeckFur, _r.BackFur), MathF.Max(MathF.Max(_r.BellyFur, _r.BodyFur), MathF.Max(_r.TailFur, _r.NeckCrest))) > 0.02f;
         int total = (int)(budget * _r.FurShare);
         _locks = Hair.Wanted(_r) ? (any ? total * 3 / 5 : total) / _hair.TrianglesPerLock : 0;
         if (_locks < 8) _locks = 0;
@@ -116,6 +116,8 @@ internal sealed class Fur
 
         float behindEars = Coat.Smooth(-0.35f, -0.75f, Vector3.Dot(q, _a.HeadForward));
         float back = _r.BackFur * (torso * Coat.Smooth(_a.HipZ - 0.05f, _a.ShoulderZ - 0.15f, p.Z) + neck + head * behindEars) * Coat.Smooth(0.75f, 0.93f, n.Y + (neck > 0.3f ? 0.12f : 0)) * Coat.Smooth(0.07f, 0.035f, p.X);
+        back = MathF.Max(back, _r.NeckCrest * (torso * Coat.Smooth(_a.ShoulderZ - 0.02f, _a.ShoulderZ + 0.06f, p.Z) + neck + head * behindEars)
+            * Coat.Smooth(0.35f, 0.7f, n.Y) * Coat.Smooth(0.05f, 0.03f, p.X));
         bool crest = back > weight && back > 0.04f;
 
         float belly = _r.BellyFur * torso * Coat.Smooth(-0.25f, -0.7f, n.Y);

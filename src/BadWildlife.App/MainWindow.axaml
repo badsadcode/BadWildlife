@@ -30,7 +30,7 @@
           <TextBlock Classes="group" Text="Art style" />
           <ListBox x:Name="StyleList" Classes="segments" HorizontalAlignment="Left" />
           <TextBlock Classes="group" Text="Animals" />
-          <UniformGrid x:Name="SpeciesGrid" Columns="2" Margin="-3,0" />
+          <UniformGrid x:Name="SpeciesGrid" Columns="3" Margin="-3,0" />
           <TextBlock Classes="group" Text="Variations" />
           <TextBlock Classes="muted" TextWrapping="Wrap" Text="Click one to breed the next batch from it. Locked settings stay put." />
           <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,6">

@@ -2,9 +2,13 @@
 
 Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad ideas receive suspiciously serious engineering.
 
-![Ten animals in both styles](docs/images/animals.png)
+![Twenty animals in both styles](docs/images/animals.png)
 
-Deer, fox, wolf, bear, boar, rabbit, horse, cow, sheep and ram, each with:
+- **Wild:** deer, fox, wolf, bear, boar, rabbit
+- **Farm:** horse, donkey, cow, bull, buffalo, sheep, ram, goat, pig, camel, llama, alpaca, dog, cat
+
+Each has:
+
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
@@ -20,7 +24,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
+More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -44,13 +48,23 @@ Tufts cover skin well where they are dense. A small share spread over a whole bo
 
 ## Wool
 
-**Wool** thickens the body, neck and upper legs into a lumpy fleece. It is part of the body's shape, so it needs no texture, no second material and no extra triangles, and it is there at every level of detail. **Wool lumps** sets the size of the lumps; small ones need a bigger budget to show. With wool at 0 you get a shorn sheep.
+**Wool** thickens the body, neck and upper legs into a lumpy fleece. It is part of the body's shape, so it needs no texture, no second material and no extra triangles, and it is there at every level of detail. **Wool lumps** sets the size of the lumps; small ones need a bigger budget to show. **Wool on the head** adds an alpaca's topknot. With wool at 0 you get a shorn sheep.
 
 ## Horns and patches
 
 One horn takes a few angles: how it leaves the head (**splay**, **lean back**) and how it bends on the way to its tip (**bend up** for a cow, **curl back** for a goat or a ram).
 
 **Patches** covers a share of the coat with big irregular spots. The seed places them, differently on the left and the right, so every cow in a herd looks like itself. They are vertex colours like the rest of the coat: edges follow the triangles, and get softer at a small budget.
+
+## Other parts
+
+- **Curl** bends a tail upwards; past 360 it is a pig's corkscrew.
+- **Splay** above about 110 lets the ears hang, like a dog's.
+- **Camel hump** and **Camel humps** put one or two on the back, and **Dip** makes the neck sag.
+- **Pupils** go from a goat's bar to a cat's slit. They only show in pale eyes.
+- **Beard**, **Standing mane**, **Shoulder cross** and **Eye rings** do what they say.
+
+They work on every animal. A bearded cat is your own responsibility.
 
 ## Command line
 
@@ -85,4 +99,4 @@ A new four-legged animal is a new preset in [Species.cs](src/BadWildlife.Core/Sp
 dotnet test -c Release
 ```
 
-They take a minute or two, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, swinging fur and the exported files.
+They take two to four minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, swinging fur and the exported files.
