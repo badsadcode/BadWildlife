@@ -1,0 +1,255 @@
+using System.Numerics;
+
+namespace BadWildlife.Core;
+
+/// <summary>
+/// Thin or sharp parts that melting shapes together cannot make: ears, eyes, nose, hooves, tail, antlers, tusks and claws.
+/// Each is a small closed shape stuck into the body.
+/// </summary>
+internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder mesh, int detail)
+{
+    /// <param name="Right">Half-width axis; <paramref name="Up"/> is the half-height axis. Right × Up points along the tube.</param>
+    private readonly record struct Ring(Vector3 Center, Vector3 Right, Vector3 Up, uint Joints, Vector4 Weights);
+
+    public const int MaxDetail = 3;
+    private readonly AnimalRecipe _r = a.Recipe;
+    private readonly uint _head = (uint)a["Head"];
+    private static readonly Vector4 Whole = new(1, 0, 0, 0);
+
+    public void Build()
+    {
+        Tail();
+        Nose();
+        var left = mesh.Mark;
+        Ear();
+        if (detail >= 1) Eye();
+        if (_r.AntlerSize > 0.05f) Antler();
+        if (_r.TuskSize > 0.02f && detail >= 1) Tusk();
+        foreach (var leg in a.Legs.Where(l => l.Left))
+        {
+            if (_r.Foot == FootKind.Hoof && detail >= 2) Hoof(leg);
+            if (_r.Foot == FootKind.Paw && _r.Claws > 0.03f && detail >= 3) Claws(leg);
+        }
+        mesh.Mirror(left, Opposite);
+    }
+
+    public int Opposite(int bone)
+    {
+        string name = a.Bones[bone].Name;
+        return name[^1] switch { 'L' => a[name[..^1] + "R"], 'R' => a[name[..^1] + "L"], _ => bone };
+    }
+
+    private void Tail()
+    {
+        int sides = detail switch { 3 => 8, 2 => 6, 1 => 4, _ => 3 }, rings = detail switch { 3 => 6, 2 => 4, 1 => 2, _ => 1 };
+        if (_r.TailLength < 0.2f) rings = Math.Max(1, rings - 2);
+        if (_r.TailThickness < 0.025f) sides = Math.Max(3, sides - 3);
+        var list = new List<Ring>();
+        for (int i = 0; i <= rings; i++)
+        {
+            float t = i == 0 ? 0 : i / (rings + 0.6f);
+            var center = i == 0 ? a.TailRoot + new Vector3(0, -_r.TailThickness * 0.4f, MathF.Min(0.12f, _r.TailThickness * 1.5f)) : a.TailPoint(t);
+            var axis = Vector3.Normalize(a.TailPoint(t + 0.05f) - a.TailPoint(t - 0.05f));
+            float thin = 1 - 0.72f * t, brush = 0.40f + 0.60f * MathF.Sin(MathF.PI * MathF.Pow(t, 0.9f) * 0.90f);
+            float radius = _r.TailThickness * (thin + (brush - thin) * _r.TailBrush);
+            var (joints, weights) = TailWeights(t);
+            list.Add(new Ring(center, Vector3.UnitX * radius, Vector3.Cross(axis, Vector3.UnitX) * radius, joints, weights));
+        }
+        var (tipJoints, tipWeights) = TailWeights(1);
+        Tube(list, sides, (s, k) => coat.Tail(s / (rings + 0.6f), -MathF.Sin(k * MathF.Tau / sides)), a.TailPoint(1), coat.Tail(1, 0), tipJoints, tipWeights);
+    }
+
+    private (uint, Vector4) TailWeights(float t)
+    {
+        float u = Math.Clamp(t * Anatomy.TailBones - 0.5f, -1, Anatomy.TailBones - 1);
+        int low = (int)MathF.Floor(u);
+        float share = u - low;
+        uint first = low < 0 ? (uint)a["Hips"] : (uint)a[$"Tail{low + 1}"], second = (uint)a[$"Tail{Math.Min(low + 2, Anatomy.TailBones)}"];
+        return share < 0.01f || first == second ? (first, Whole) : (first | second << 8, new Vector4(1 - share, share, 0, 0));
+    }
+
+    private void Ear()
+    {
+        var joint = a[a["EarL"]];
+        float splay = _r.EarSplay * MathF.PI / 180, tilt = _r.EarTilt * MathF.PI / 180;
+        var up = Vector3.Normalize(a.HeadUp * MathF.Cos(tilt) - a.HeadForward * MathF.Sin(tilt));
+        var axis = Vector3.Normalize(up * MathF.Cos(splay) + Vector3.UnitX * MathF.Sin(splay));
+        // The opening looks ahead and a little outwards.
+        var ahead = a.HeadForward + Vector3.UnitX * 0.55f;
+        var open = Vector3.Normalize(ahead - axis * Vector3.Dot(ahead, axis));
+        var right = Vector3.Cross(open, axis);
+        int sides = detail switch { 3 => 6, 2 => 6, 1 => 4, _ => 3 }, rings = detail switch { 3 => _r.EarLength > 0.3f ? 5 : 4, 2 => 3, 1 => 2, _ => 1 };
+        uint bone = (uint)a["EarL"];
+        var list = new List<Ring>();
+        for (int i = 0; i < rings; i++)
+        {
+            float t = i / (float)rings;
+            float pointed = (0.72f + 0.28f * MathF.Sin(MathF.PI * MathF.Min(1, t * 1.7f))) * (1 - MathF.Pow(t, 2.0f) * 0.85f);
+            float round = 0.8f + 0.2f * MathF.Sin(MathF.PI * t) - 0.35f * MathF.Pow(t, 5);
+            float width = _r.EarWidth * (pointed + (round - pointed) * _r.EarRoundness);
+            var center = joint + axis * (_r.EarLength * t - (i == 0 ? _r.HeadSize * 0.25f : 0)) - open * _r.EarLength * 0.07f * MathF.Sin(MathF.PI * t);
+            list.Add(new Ring(center, right * width, open * width * 0.5f, bone, Whole));
+        }
+        var tip = joint + axis * _r.EarLength * (1 + 0.02f * _r.EarRoundness);
+        // Front points are pushed back behind the rim, which makes the ear a cup.
+        Tube(list, sides, (s, k) => Front(k) > 0.1f ? coat.InnerEar : coat.EarBack(s / (float)rings), tip, coat.EarBack(1), bone, Whole,
+            front => detail >= 1 && front > 0.1f ? -0.55f : 1);
+        float Front(int k) => MathF.Sin(k * MathF.Tau / sides);
+    }
+
+    private void Eye()
+    {
+        var direction = Vector3.Normalize(new Vector3(1.0f - 0.40f * _r.EyesForward, 0, 0) + a.HeadForward * (0.50f + 0.45f * _r.EyesForward) + a.HeadUp * 0.30f);
+        var at = Surface(a.Skull + a.HeadForward * _r.HeadSize * 0.1f, direction);
+        var normal = Vector3.Normalize(field.Normal(at) + direction * 0.3f);
+        float size = _r.EyeSize;
+        var right = Vector3.Normalize(Vector3.Cross(a.HeadUp, normal));
+        var up = Vector3.Cross(normal, right);
+        var rings = new List<Ring> { new(at - normal * size * 0.35f, right * size, up * size, _head, Whole) };
+        if (detail >= 3) rings.Add(new(at + normal * size * 0.28f, right * size * 0.72f, up * size * 0.72f, _head, Whole));
+        var rim = coat.Eye * 0.25f;
+        Tube(rings, detail switch { 3 => 8, 2 => 5, _ => 3 }, (s, _) => s == 0 ? rim : coat.Eye, at + normal * size * 0.55f, new Vector3(0.004f), _head, Whole);
+        if (detail < 3) return;
+        // A fixed glint: tiny, but it is what makes the animal look awake.
+        var glint = at + normal * size * 0.56f + up * size * 0.36f + right * size * 0.2f;
+        var shine = new List<Ring> { new(glint - normal * size * 0.25f, right * size * 0.24f, up * size * 0.24f, _head, Whole) };
+        Tube(shine, 3, (_, _) => Vector3.One, glint, Vector3.One, _head, Whole);
+    }
+
+    private void Nose()
+    {
+        if (detail == 0) return;
+        float tip = _r.MuzzleThickness * _r.MuzzleTaper;
+        var forward = a.HeadForward;
+        var up = a.HeadUp;
+        if (_r.Snout > 0.05f)
+        {
+            float disc = tip * (0.85f + 0.35f * _r.Snout);
+            var center = a.Nose + up * tip * 0.05f;
+            var right = Vector3.UnitX * disc;
+            var tall = Vector3.Cross(forward, Vector3.UnitX) * disc * 0.95f;
+            Tube([new(center - forward * tip * 0.6f, right * 0.9f, tall * 0.9f, _head, Whole), new(center + forward * tip * 0.35f, right, tall, _head, Whole)],
+                detail >= 2 ? 8 : 5, (_, _) => coat.Nose, center + forward * tip * 0.36f, coat.Nose, _head, Whole);
+            if (detail < 3) return;
+            var mark = mesh.Mark;
+            var nostril = center + forward * tip * 0.30f + Vector3.UnitX * disc * 0.36f;
+            Tube([new(nostril, right * 0.17f, tall * 0.26f, _head, Whole)], 4, (_, _) => new Vector3(0.01f), nostril + forward * tip * 0.09f, new Vector3(0.01f), _head, Whole);
+            mesh.Mirror(mark, Opposite);
+            return;
+        }
+        float width = MathF.Min(tip * 0.62f, 0.035f + tip * 0.15f);
+        var base_ = Surface(a.Nose - forward * tip * 0.5f, Vector3.Normalize(forward + up * 0.45f)) - forward * tip * 0.38f;
+        var rings = new List<Ring> { new(base_, Vector3.UnitX * width, Vector3.Cross(forward, Vector3.UnitX) * width * 0.75f, _head, Whole) };
+        if (detail >= 3) rings.Add(new(base_ + forward * tip * 0.62f, Vector3.UnitX * width * 0.8f, Vector3.Cross(forward, Vector3.UnitX) * width * 0.55f, _head, Whole));
+        Tube(rings, detail >= 3 ? 6 : 4, (_, _) => coat.Nose, base_ + forward * tip * 0.82f, coat.Nose, _head, Whole);
+    }
+
+    private void Hoof(Leg leg)
+    {
+        float size = _r.FootSize;
+        var foot = a[leg.Foot];
+        uint bone = (uint)leg.Foot;
+        // From above the ankle's end down to the ground, wider and further forward at the bottom.
+        var top = Vector3.Lerp(foot, leg.Toe, 0.42f);
+        var bottom = new Vector3(leg.Toe.X, 0.001f, leg.Toe.Z - size * 0.72f);
+        Tube([new(top, Vector3.UnitX * size * 0.66f, Vector3.UnitZ * size * 0.70f, bone, Whole), new(bottom, Vector3.UnitX * size * 0.80f, Vector3.UnitZ * size * 1.0f, bone, Whole)],
+            detail == 3 ? 6 : 4, (_, _) => coat.Foot, bottom, coat.Foot, bone, Whole);
+    }
+
+    private void Claws(Leg leg)
+    {
+        float size = _r.FootSize;
+        for (int i = 0; i < 4; i++)
+        {
+            float side = (i - 1.5f) / 1.5f;
+            var root = new Vector3(leg.Toe.X + side * size * 0.42f, size * 0.40f, leg.Toe.Z - size * (0.22f + 0.16f * side * side));
+            var tip = root + new Vector3(side * size * 0.08f, -size * 0.36f, _r.Claws);
+            Tube([new(root, Vector3.UnitX * size * 0.10f, Vector3.Normalize(new Vector3(0, tip.Z - root.Z, root.Y - tip.Y)) * size * 0.12f, (uint)leg.Foot, Whole)],
+                3, (_, _) => coat.Horn, tip, coat.Horn, (uint)leg.Foot, Whole);
+        }
+    }
+
+    private void Tusk()
+    {
+        float tip = _r.MuzzleThickness * _r.MuzzleTaper, size = _r.TuskSize;
+        var root = Surface(a.Nose - a.HeadForward * (tip + _r.MuzzleLength * 0.18f) - a.HeadUp * tip * 0.35f, Vector3.UnitX) - Vector3.UnitX * size * 0.1f;
+        var out_ = Vector3.Normalize(Vector3.UnitX + a.HeadForward * 0.3f);
+        Limb([root, root + out_ * size * 0.38f + a.HeadUp * size * 0.25f, root + out_ * size * 0.45f + a.HeadUp * size * 0.95f - a.HeadForward * size * 0.1f], size * 0.15f, size * 0.10f, detail >= 2 ? 4 : 3, coat.Horn, coat.Horn);
+    }
+
+    private void Antler()
+    {
+        float size = _r.AntlerSize;
+        var root = a.Skull + a.HeadUp * _r.HeadSize * 0.72f + Vector3.UnitX * _r.HeadSize * 0.36f - a.HeadForward * _r.HeadSize * 0.05f;
+        int parts = detail switch { 3 => 6, 2 => 4, 1 => 3, _ => 2 }, sides = detail switch { 3 => 5, 2 => 4, _ => 3 };
+        float thick = 0.030f * (0.4f + size);
+        var tipColor = Vector3.Lerp(coat.Horn, new Vector3(0.85f, 0.8f, 0.7f), 0.5f);
+        Limb([.. Enumerable.Range(0, parts + 1).Select(i => Beam(i / (float)parts))], thick, thick * 0.45f, sides, coat.Horn * 0.8f, tipColor);
+        if (detail == 0) return;
+        int tines = _r.AntlerPoints - 1;
+        for (int i = 0; i < tines; i++)
+        {
+            float t = tines == 1 ? 0.1f : 0.07f + 0.75f * i / (tines - 1);
+            float length = size * (0.40f - 0.14f * t) * (0.85f + 0.3f * new Rng(Rng.Key(_r.Seed, 300 + i)).Value());
+            var from = Beam(t);
+            // Tines leave the front of the beam and turn upwards.
+            var ahead = Vector3.Normalize(new Vector3(-0.10f + 0.1f * t, 0.30f + 0.6f * t, 0.95f - 0.35f * t));
+            Vector3[] path = detail >= 3 ? [from, from + ahead * length * 0.55f, from + ahead * length * 0.85f + Vector3.UnitY * length * 0.35f] : [from, from + ahead * length * 0.85f + Vector3.UnitY * length * 0.3f];
+            Limb(path, thick * (0.75f - 0.25f * t), thick * 0.4f, 3 + (detail >= 3 ? 1 : 0), coat.Horn * 0.85f, tipColor);
+        }
+
+        Vector3 Beam(float t) => root + new Vector3(
+            size * (0.44f * MathF.Sin(t * 2.0f) + 0.04f * t),
+            size * (0.95f * t + 0.05f * MathF.Sin(t * MathF.PI)),
+            size * (-0.42f * MathF.Sin(t * 2.6f) + 0.10f * t));
+    }
+
+    /// <summary>A bent, tapering cone through the given points, attached to the head.</summary>
+    private void Limb(Vector3[] path, float radiusStart, float radiusEnd, int sides, Vector3 start, Vector3 end)
+    {
+        var rings = new List<Ring>();
+        for (int i = 0; i < path.Length - 1; i++)
+        {
+            var axis = Vector3.Normalize(path[i + 1] - path[Math.Max(i - 1, 0)]);
+            var right = Vector3.Normalize(Vector3.Cross(MathF.Abs(axis.Z) < 0.8f ? Vector3.UnitZ : Vector3.UnitY, axis));
+            float radius = radiusStart + (radiusEnd - radiusStart) * i / (path.Length - 1);
+            rings.Add(new Ring(path[i], right * radius, Vector3.Cross(axis, right) * radius, _head, Whole));
+        }
+        Tube(rings, sides, (s, _) => Vector3.Lerp(start, end, s / (float)rings.Count), path[^1], end, _head, Whole);
+    }
+
+    /// <summary>Joins rings and closes the far end in a point. The near end is open: it is always buried in the body.</summary>
+    private void Tube(IReadOnlyList<Ring> rings, int sides, Func<int, int, Vector3> color, Vector3 tip, Vector3 tipColor, uint tipJoints, Vector4 tipWeights, Func<float, float>? squash = null)
+    {
+        var mark = mesh.Mark;
+        for (int s = 0; s < rings.Count; s++)
+            for (int k = 0; k < sides; k++)
+            {
+                var ring = rings[s];
+                var (sin, cos) = MathF.SinCos(k * MathF.Tau / sides);
+                mesh.Add(new(ring.Center + ring.Right * cos + ring.Up * sin * (squash?.Invoke(sin) ?? 1), default, color(s, k), ring.Joints, ring.Weights));
+            }
+        int end = mesh.Add(new(tip, default, tipColor, tipJoints, tipWeights));
+        for (int s = 0; s < rings.Count; s++)
+            for (int k = 0; k < sides; k++)
+            {
+                int p = mark.Points + s * sides + k, q = mark.Points + s * sides + (k + 1) % sides;
+                if (s == rings.Count - 1) { mesh.Triangle(p, q, end); continue; }
+                mesh.Triangle(p, q, q + sides);
+                mesh.Triangle(p, q + sides, p + sides);
+            }
+        mesh.SmoothNormals(mark.Points, mark.Indices);
+    }
+
+    private Vector3 Surface(Vector3 from, Vector3 direction)
+    {
+        float t = 0;
+        for (int i = 0; i < 60; i++)
+        {
+            float d = field.Distance(from + direction * t);
+            if (d > -1e-4f) break;
+            t += MathF.Max(-d, 1e-4f);
+        }
+        return from + direction * t;
+    }
+}

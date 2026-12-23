@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:app="using:BadWildlife.App"
+        x:Class="BadWildlife.App.MainWindow"
+        Title="BadWildlife" Width="1440" Height="900" MinWidth="1060" MinHeight="640"
+        Background="{StaticResource Den}" WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*" ColumnDefinitions="256,*,336">
+
+    <Border Grid.ColumnSpan="3" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="14,8">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Text="BadWildlife" FontSize="17" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,24,0" />
+        <TextBox x:Name="NameBox" Grid.Column="1" Width="180" VerticalContentAlignment="Center" PlaceholderText="Animal name" ToolTip.Tip="Used for the exported file names" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="12,0">
+          <Button x:Name="UndoButton" Content="Undo" ToolTip.Tip="Ctrl+Z" />
+          <Button x:Name="RedoButton" Content="Redo" ToolTip.Tip="Ctrl+Y" />
+        </StackPanel>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
+          <Button x:Name="OpenButton" Content="Open recipe" ToolTip.Tip="Ctrl+O" />
+          <Button x:Name="SaveButton" Content="Save recipe" ToolTip.Tip="Ctrl+S" />
+          <CheckBox x:Name="TogetherBox" Content="All levels in one file" Margin="10,0,4,0"
+                    ToolTip.Tip="One GLB with every level of detail on one shared skeleton. Otherwise each level is a complete file of its own." />
+          <Button x:Name="ExportButton" Classes="primary" Content="Export GLB" ToolTip.Tip="Ctrl+E" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Border Grid.Row="1" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <ScrollViewer>
+        <StackPanel Margin="12,0,12,14">
+          <TextBlock Classes="group" Text="Art style" />
+          <ListBox x:Name="StyleList" Classes="segments" HorizontalAlignment="Left" />
+          <TextBlock Classes="group" Text="Animals" />
+          <UniformGrid x:Name="SpeciesGrid" Columns="2" Margin="-3,0" />
+          <TextBlock Classes="group" Text="Variations" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Click one to breed the next batch from it. Locked settings stay put." />
+          <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,6">
+            <TextBlock Text="Wildness" VerticalAlignment="Center" />
+            <Slider x:Name="WildnessSlider" Grid.Column="1" Minimum="0" Maximum="1" Value="0.4" Margin="8,0" />
+            <Button x:Name="ShuffleButton" Grid.Column="2" Content="Shuffle" ToolTip.Tip="Ctrl+R" />
+          </Grid>
+          <UniformGrid x:Name="VariationGrid" Columns="2" Margin="-3,0" />
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+
+    <Grid Grid.Row="1" Grid.Column="1" RowDefinitions="Auto,*,Auto">
+      <WrapPanel Margin="10,8" ItemSpacing="10" LineSpacing="6">
+        <ListBox x:Name="ClipList" Classes="segments">
+          <ListBoxItem Content="Rest" /><ListBoxItem Content="Idle" /><ListBoxItem Content="Walk" /><ListBoxItem Content="Run" />
+        </ListBox>
+        <ListBox x:Name="SpeedList" Classes="segments">
+          <ListBoxItem Content="Pause" /><ListBoxItem Content="¼×" /><ListBoxItem Content="1×" />
+        </ListBox>
+        <ListBox x:Name="ModeList" Classes="segments">
+          <ListBoxItem Content="Shaded" /><ListBoxItem Content="Wireframe" /><ListBoxItem Content="Skeleton" />
+        </ListBox>
+        <ListBox x:Name="LodList" Classes="segments">
+          <ListBoxItem Content="LOD0" /><ListBoxItem Content="LOD1" /><ListBoxItem Content="LOD2" />
+          <ListBoxItem Content="Compare" ToolTip.Tip="All levels of detail next to each other" />
+        </ListBox>
+      </WrapPanel>
+      <app:AnimalViewport x:Name="Viewport" Grid.Row="1" />
+      <Border Grid.Row="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="14,8">
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="AnimalStats" TextWrapping="Wrap" />
+          <TextBlock x:Name="FrameText" Classes="muted" Text="Drag to orbit, right-drag to pan, scroll to zoom, double-click to frame" />
+          <TextBlock x:Name="StatusText" Foreground="{StaticResource Moss}" TextWrapping="Wrap" IsVisible="False" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Border Grid.Row="1" Grid.Column="2" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+      <ScrollViewer>
+        <StackPanel Margin="12,0,14,16">
+          <TextBlock Classes="group" Text="Triangle budget" />
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+            <Slider x:Name="BudgetSlider" Minimum="0" Maximum="1" />
+            <NumericUpDown x:Name="BudgetBox" Grid.Column="1" FormatString="0" ShowButtonSpinner="False" Width="76" Height="26" MinHeight="0" VerticalContentAlignment="Center" Margin="8,0,0,0" />
+          </Grid>
+          <app:ParameterPanel x:Name="Parameters" />
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</Window>

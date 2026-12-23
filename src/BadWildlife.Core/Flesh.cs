@@ -1,0 +1,95 @@
+using System.Numerics;
+
+namespace BadWildlife.Core;
+
+/// <summary>Hangs muscles and fur on the skeleton. This is where an animal gets its silhouette.</summary>
+public static class Flesh
+{
+    public static Field Build(Anatomy a)
+    {
+        var r = a.Recipe;
+        var f = new Field(a.Bones.Count);
+        int hips = a["Hips"], spine = a["Spine"], chest = a["Chest"], neck = a["Neck"], neck2 = a["Neck2"], head = a["Head"];
+        float chestR = r.ChestDepth / 2, waistR = r.WaistDepth / 2, chestFlat = r.ChestWidth / r.ChestDepth, hipFlat = r.HipWidth / r.WaistDepth;
+        float length = r.BodyLength;
+
+        // Torso, back to front.
+        var pelvis = new Vector3(0, r.HipHeight - waistR, a.HipZ - 0.01f);
+        var waist = new Vector3(0, (1 + r.HipHeight) / 2 - waistR + r.Arch, a.HipZ + length * 0.36f);
+        var ribs = new Vector3(0, 1 - chestR + r.Arch * 0.4f, a.HipZ + length * 0.72f);
+        var breast = new Vector3(0, 1 - chestR * 1.12f, a.ShoulderZ + 0.03f);
+        f.Add(Part.Torso, pelvis, waistR * 0.94f, waist, waistR, hipFlat, 0.08f, hips, spine);
+        f.Add(Part.Torso, waist, waistR * 0.98f, ribs, chestR, (hipFlat + chestFlat) / 2, 0.10f, spine, chest);
+        f.Add(Part.Torso, ribs, chestR, breast, chestR * 0.80f, chestFlat, 0.10f, chest, chest);
+        // Withers, or a bear's hump.
+        float hump = chestR * 0.62f;
+        f.Add(Part.Torso, new(0, 1.005f + r.Hump - hump, a.ShoulderZ - 0.06f), hump, new(0, 0.99f + r.Hump * 0.3f - hump, a.ShoulderZ - length * 0.42f), hump * 0.8f, 0.5f, 0.10f, chest, spine);
+
+        // Neck.
+        float nt = r.NeckThickness;
+        Vector3 neckBase = a[neck], headJoint = a[head];
+        var along = Vector3.Normalize(headJoint - neckBase);
+        var below = new Vector3(0, -along.Z, along.Y);
+        f.Add(Part.Neck, neckBase - along * nt * 0.5f + below * nt * 0.30f, MathF.Max(nt * 1.45f, chestR * 0.55f), a[neck2], nt * 1.02f, 0.72f, 0.09f, neck, neck2);
+        f.Add(Part.Neck, a[neck2], nt * 1.02f, headJoint - below * r.HeadSize * 0.05f, MathF.Min(nt * 0.86f, r.HeadSize * 1.02f), 0.78f, 0.05f, neck2, head);
+        if (r.Ruff > 0)
+        {
+            float fluff = nt * (0.95f + 0.45f * r.Ruff);
+            f.Add(Part.Neck, a[neck] + below * nt * (0.55f + 0.35f * r.Ruff), fluff, Vector3.Lerp(a[neck2], headJoint, 0.45f) + below * nt * 0.25f * r.Ruff, fluff * 0.86f, 0.86f, 0.06f, neck, neck2);
+        }
+        if (r.Mane > 0)
+        {
+            float rm = 0.03f + r.Mane * 0.6f;
+            var top = new Vector3(0, 1 + r.Hump * 0.8f + r.Mane - rm, a.ShoulderZ - 0.14f);
+            f.Add(Part.Torso, new(0, r.HipHeight * 0.4f + 0.6f + r.Arch + r.Mane * 0.3f - rm, a.HipZ + length * 0.25f), rm * 0.7f, top, rm, 0.55f, 0.08f, spine, chest);
+            f.Add(Part.Neck, top, rm, a.Skull + a.HeadUp * (r.HeadSize * 0.8f + r.Mane * 0.4f - rm) - a.HeadForward * r.HeadSize * 0.5f, rm * 0.7f, 0.55f, 0.08f, chest, head);
+        }
+
+        // Head.
+        Vector3 skull = a.Skull, nose = a.Nose, forward = a.HeadForward, up = a.HeadUp;
+        float hs = r.HeadSize, mt = r.MuzzleThickness, tip = mt * r.MuzzleTaper;
+        f.Ball(Part.Head, skull, hs, 0.88f, 0.05f, head);
+        f.Add(Part.Head, skull + forward * hs * 0.1f, hs * (0.92f - 0.34f * r.Brow), nose - forward * tip * 0.6f, tip * 0.95f, 0.78f, 0.03f, head, head);
+        f.Add(Part.Muzzle, skull + forward * hs * 0.55f - up * hs * 0.22f, mt * 1.12f, nose - forward * tip * 0.5f, tip, 0.88f, 0.03f, head, head);
+        f.Add(Part.Muzzle, skull - up * hs * 0.52f, hs * 0.42f, nose - up * tip * 0.62f - forward * tip * 1.1f, tip * 0.62f, 0.8f, 0.025f, head, head);
+        f.Ball(Part.Head, skull + new Vector3(hs * 0.46f, 0, 0) - up * hs * 0.34f - forward * hs * 0.12f, hs * (0.42f + 0.32f * r.Cheeks), 0.8f, 0.04f, head);
+        // Brow bone, so the eye sits under something.
+        f.Add(Part.Head, skull + new Vector3(hs * 0.42f, 0, 0) + up * hs * 0.38f + forward * hs * 0.42f, hs * 0.3f, skull + new Vector3(hs * 0.3f, 0, 0) + up * hs * 0.4f, hs * 0.36f, 1, 0.03f, head, head);
+
+        // Legs: left side only, the mesh is mirrored.
+        float lt = r.LegThickness;
+        foreach (var leg in a.Legs.Where(l => l.Left))
+        {
+            Vector3 upper = a[leg.Upper], lower = a[leg.Lower], shank = a[leg.Shank], foot = a[leg.Foot];
+            if (leg.Front)
+            {
+                int blade = a["ShoulderL"];
+                float muscle = MathF.Max(lt * 2.0f, r.ChestDepth * 0.20f);
+                f.Add(Part.Torso, a[blade], muscle * 0.8f, upper, muscle, 0.55f, 0.06f, blade, leg.Upper);
+                f.Add(Part.Leg, upper, muscle * 0.92f, lower, lt * 1.55f, 0.72f, 0.05f, leg.Upper, leg.Lower);
+                f.Add(Part.Leg, lower, lt * 1.42f, shank, lt * 0.78f, 0.85f, 0.035f, leg.Lower, leg.Lower);
+            }
+            else
+            {
+                float thigh = r.ThighSize;
+                f.Add(Part.Leg, upper - new Vector3(0, thigh * 0.18f, thigh * 0.12f), thigh * 1.02f, Vector3.Lerp(upper, lower, 0.88f), MathF.Max(thigh * 0.62f, lt * 1.5f), 0.55f, 0.06f, leg.Upper, leg.Upper);
+                f.Add(Part.Leg, lower, MathF.Max(thigh * 0.52f, lt * 1.4f), shank, lt * 0.82f, 0.75f, 0.04f, leg.Lower, leg.Lower);
+            }
+            // Wrist and heel are bony knobs; the cannon bone between them and the foot is thin.
+            f.Ball(Part.Leg, shank, lt * (leg.Front ? 0.86f : 0.90f), 0.9f, 0.04f, leg.Shank);
+            f.Add(Part.Leg, shank, lt * 0.74f, foot, lt * 0.68f, 0.9f, 0.025f, leg.Shank, leg.Shank);
+            float fs = r.FootSize;
+            if (r.Foot == FootKind.Hoof)
+            {
+                f.Ball(Part.Leg, foot - Vector3.UnitZ * lt * 0.1f, lt * 0.80f, 0.95f, 0.015f, leg.Foot);
+                f.Add(Part.Foot, foot, lt * 0.66f, Vector3.Lerp(foot, leg.Toe, 0.55f), fs * 0.62f, 0.95f, 0.012f, leg.Foot, leg.Foot);
+            }
+            else
+            {
+                var heel = new Vector3(foot.X, fs * 0.5f, foot.Z - fs * 0.25f);
+                f.Add(Part.Foot, heel, fs * 0.5f, new(foot.X, fs * 0.46f, leg.Toe.Z - fs * 0.46f), fs * 0.46f, 1.35f, 0.03f, leg.Foot, leg.Foot);
+            }
+        }
+        return f;
+    }
+}

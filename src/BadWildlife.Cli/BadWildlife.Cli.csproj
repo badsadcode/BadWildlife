@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>badwildlife</AssemblyName></PropertyGroup>
+  <ItemGroup><ProjectReference Include="../BadWildlife.Core/BadWildlife.Core.csproj" /></ItemGroup>
+</Project>

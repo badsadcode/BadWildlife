@@ -1,0 +1,161 @@
+using System.Reflection;
+
+namespace BadWildlife.Core;
+
+/// <summary>One adjustable number of <see cref="AnimalRecipe"/>. Sliders, locks, limits and random variation all come from this table.</summary>
+/// <param name="Key">The name of the recipe property.</param>
+/// <param name="Jitter">How strongly the seed may change it, relative to its value.</param>
+public sealed record AnimalParameter(string Key, string Label, string Group, float Min, float Max, float Step, float Jitter)
+{
+    private readonly PropertyInfo _property = typeof(AnimalRecipe).GetProperty(Key) ?? throw new ArgumentException($"No recipe property '{Key}'.");
+
+    public float Get(AnimalRecipe r) => Convert.ToSingle(_property.GetValue(r));
+
+    public void Set(AnimalRecipe r, float value)
+    {
+        value = Math.Clamp(value, Min, Max);
+        _property.SetValue(r, _property.PropertyType == typeof(int) ? (object)(int)MathF.Round(value) : value);
+    }
+
+    public void SetRounded(AnimalRecipe r, float value) => Set(r, MathF.Round(value / Step) * Step);
+}
+
+public static class AnimalParameters
+{
+    public const int MinimumBudget = 150, MaximumBudget = 12000;
+
+    /// <summary>To add a slider: add a recipe property and a row here.</summary>
+    public static IReadOnlyList<AnimalParameter> All { get; } =
+    [
+        new("Individuality", "Individuality", "Animal", 0, 1, 0.01f, 0),
+        new("Youth", "Youth", "Animal", 0, 1, 0.01f, 0),
+        new("Size", "Shoulder height", "Animal", 0.08f, 4, 0.01f, 0.25f),
+
+        new("BodyLength", "Length", "Body", 0.5f, 1.8f, 0.01f, 0.12f),
+        new("ChestDepth", "Chest depth", "Body", 0.25f, 0.8f, 0.01f, 0.12f),
+        new("ChestWidth", "Chest width", "Body", 0.15f, 0.8f, 0.01f, 0.2f),
+        new("WaistDepth", "Waist depth", "Body", 0.18f, 0.8f, 0.01f, 0.2f),
+        new("HipHeight", "Hip height", "Body", 0.75f, 1.4f, 0.01f, 0.05f),
+        new("HipWidth", "Hip width", "Body", 0.15f, 0.8f, 0.01f, 0.2f),
+        new("Hump", "Shoulder hump", "Body", 0, 0.25f, 0.01f, 0.5f),
+        new("Arch", "Back arch", "Body", -0.12f, 0.25f, 0.01f, 0.3f),
+
+        new("LegThickness", "Leg thickness", "Legs", 0.025f, 0.15f, 0.001f, 0.2f),
+        new("ThighSize", "Thighs", "Legs", 0.08f, 0.32f, 0.01f, 0.15f),
+        new("WristHeight", "Wrist height", "Legs", 0.08f, 0.42f, 0.01f, 0.08f),
+        new("HockHeight", "Hock height", "Legs", 0.06f, 0.48f, 0.01f, 0.08f),
+        new("HockBack", "Heel length", "Legs", 0, 0.45f, 0.01f, 0.05f),
+        new("HindSet", "Hind foot position", "Legs", -0.3f, 0.3f, 0.01f, 0.05f),
+        new("KneeBend", "Knee bend", "Legs", 0.1f, 0.8f, 0.01f, 0.1f),
+        new("ElbowBend", "Elbow bend", "Legs", 0.1f, 0.6f, 0.01f, 0.1f),
+        new("FootSize", "Foot size", "Legs", 0.02f, 0.15f, 0.001f, 0.15f),
+        new("Claws", "Claws", "Legs", 0, 0.12f, 0.005f, 0.2f),
+
+        new("NeckLength", "Length", "Neck", 0.1f, 1.2f, 0.01f, 0.15f),
+        new("NeckAngle", "Angle", "Neck", -20, 85, 1, 0.12f),
+        new("NeckThickness", "Thickness", "Neck", 0.05f, 0.35f, 0.005f, 0.2f),
+        new("Ruff", "Neck fur", "Neck", 0, 1, 0.01f, 0.5f),
+        new("Mane", "Bristle ridge", "Neck", 0, 0.2f, 0.005f, 0.5f),
+
+        new("HeadSize", "Skull", "Head", 0.05f, 0.35f, 0.005f, 0.1f),
+        new("HeadAngle", "Angle", "Head", -20, 80, 1, 0.2f),
+        new("MuzzleLength", "Muzzle length", "Head", 0.03f, 0.6f, 0.005f, 0.15f),
+        new("MuzzleThickness", "Muzzle thickness", "Head", 0.02f, 0.2f, 0.005f, 0.12f),
+        new("MuzzleTaper", "Nose width", "Head", 0.3f, 1.2f, 0.01f, 0.15f),
+        new("Brow", "Forehead step", "Head", 0, 1, 0.01f, 0.3f),
+        new("Cheeks", "Cheeks", "Head", 0, 1, 0.01f, 0.4f),
+        new("Snout", "Snout disc", "Head", 0, 1, 0.01f, 0.1f),
+        new("EyeSize", "Eyes", "Head", 0.008f, 0.08f, 0.001f, 0.1f),
+        new("EyesForward", "Eyes forward", "Head", 0, 1, 0.01f, 0),
+
+        new("EarLength", "Length", "Ears", 0.03f, 1, 0.01f, 0.2f),
+        new("EarWidth", "Width", "Ears", 0.02f, 0.25f, 0.005f, 0.2f),
+        new("EarSplay", "Splay", "Ears", 0, 100, 1, 0.3f),
+        new("EarTilt", "Lean back", "Ears", -30, 90, 1, 0.3f),
+        new("EarRoundness", "Roundness", "Ears", 0, 1, 0.01f, 0.2f),
+
+        new("TailLength", "Length", "Tail", 0.03f, 1.4f, 0.01f, 0.2f),
+        new("TailThickness", "Thickness", "Tail", 0.01f, 0.25f, 0.005f, 0.25f),
+        new("TailAngle", "Droop", "Tail", -60, 100, 1, 0.15f),
+        new("TailBrush", "Brush", "Tail", 0, 1, 0.01f, 0.2f),
+
+        new("AntlerSize", "Antler size", "Weapons", 0, 1.6f, 0.01f, 0.4f),
+        new("AntlerPoints", "Antler points", "Weapons", 1, 8, 1, 0.5f),
+        new("TuskSize", "Tusks", "Weapons", 0, 0.3f, 0.005f, 0.4f),
+
+        new("StrideLength", "Stride", "Movement", 0.4f, 1.6f, 0.01f, 0.08f),
+        new("StepHeight", "Step height", "Movement", 0.2f, 2.5f, 0.01f, 0.15f),
+        new("SpineFlex", "Back flex", "Movement", 0, 1.5f, 0.01f, 0.15f),
+
+        new("BellyHeight", "Belly reach", "Coat", 0, 1, 0.01f, 0.25f),
+        new("BackStripe", "Back stripe", "Coat", 0, 1, 0.01f, 0.4f),
+        new("SockHeight", "Socks", "Coat", 0, 0.8f, 0.01f, 0.3f),
+        new("FaceMask", "Face mask", "Coat", 0, 1, 0.01f, 0.3f),
+        new("Bib", "Bib", "Coat", 0, 1, 0.01f, 0.4f),
+        new("RumpPatch", "Rump patch", "Coat", 0, 1, 0.01f, 0.3f),
+        new("TailTip", "Tail tip", "Coat", 0, 1, 0.01f, 0.3f),
+        new("Mottle", "Mottling", "Coat", 0, 1, 0.01f, 0.3f),
+    ];
+
+    /// <summary>Throws if a number cannot be used. Recipes are edited by hand, so out-of-range values are clamped, not refused.</summary>
+    public static AnimalRecipe Sanitize(AnimalRecipe recipe)
+    {
+        var r = recipe.Clone();
+        foreach (var p in All)
+        {
+            float value = p.Get(r);
+            if (!float.IsFinite(value)) throw new FormatException($"{p.Key} is not a number.");
+            p.Set(r, value);
+        }
+        r.TriangleBudget = Math.Clamp(r.TriangleBudget, MinimumBudget, MaximumBudget);
+        return r;
+    }
+
+    /// <summary>The one animal this seed stands for: the preset with small personal differences, then its age applied.</summary>
+    public static AnimalRecipe Individual(AnimalRecipe recipe)
+    {
+        var r = Sanitize(recipe);
+        for (int i = 0; i < All.Count; i++)
+        {
+            var p = All[i];
+            float jitter = new Rng(Rng.Key(r.Seed, p.Key.Aggregate(17, (h, c) => h * 31 + c))).Signed() * p.Jitter * r.Individuality;
+            if (jitter != 0) p.Set(r, p.Get(r) * (1 + jitter));
+        }
+        float y = r.Youth;
+        if (y > 0)
+        {
+            r.Size *= Lerp(1, 0.42f);
+            r.HeadSize *= Lerp(1, 1.4f);
+            r.MuzzleLength *= Lerp(1, 0.72f);
+            r.Brow = Lerp(r.Brow, MathF.Max(r.Brow, 0.6f));
+            r.EyeSize *= Lerp(1, 1.6f);
+            r.EarLength *= Lerp(1, 1.15f);
+            r.NeckLength *= Lerp(1, 0.85f);
+            r.BodyLength *= Lerp(1, 0.88f);
+            r.ChestDepth *= Lerp(1, 0.86f);
+            r.WaistDepth *= Lerp(1, 0.9f);
+            r.LegThickness *= Lerp(1, 1.12f);
+            r.TailLength *= Lerp(1, 0.75f);
+            r.Hump *= 1 - y; r.Ruff *= 1 - y; r.Mane *= 1 - y;
+            r.AntlerSize *= MathF.Max(0, 1 - y * 1.6f);
+            r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
+        }
+        return r;
+        float Lerp(float a, float b) => a + (b - a) * y;
+    }
+
+    /// <summary>A sibling recipe: new seed and every unlocked shape nudged. Strength 0 only changes the seed.</summary>
+    public static AnimalRecipe Mutate(AnimalRecipe source, float strength, ulong seed, IReadOnlySet<string>? locked = null)
+    {
+        var rng = new Rng(seed);
+        var result = source.Clone();
+        if (locked?.Contains("Seed") != true) result.Seed = rng.Next() % 1_000_000;
+        foreach (var p in All)
+        {
+            float amount = rng.Signed(); // always drawn, so a lock never changes the other parameters
+            if (p.Jitter == 0 || locked?.Contains(p.Key) == true) continue;
+            p.SetRounded(result, p.Get(source) * (1 + amount * p.Jitter * strength * 2));
+        }
+        return result;
+    }
+}

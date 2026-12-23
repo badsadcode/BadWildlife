@@ -1,0 +1,141 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Media;
+using BadWildlife.Core;
+
+namespace BadWildlife.App;
+
+/// <summary>Builds a row per entry in <see cref="AnimalParameters"/>, so new parameters show up without touching the UI.</summary>
+public sealed class ParameterPanel : StackPanel
+{
+    private const string LockIcon = "M4 6V4a4 4 0 0 1 8 0v2h1v9H3V6h1zm2 0h4V4a2 2 0 0 0-4 0v2z";
+    private static readonly string[] OpenGroups = ["Animal", "Body", "Head", "Colours"];
+
+    private readonly List<Action<AnimalRecipe>> _refresh = [];
+    private bool _updating;
+
+    public void Bind(EditorSession session)
+    {
+        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group))
+        {
+            var rows = new StackPanel();
+            if (group.Key == "Animal") rows.Children.Add(SeedRow(session));
+            foreach (var p in group) rows.Children.Add(Row(session, p));
+            Section(group.Key, rows);
+        }
+        var colors = new StackPanel();
+        foreach (var row in ColorRows(session)) colors.Children.Add(row);
+        Section("Colours", colors);
+        session.RecipeChanged += () =>
+        {
+            _updating = true;
+            foreach (var refresh in _refresh) refresh(session.Recipe);
+            _updating = false;
+        };
+    }
+
+    private void Section(string title, Control content) => Children.Add(new Expander
+    {
+        Header = title, Content = content, IsExpanded = OpenGroups.Contains(title), HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(8, 6),
+    });
+
+    private Grid Row(EditorSession session, AnimalParameter p)
+    {
+        int decimals = p.Step >= 1 ? 0 : p.Step >= 0.01f ? 2 : 3;
+        var slider = new Slider { Minimum = 0, Maximum = 1 };
+        var box = Number((decimal)p.Min, (decimal)p.Max, (decimal)p.Step, "F" + decimals);
+        bool curved = p.Key == "Size"; // from rabbit to moose: a squared slider gives small animals enough travel
+        slider.ValueChanged += (_, e) =>
+        {
+            if (_updating) return;
+            float t = (float)e.NewValue;
+            session.Edit(p.Key, r => p.SetRounded(r, p.Min + (p.Max - p.Min) * (curved ? t * t : t)));
+        };
+        box.ValueChanged += (_, e) => { if (!_updating && e.NewValue is { } v) session.Edit(p.Key, r => p.SetRounded(r, (float)v)); };
+        var row = Layout(p.Label, slider, box, p.Jitter > 0 ? Lock(session, p.Key, p.Label) : null);
+        _refresh.Add(r =>
+        {
+            float value = p.Get(r), t = Math.Clamp((value - p.Min) / (p.Max - p.Min), 0, 1);
+            slider.Value = curved ? MathF.Sqrt(t) : t;
+            box.Value = Math.Clamp(Math.Round((decimal)value, decimals), (decimal)p.Min, (decimal)p.Max);
+        });
+        return row;
+    }
+
+    private Grid SeedRow(EditorSession session)
+    {
+        var box = Number(0, 999_999_999, 1, "0");
+        box.ValueChanged += (_, e) => { if (!_updating && e.NewValue is { } v) session.Edit("Seed", r => r.Seed = (ulong)v); };
+        var next = new Button { Content = "New seed", HorizontalAlignment = HorizontalAlignment.Left };
+        ToolTip.SetTip(next, "Another animal of the same kind");
+        next.Click += (_, _) =>
+        {
+            var recipe = session.Recipe.Clone();
+            recipe.Seed = (ulong)Random.Shared.Next(1_000_000);
+            session.Replace(recipe);
+        };
+        _refresh.Add(r => box.Value = r.Seed);
+        return Layout("Seed", next, box, Lock(session, "Seed", "Seed"));
+    }
+
+    private IEnumerable<Control> ColorRows(EditorSession session)
+    {
+        yield return Row("Coat", r => r.CoatColor, (r, c) => r.CoatColor = c);
+        yield return Row("Back", r => r.BackColor, (r, c) => r.BackColor = c);
+        yield return Row("Belly", r => r.BellyColor, (r, c) => r.BellyColor = c);
+        yield return Row("Legs", r => r.LegColor, (r, c) => r.LegColor = c);
+        yield return Row("Muzzle", r => r.MuzzleColor, (r, c) => r.MuzzleColor = c);
+        yield return Row("Tail tip", r => r.TailTipColor, (r, c) => r.TailTipColor = c);
+        yield return Row("Inner ear", r => r.InnerEarColor, (r, c) => r.InnerEarColor = c);
+        yield return Row("Nose", r => r.NoseColor, (r, c) => r.NoseColor = c);
+        yield return Row("Eyes", r => r.EyeColor, (r, c) => r.EyeColor = c);
+        yield return Row("Horn, claws", r => r.HornColor, (r, c) => r.HornColor = c);
+        yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c);
+
+        Control Row(string label, Func<AnimalRecipe, string> get, Action<AnimalRecipe, string> set)
+        {
+            var picker = new ColorPicker { IsAlphaEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
+            picker.ColorChanged += (_, e) =>
+            {
+                if (!_updating) session.Edit("color." + label, r => set(r, $"#{e.NewColor.R:X2}{e.NewColor.G:X2}{e.NewColor.B:X2}"));
+            };
+            _refresh.Add(r => picker.Color = Color.Parse(get(r)));
+            return Layout(label, picker, null, null);
+        }
+    }
+
+    private static ToggleButton Lock(EditorSession session, string key, string label)
+    {
+        var button = new ToggleButton { Classes = { "lock" }, Content = new PathIcon { Data = Geometry.Parse(LockIcon) } };
+        ToolTip.SetTip(button, $"Keep {label.ToLowerInvariant()} when making variations");
+        Avalonia.Automation.AutomationProperties.SetName(button, "Lock " + label);
+        button.IsCheckedChanged += (_, _) => { if (button.IsChecked == true) session.Locked.Add(key); else session.Locked.Remove(key); };
+        return button;
+    }
+
+    private static NumericUpDown Number(decimal min, decimal max, decimal step, string format) => new()
+    {
+        Minimum = min, Maximum = max, Increment = step, FormatString = format, ShowButtonSpinner = false,
+        NumberFormat = System.Globalization.NumberFormatInfo.InvariantInfo, MinWidth = 0, MinHeight = 24, Height = 24, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 2),
+    };
+
+    private static Grid Layout(string label, Control main, Control? value, Control? end)
+    {
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("100,*,58,24"), Margin = new Thickness(0, 1) };
+        Place(new TextBlock { Text = label, TextTrimming = TextTrimming.CharacterEllipsis }, 0);
+        Place(main, 1);
+        if (value is null) Grid.SetColumnSpan(main, 2);
+        else { value.Margin = new Thickness(6, 0, 0, 0); Place(value, 2); }
+        if (end is not null) { end.HorizontalAlignment = HorizontalAlignment.Right; Place(end, 3); }
+        return grid;
+
+        void Place(Control c, int column)
+        {
+            c.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(c, column);
+            grid.Children.Add(c);
+        }
+    }
+}

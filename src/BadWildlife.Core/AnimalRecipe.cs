@@ -1,0 +1,143 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace BadWildlife.Core;
+
+public enum AnimalStyle { Stylized, LowPoly }
+public enum FootKind { Hoof, Paw }
+/// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together.</summary>
+public enum GaitKind { Stride, Hop }
+
+/// <summary>
+/// Everything that defines an animal. Lengths are shares of the height at the withers (1 = shoulder height),
+/// so changing <see cref="Size"/> never changes the shape. Angles are in degrees.
+/// </summary>
+public sealed class AnimalRecipe
+{
+    public string Name { get; set; } = "Animal";
+    public string Species { get; set; } = "";
+    public ulong Seed { get; set; } = 1;
+    public AnimalStyle Style { get; set; }
+    public int TriangleBudget { get; set; } = 1600;
+    /// <summary>How much the seed changes the preset: 0 gives identical twins.</summary>
+    public float Individuality { get; set; } = 0.35f;
+    /// <summary>0 is an adult, 1 a newborn: bigger head and feet, short muzzle, no weapons.</summary>
+    public float Youth { get; set; }
+
+    // Body
+    /// <summary>Height at the withers, in metres.</summary>
+    public float Size { get; set; } = 1;
+    /// <summary>From hip joint to shoulder joint.</summary>
+    public float BodyLength { get; set; } = 0.95f;
+    public float ChestDepth { get; set; } = 0.44f;
+    public float ChestWidth { get; set; } = 0.30f;
+    public float WaistDepth { get; set; } = 0.34f;
+    public float HipHeight { get; set; } = 1.0f;
+    public float HipWidth { get; set; } = 0.28f;
+    public float Hump { get; set; }
+    /// <summary>Positive arches the back up, negative sags it.</summary>
+    public float Arch { get; set; }
+
+    // Legs
+    public float LegThickness { get; set; } = 0.055f;
+    public float ThighSize { get; set; } = 0.14f;
+    public float WristHeight { get; set; } = 0.30f;
+    public float HockHeight { get; set; } = 0.36f;
+    /// <summary>How far the heel sits behind the toes. Large and low is a flat-footed animal.</summary>
+    public float HockBack { get; set; } = 0.05f;
+    public float HindSet { get; set; } = -0.05f;
+    public float KneeBend { get; set; } = 0.35f;
+    public float ElbowBend { get; set; } = 0.25f;
+    public FootKind Foot { get; set; }
+    public float FootSize { get; set; } = 0.05f;
+    public float Claws { get; set; }
+
+    // Neck and head
+    public float NeckLength { get; set; } = 0.4f;
+    public float NeckAngle { get; set; } = 45;
+    public float NeckThickness { get; set; } = 0.12f;
+    /// <summary>Fur around the neck.</summary>
+    public float Ruff { get; set; }
+    /// <summary>A ridge of bristles along the neck and shoulders.</summary>
+    public float Mane { get; set; }
+    /// <summary>Skull radius.</summary>
+    public float HeadSize { get; set; } = 0.1f;
+    /// <summary>How far the nose points below the horizon.</summary>
+    public float HeadAngle { get; set; } = 25;
+    public float MuzzleLength { get; set; } = 0.2f;
+    public float MuzzleThickness { get; set; } = 0.055f;
+    /// <summary>Nose thickness as a share of muzzle thickness.</summary>
+    public float MuzzleTaper { get; set; } = 0.75f;
+    /// <summary>Step between forehead and muzzle.</summary>
+    public float Brow { get; set; } = 0.3f;
+    public float Cheeks { get; set; } = 0.3f;
+    /// <summary>A flat disc for a nose.</summary>
+    public float Snout { get; set; }
+    public float EyeSize { get; set; } = 0.018f;
+    /// <summary>0 looks sideways like prey, 1 looks ahead like a hunter.</summary>
+    public float EyesForward { get; set; } = 0.5f;
+
+    // Ears and tail
+    public float EarLength { get; set; } = 0.14f;
+    public float EarWidth { get; set; } = 0.06f;
+    /// <summary>0 stands straight up, 90 sticks out sideways.</summary>
+    public float EarSplay { get; set; } = 30;
+    /// <summary>0 points forwards from the head's top, 90 lies back along the neck.</summary>
+    public float EarTilt { get; set; } = 15;
+    public float EarRoundness { get; set; } = 0.3f;
+    public float TailLength { get; set; } = 0.3f;
+    public float TailThickness { get; set; } = 0.04f;
+    /// <summary>90 hangs straight down, 0 points backwards, negative stands up.</summary>
+    public float TailAngle { get; set; } = 60;
+    /// <summary>0 is widest at the root, 1 is a brush widest near the end.</summary>
+    public float TailBrush { get; set; }
+
+    // Weapons
+    public float AntlerSize { get; set; }
+    public int AntlerPoints { get; set; } = 4;
+    public float TuskSize { get; set; }
+
+    // Movement
+    public GaitKind Gait { get; set; }
+    /// <summary>Longer or shorter steps; the speed follows.</summary>
+    public float StrideLength { get; set; } = 1;
+    /// <summary>How high the feet swing.</summary>
+    public float StepHeight { get; set; } = 1;
+    /// <summary>How much the back bends when running.</summary>
+    public float SpineFlex { get; set; } = 0.5f;
+
+    // Coat
+    public string CoatColor { get; set; } = "#8A5A36";
+    public string BackColor { get; set; } = "#6B4228";
+    public string BellyColor { get; set; } = "#CDB494";
+    public string LegColor { get; set; } = "#6B4A34";
+    public string MuzzleColor { get; set; } = "#CDB494";
+    public string TailTipColor { get; set; } = "#8A5A36";
+    public string InnerEarColor { get; set; } = "#D9B8A0";
+    public string NoseColor { get; set; } = "#1E1918";
+    public string EyeColor { get; set; } = "#140E0B";
+    public string HornColor { get; set; } = "#B79E78";
+    public string FootColor { get; set; } = "#2A2320";
+    /// <summary>How far up the sides the belly colour reaches.</summary>
+    public float BellyHeight { get; set; } = 0.25f;
+    /// <summary>Width of the dark stripe along the back.</summary>
+    public float BackStripe { get; set; } = 0.4f;
+    /// <summary>Height of the leg colour, as a share of shoulder height.</summary>
+    public float SockHeight { get; set; } = 0.3f;
+    /// <summary>How much of the face takes the muzzle colour.</summary>
+    public float FaceMask { get; set; } = 0.4f;
+    /// <summary>Belly colour up the front of the throat.</summary>
+    public float Bib { get; set; } = 0.3f;
+    /// <summary>Belly colour around the tail.</summary>
+    public float RumpPatch { get; set; }
+    public float TailTip { get; set; }
+    public float Mottle { get; set; } = 0.15f;
+
+    public AnimalRecipe Clone() => (AnimalRecipe)MemberwiseClone();
+
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
+
+    public string ToJson() => JsonSerializer.Serialize(this, Json);
+    public static AnimalRecipe FromJson(string json) =>
+        JsonSerializer.Deserialize<AnimalRecipe>(json, Json) ?? throw new InvalidDataException("Empty recipe.");
+}
