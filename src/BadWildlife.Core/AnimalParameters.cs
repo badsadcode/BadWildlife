@@ -65,6 +65,7 @@ public static class AnimalParameters
         new("Brow", "Forehead step", "Head", 0, 1, 0.01f, 0.3f),
         new("Cheeks", "Cheeks", "Head", 0, 1, 0.01f, 0.4f),
         new("Snout", "Snout disc", "Head", 0, 1, 0.01f, 0.1f),
+        new("Nostrils", "Nostrils", "Head", 0, 1.5f, 0.01f, 0.1f),
         new("EyeSize", "Eyes", "Head", 0.008f, 0.08f, 0.001f, 0.1f),
         new("EyesForward", "Eyes forward", "Head", 0, 1, 0.01f, 0),
 
@@ -72,6 +73,7 @@ public static class AnimalParameters
         new("EarWidth", "Width", "Ears", 0.02f, 0.25f, 0.005f, 0.2f),
         new("EarSplay", "Splay", "Ears", 0, 100, 1, 0.3f),
         new("EarTilt", "Lean back", "Ears", -30, 90, 1, 0.3f),
+        new("EarSet", "Set back", "Ears", 0, 1, 0.01f, 0.05f),
         new("EarRoundness", "Roundness", "Ears", 0, 1, 0.01f, 0.2f),
 
         new("TailLength", "Length", "Tail", 0.03f, 1.4f, 0.01f, 0.2f),
@@ -83,6 +85,8 @@ public static class AnimalParameters
         new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f),
         new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f),
         new("FurSway", "Bounce, with tail", "Fur", 0, 2, 0.01f, 0.2f),
+        new("ManeLength", "Long mane", "Fur", 0, 0.7f, 0.01f, 0.25f),
+        new("TailHair", "Long tail hair", "Fur", 0, 1, 0.01f, 0.2f),
         new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f),
         new("BackFur", "Back crest", "Fur", 0, 1, 0.01f, 0.2f),
         new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f),
@@ -101,6 +105,7 @@ public static class AnimalParameters
         new("BackStripe", "Back stripe", "Coat", 0, 1, 0.01f, 0.4f),
         new("SockHeight", "Socks", "Coat", 0, 0.8f, 0.01f, 0.3f),
         new("FaceMask", "Face mask", "Coat", 0, 1, 0.01f, 0.3f),
+        new("Blaze", "Blaze", "Coat", 0, 1, 0.01f, 0.5f),
         new("Bib", "Bib", "Coat", 0, 1, 0.01f, 0.4f),
         new("RumpPatch", "Rump patch", "Coat", 0, 1, 0.01f, 0.3f),
         new("TailTip", "Tail tip", "Coat", 0, 1, 0.01f, 0.3f),
@@ -146,7 +151,7 @@ public static class AnimalParameters
             r.WaistDepth *= Lerp(1, 0.9f);
             r.LegThickness *= Lerp(1, 1.12f);
             r.TailLength *= Lerp(1, 0.75f);
-            r.Hump *= 1 - y; r.Ruff *= 1 - y; r.Mane *= 1 - y; r.BackFur *= 1 - y; r.FurLength *= Lerp(1, 0.7f);
+            r.Hump *= 1 - y; r.Ruff *= 1 - y; r.Mane *= 1 - y; r.BackFur *= 1 - y; r.FurLength *= Lerp(1, 0.7f); r.ManeLength *= Lerp(1, 0.4f);
             r.AntlerSize *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
         }

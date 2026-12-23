@@ -71,7 +71,7 @@ public sealed class Animal
         foreach (float share in shares)
         {
             int budget = Math.Max(60, (int)(r.TriangleBudget * share));
-            var fur = new Fur(anatomy, field, coat);
+            var fur = new Fur(anatomy, field, coat, anatomy.Opposite);
             int furBudget = meshes.Count < FurryLods ? fur.Plan(budget) : 0;
             var builder = new MeshBuilder();
             Features features;
@@ -88,9 +88,9 @@ public sealed class Animal
             var body = simplifier.Snapshot();
             AddBody(builder, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null);
             if (furBudget > 0) fur.AddTail(features.TailWeights);
-            var tufts = furBudget > 0 ? fur.Build(furBudget, features.Opposite) : null;
+            var tufts = furBudget > 0 ? fur.Build(furBudget, features.Opposite, features.TailWeights) : null;
             float error = Deviation(field, body);
-            if (tufts is null && meshes.Count > 0 && meshes[^1].Fur is not null) error = MathF.Max(error, r.FurLength * FurError);
+            if (tufts is null && meshes.Count > 0 && meshes[^1].Fur is not null) error = MathF.Max(error, r.SwingingHair * FurError);
             meshes.Add((builder.Build(r.Style, r.Size), tufts, error * r.Size));
         }
         var lods = meshes.Select((m, i) => new AnimalLod($"LOD{i}", m.Mesh, m.Fur, m.Fur is not null && r.Style == AnimalStyle.Stylized ? FurTexture.Image : null, i == meshes.Count - 1 ? float.PositiveInfinity : MathF.Round(meshes[i + 1].Error * ErrorToDistance, 1))).ToList();

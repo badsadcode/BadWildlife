@@ -100,6 +100,22 @@ public static class Species
             InnerEarColor = "#E0AFA0", NoseColor = "#B8776E", FootColor = "#D8C6AC",
             BellyHeight = 0.25f, BackStripe = 0.35f, SockHeight = 0.12f, FaceMask = 0.3f, Bib = 0.5f, TailTip = 0.75f, Mottle = 0.3f,
         },
+        new()
+        {
+            Name = "Horse", Species = "Horse", Size = 1.55f, TriangleBudget = 2200,
+            BodyLength = 0.80f, ChestDepth = 0.45f, ChestWidth = 0.31f, WaistDepth = 0.41f, HipHeight = 1.0f, HipWidth = 0.35f, Hump = 0.02f, Arch = -0.015f,
+            LegThickness = 0.044f, ThighSize = 0.18f, WristHeight = 0.30f, HockHeight = 0.36f, HockBack = 0.07f, HindSet = -0.07f, KneeBend = 0.32f, ElbowBend = 0.24f,
+            Foot = FootKind.Hoof, FootSize = 0.052f,
+            NeckLength = 0.57f, NeckAngle = 47, NeckThickness = 0.118f, Mane = 0.03f,
+            HeadSize = 0.094f, HeadAngle = 48, MuzzleLength = 0.30f, MuzzleThickness = 0.070f, MuzzleTaper = 0.84f, Brow = 0, Cheeks = 0.9f, Nostrils = 1, EyeSize = 0.021f, EyesForward = 0.12f,
+            EarLength = 0.125f, EarWidth = 0.034f, EarSplay = 16, EarTilt = 38, EarSet = 0.55f, EarRoundness = 0.1f,
+            TailLength = 0.66f, TailThickness = 0.045f, TailAngle = 78, TailBrush = 0.6f,
+            SpineFlex = 0.3f, StrideLength = 1.1f,
+            FurShare = 0.28f, ManeLength = 0.42f, TailHair = 0.9f, FurSway = 1,
+            CoatColor = "#7C4326", BackColor = "#5E301A", BellyColor = "#8C5836", LegColor = "#1F1715", MuzzleColor = "#3A241B", TailTipColor = "#1E1715",
+            InnerEarColor = "#6B4734", NoseColor = "#0E0A09", HairColor = "#1E1715", FootColor = "#2B2522",
+            BellyHeight = 0.12f, BackStripe = 0.3f, SockHeight = 0.40f, FaceMask = 0.28f, Blaze = 0.55f, Bib = 0, Mottle = 0.12f,
+        },
     ];
 
     public static AnimalRecipe Get(string name) =>

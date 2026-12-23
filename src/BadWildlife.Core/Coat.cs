@@ -16,6 +16,8 @@ public sealed class Coat
     public Vector3 Eye { get; }
     public Vector3 Horn { get; }
     public Vector3 Foot { get; }
+    public Vector3 Hair { get; }
+    private readonly Vector3 _blaze;
 
     public Coat(Anatomy anatomy)
     {
@@ -23,6 +25,7 @@ public sealed class Coat
         (_coat, _back, _belly) = (Geo.Color(_r.CoatColor), Geo.Color(_r.BackColor), Geo.Color(_r.BellyColor));
         (_leg, _muzzle, _tailTip) = (Geo.Color(_r.LegColor), Geo.Color(_r.MuzzleColor), Geo.Color(_r.TailTipColor));
         (InnerEar, Nose, Eye, Horn, Foot) = (Geo.Color(_r.InnerEarColor), Geo.Color(_r.NoseColor), Geo.Color(_r.EyeColor), Geo.Color(_r.HornColor), Geo.Color(_r.FootColor));
+        (Hair, _blaze) = (Geo.Color(_r.HairColor), Geo.Color(_r.BlazeColor));
         var along = Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
         _throat = new Vector3(0, -along.Z, along.Y);
         _tint = 1 + new Rng(Rng.Key(_r.Seed, 77)).Signed() * 0.22f * _r.Individuality;
@@ -64,12 +67,29 @@ public sealed class Coat
             float edge = 1.0f - _r.FaceMask * 1.15f;
             c = Vector3.Lerp(c, _muzzle, Smooth(edge - 0.1f, edge + 0.12f, ahead * 0.75f - up * 0.65f) * head);
         }
+        if (_r.Blaze > 0)
+        {
+            var q = p - _a.Skull;
+            float ahead = Vector3.Dot(q, _a.HeadForward) / (_r.HeadSize + _r.MuzzleLength);
+            // Widest between the eyes, narrow on the bridge of the nose.
+            float width = _r.HeadSize * _r.Blaze * (0.30f + 0.35f * Smooth(0.45f, 0.05f, ahead));
+            float extent = Smooth(-0.12f, 0.0f, ahead) * Smooth(0.92f, 0.80f, ahead);
+            c = Vector3.Lerp(c, _blaze, Smooth(width * 1.25f, width * 0.75f, MathF.Abs(p.X)) * Smooth(-0.1f, 0.15f, Vector3.Dot(n, _a.HeadUp)) * extent * head);
+        }
+        if (_r.ManeLength > 0.02f)
+        {
+            // Dark skin along the crest: hides gaps between locks, and stands in for the mane where a far level has none.
+            float crest = Smooth(0.075f, 0.025f, MathF.Abs(p.X)) * Smooth(0.1f, -0.5f, Vector3.Dot(n, _throat));
+            float length = Smooth(_a.ShoulderZ - 0.02f, _a.ShoulderZ + 0.06f, p.Z) * Smooth(_a.Skull.Z + 0.01f, _a.Skull.Z - 0.04f, p.Z);
+            c = Vector3.Lerp(c, Hair / _tint, crest * length);
+        }
         return c * _tint;
     }
 
     /// <summary>The tail is its own tube; t runs from root to tip.</summary>
     public Vector3 Tail(float t, float upwards)
     {
+        if (_r.TailHair > 0.02f) return Vector3.Lerp(_coat * _tint, Hair * 0.8f, Smooth(-0.02f, 0.08f, t));
         var c = Vector3.Lerp(_coat, _back, Math.Clamp(upwards, 0, 1) * MathF.Min(1, _r.BackStripe * 1.3f));
         c = Vector3.Lerp(c, _belly, Math.Clamp(-upwards, 0, 1) * (_r.RumpPatch > 0 ? 0.9f : 0.25f));
         if (_r.TailTip > 0) c = Vector3.Lerp(c, _tailTip, Smooth(1 - _r.TailTip - 0.06f, 1 - _r.TailTip + 0.06f, t));

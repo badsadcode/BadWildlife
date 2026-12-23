@@ -16,6 +16,22 @@ public static class Geo
     public static Vector3 SafeNormalize(Vector3 v, Vector3 fallback) =>
         v.LengthSquared() > 1e-12f ? Vector3.Normalize(v) : fallback;
 
+    /// <summary>Shares of the corners in the point of a triangle that is closest to <paramref name="p"/>.</summary>
+    public static Vector3 Closest(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+    {
+        Vector3 ab = b - a, ac = c - a, ap = p - a, bp = p - b, cp = p - c;
+        float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap), d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp), d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+        if (d1 <= 0 && d2 <= 0) return Vector3.UnitX;
+        if (d3 >= 0 && d4 <= d3) return Vector3.UnitY;
+        if (d6 >= 0 && d5 <= d6) return Vector3.UnitZ;
+        float vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+        if (vc <= 0 && d1 >= 0 && d3 <= 0) { float t = d1 / MathF.Max(d1 - d3, 1e-12f); return new(1 - t, t, 0); }
+        if (vb <= 0 && d2 >= 0 && d6 <= 0) { float t = d2 / MathF.Max(d2 - d6, 1e-12f); return new(1 - t, 0, t); }
+        if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { float t = (d4 - d3) / MathF.Max(d4 - d3 + (d5 - d6), 1e-12f); return new(0, 1 - t, t); }
+        float sum = MathF.Max(va + vb + vc, 1e-20f);
+        return new(va / sum, vb / sum, vc / sum);
+    }
+
     /// <summary>sRGB hex to linear RGB.</summary>
     public static Vector3 Color(string hex)
     {

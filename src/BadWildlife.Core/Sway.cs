@@ -13,7 +13,7 @@ internal static class Sway
     private const float Damping = 0.30f;
     /// <summary>Small movements are exaggerated by this much; large ones run into <see cref="HairLimit"/>.</summary>
     private const float Gain = 2.4f;
-    /// <summary>Farthest a hair tip moves, as a share of the fur length.</summary>
+    /// <summary>Farthest a hair tip moves, as a share of the hair length.</summary>
     private const float HairLimit = 0.45f;
     private const float TailLimit = 0.55f; // radians, for the whole tail
 
@@ -45,7 +45,7 @@ internal static class Sway
 
         Vector3[] Trail(Vector3[] path, float frequency) => loops ? Respond(path, duration, frequency) : Follow(path, duration, frequency);
 
-        float reach = r.FurLength * HairLimit;
+        float reach = r.SwingingHair * HairLimit;
         foreach (var (parent, fur) in a.FurBones)
         {
             var path = world.Select(w => Vector3.Transform(a[fur] - a[parent], w[parent])).ToArray();
@@ -56,8 +56,8 @@ internal static class Sway
                 var offset = lag[f] * r.FurSway * Gain;
                 // Standing still there is a faint breeze; at speed the air pushes the hair back.
                 if (!loops) { }
-                else if (speed == 0) offset += new Vector3(MathF.Sin(t * 2 + a[fur].Z * 4), 0.3f * MathF.Sin(t * 3 + a[fur].Z * 3), 0.7f * MathF.Sin(t * 3 - a[fur].Z * 4)) * r.FurLength * 0.10f * r.FurSway;
-                else offset.Z -= r.FurLength * 0.12f * r.FurSway * MathF.Min(1, speed / 3);
+                else if (speed == 0) offset += new Vector3(MathF.Sin(t * 2 + a[fur].Z * 4), 0.3f * MathF.Sin(t * 3 + a[fur].Z * 3), 0.7f * MathF.Sin(t * 3 - a[fur].Z * 4)) * r.SwingingHair * 0.10f * r.FurSway;
+                else offset.Z -= r.SwingingHair * 0.12f * r.FurSway * MathF.Min(1, speed / 3);
                 float length = offset.Length();
                 if (length > 1e-6f) offset *= Soft(length, reach) / length;
                 Matrix4x4.Invert(world[f][parent], out var back);

@@ -73,6 +73,8 @@ public sealed class AnimalRecipe
     public float Cheeks { get; set; } = 0.3f;
     /// <summary>A flat disc for a nose.</summary>
     public float Snout { get; set; }
+    /// <summary>Two openings on a soft muzzle instead of a dog's nose.</summary>
+    public float Nostrils { get; set; }
     public float EyeSize { get; set; } = 0.018f;
     /// <summary>0 looks sideways like prey, 1 looks ahead like a hunter.</summary>
     public float EyesForward { get; set; } = 0.5f;
@@ -84,6 +86,8 @@ public sealed class AnimalRecipe
     public float EarSplay { get; set; } = 30;
     /// <summary>0 points forwards from the head's top, 90 lies back along the neck.</summary>
     public float EarTilt { get; set; } = 15;
+    /// <summary>0 sits on top of the skull, 1 behind it, at the poll.</summary>
+    public float EarSet { get; set; }
     public float EarRoundness { get; set; } = 0.3f;
     public float TailLength { get; set; } = 0.3f;
     public float TailThickness { get; set; } = 0.04f;
@@ -106,6 +110,14 @@ public sealed class AnimalRecipe
     public float TailFur { get; set; }
     /// <summary>Shaggy all over, except face and lower legs.</summary>
     public float BodyFur { get; set; }
+
+    // Long hair: locks that hang down. They share the fur's triangles.
+    /// <summary>A mane that falls over one side of the neck, with a forelock.</summary>
+    public float ManeLength { get; set; }
+    /// <summary>How full a tail of long hair is; the tail's length is the hair's length.</summary>
+    public float TailHair { get; set; }
+    /// <summary>The longest hair that can swing.</summary>
+    internal float SwingingHair => MathF.Max(FurLength, ManeLength * 0.6f);
 
     /// <summary>How much long hair and the tail bounce after the body's movement; 0 keeps them stiff.</summary>
     public float FurSway { get; set; }
@@ -135,6 +147,8 @@ public sealed class AnimalRecipe
     public string NoseColor { get; set; } = "#1E1918";
     public string EyeColor { get; set; } = "#140E0B";
     public string HornColor { get; set; } = "#B79E78";
+    public string HairColor { get; set; } = "#1E1715";
+    public string BlazeColor { get; set; } = "#EDE6DA";
     public string FootColor { get; set; } = "#2A2320";
     /// <summary>How far up the sides the belly colour reaches.</summary>
     public float BellyHeight { get; set; } = 0.25f;
@@ -144,6 +158,8 @@ public sealed class AnimalRecipe
     public float SockHeight { get; set; } = 0.3f;
     /// <summary>How much of the face takes the muzzle colour.</summary>
     public float FaceMask { get; set; } = 0.4f;
+    /// <summary>Width of the pale stripe down the face.</summary>
+    public float Blaze { get; set; }
     /// <summary>Belly colour up the front of the throat.</summary>
     public float Bib { get; set; } = 0.3f;
     /// <summary>Belly colour around the tail.</summary>

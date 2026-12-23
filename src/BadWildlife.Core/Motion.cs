@@ -44,6 +44,8 @@ public static class Motion
         public float Flex { get; init; }
         public float FlexPhase { get; init; }
         public float Nod { get; init; }
+        /// <summary>The body rises and falls twice per cycle, once for each pair of legs.</summary>
+        public bool Paired { get; init; }
         /// <summary>Has a moment with no foot on the ground, so the body moves once per cycle instead of twice.</summary>
         public bool Aerial { get; init; }
     }
@@ -56,10 +58,12 @@ public static class Motion
         var walk = hop
             ? new Gait { Beat = [0.50f, 0.02f, 0.57f, 0f], HindGround = 0.46f, FrontGround = 0.24f, Stride = 1.15f, Froude = 0.13f, Lift = 0.20f, Crouch = 0.03f, Bounce = 0.05f, BouncePhase = 0.42f, Pitch = 0.13f, PitchPhase = 0.66f, Flex = 0.16f, FlexPhase = 0.55f, Nod = 0.5f, Aerial = true }
             : new Gait { Beat = [0.25f, 0f, 0.75f, 0.5f], HindGround = 0.64f, FrontGround = 0.62f, Stride = 1.05f, Froude = 0.09f, Lift = 0.12f, Crouch = 0.035f, Bounce = 0.010f, Pitch = 0.008f, PitchPhase = 0.18f, Nod = 1 };
+        // Trot: diagonal pairs, with a short flight between them.
+        var trot = new Gait { Beat = [0f, 0.5f, 0.5f, 0f], HindGround = 0.41f, FrontGround = 0.41f, Stride = 1.75f, Froude = 0.62f, Lift = 0.17f, Crouch = 0.055f, Bounce = 0.018f, BouncePhase = 0.455f, Pitch = 0.010f, PitchPhase = 0.2f, Nod = 0.35f, Aerial = true, Paired = true };
         var run = hop
             ? new Gait { Beat = [0.44f, 0.02f, 0.50f, 0f], HindGround = 0.28f, FrontGround = 0.14f, Stride = 2.8f, Froude = 1.7f, Lift = 0.28f, Crouch = 0.02f, Bounce = 0.09f, BouncePhase = 0.36f, Pitch = 0.20f, PitchPhase = 0.58f, Flex = 0.32f, FlexPhase = 0.52f, Nod = 0.6f, Aerial = true }
             : new Gait { Beat = [0.42f, 0f, 0.53f, 0.10f], HindGround = 0.27f, FrontGround = 0.24f, Stride = 2.7f, Froude = 2.6f, Lift = 0.24f, Crouch = 0.07f, Bounce = 0.05f, BouncePhase = 0.93f, Pitch = 0.08f, PitchPhase = 0.58f, Flex = 0.24f, FlexPhase = 0.45f, Nod = 0.7f, Aerial = true };
-        return [Idle(a), Move(a, "Walk", walk), Move(a, "Run", run), Eat(a), Look(a), Die(a, body)];
+        return [Idle(a), Move(a, "Walk", walk), .. hop ? Array.Empty<Clip>() : [Move(a, "Trot", trot)], Move(a, "Run", run), Eat(a), Look(a), Die(a, body)];
     }
 
     private static float LegLength(Anatomy a) => (a[a.Legs[0].Upper].Y + a[a.Legs[1].Upper].Y) / 2;
@@ -73,12 +77,14 @@ public static class Motion
         float stride = g.Stride * leg * r.StrideLength; // shoulder heights
         float speed = MathF.Sqrt(g.Froude * Gravity * leg * r.Size) * MathF.Sqrt(r.StrideLength); // metres per second
         float duration = stride * r.Size / speed;
+        int rises = g.Aerial && !g.Paired ? 1 : 2;
+        float rush = g.Paired ? 0.35f : g.Aerial ? 1 : 0; // how much the animal stretches out
         return Sample(a, name, duration, speed, t =>
         {
             var body = new Body();
-            float bounce = MathF.Cos((t - g.BouncePhase) * MathF.Tau * (g.Aerial ? 1 : 2));
+            float bounce = MathF.Cos((t - g.BouncePhase) * MathF.Tau * rises);
             body.Lift = (bounce * g.Bounce - g.Crouch) * leg;
-            body.Pitch = MathF.Cos((t - g.PitchPhase) * MathF.Tau * (g.Aerial ? 1 : 2)) * g.Pitch;
+            body.Pitch = MathF.Cos((t - g.PitchPhase) * MathF.Tau * rises) * g.Pitch;
             float flex = MathF.Cos((t - g.FlexPhase) * MathF.Tau) * g.Flex * r.SpineFlex;
             body.Flex = flex;
             if (!g.Aerial)
@@ -86,13 +92,13 @@ public static class Motion
                 body.Sway = MathF.Sin((t + 0.08f) * MathF.Tau) * 0.012f;
                 body.Yaw = MathF.Sin((t + 0.2f) * MathF.Tau) * 0.035f;
             }
-            // The head stays level and nods a little: twice per walk cycle, once per bound.
-            body.Head = -body.Pitch * 0.7f + MathF.Cos((t - 0.3f) * MathF.Tau * (g.Aerial ? 1 : 2)) * 0.045f * g.Nod;
-            body.NeckReach = g.Aerial ? 0.12f : 0.03f;
-            body.TailLift = g.Aerial ? 0.55f : 0.1f;
-            body.TailSwing = MathF.Sin(t * MathF.Tau) * (g.Aerial ? 0.05f : 0.13f);
-            body.TailWave = MathF.Sin((t - 0.2f) * MathF.Tau) * (g.Aerial ? 0.16f : 0.02f);
-            body.EarBack = g.Aerial ? 0.35f + 0.08f * bounce : 0.06f;
+            // The head stays level and nods a little: twice per walk or trot cycle, once per bound.
+            body.Head = -body.Pitch * 0.7f + MathF.Cos((t - 0.3f) * MathF.Tau * rises) * 0.045f * g.Nod;
+            body.NeckReach = 0.03f + 0.09f * rush;
+            body.TailLift = 0.1f + 0.45f * rush;
+            body.TailSwing = MathF.Sin(t * MathF.Tau) * (0.13f - 0.08f * rush);
+            body.TailWave = MathF.Sin((t - 0.2f) * MathF.Tau * (g.Paired ? 2 : 1)) * (0.02f + 0.14f * rush);
+            body.EarBack = 0.06f + rush * (0.29f + 0.08f * bounce);
             body.EarFlick = 0;
 
             var feet = new Foot[4];
@@ -125,7 +131,8 @@ public static class Motion
             float height = MathF.Sin(MathF.PI * MathF.Pow(s, 0.8f));
             float peel = fast ? 0.75f : 0.5f;
             float roll = peel * (1 - Ease(s / 0.30f)) + 0.85f * MathF.Sin(MathF.PI * Math.Clamp(s / 0.85f, 0, 1)) * (1 - s * 0.6f);
-            float fold = MathF.Sin(MathF.PI * MathF.Pow(s, 0.75f)) * (leg.Front ? 1.05f : 0.55f) * (fast ? 1.1f : 0.75f);
+            float unfold = 1 - Ease((s - 0.55f) / 0.45f); // straight in good time, so that the knee does not snap open on landing
+            float fold = MathF.Sin(MathF.PI * MathF.Pow(s, 0.75f)) * (0.35f + 0.65f * unfold) * (leg.Front ? 1.05f : 0.55f) * (fast ? 1.1f : 0.75f);
             return new Foot(new Vector3(0, height * height * lift, z), roll, fold);
         }
     }

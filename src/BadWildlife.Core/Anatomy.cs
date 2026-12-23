@@ -58,8 +58,9 @@ public sealed class Anatomy
         HeadUp = new Vector3(0, MathF.Cos(headAngle), MathF.Sin(headAngle));
         Skull = headJoint + HeadForward * r.HeadSize * 0.4f + HeadUp * r.HeadSize * 0.1f;
         Nose = Skull + HeadForward * (r.HeadSize * 0.7f + r.MuzzleLength) - HeadUp * r.HeadSize * 0.3f;
+        var (back, top) = MathF.SinCos(r.EarSet * 1.2f);
         for (int side = 1; side >= -1; side -= 2)
-            Add(Side("Ear", side), head, Skull + HeadUp * r.HeadSize * 0.66f - HeadForward * r.HeadSize * 0.12f + Vector3.UnitX * side * r.HeadSize * 0.52f);
+            Add(Side("Ear", side), head, Skull + HeadUp * r.HeadSize * (0.66f * top - 0.12f * back) - HeadForward * r.HeadSize * (0.12f * top + 0.66f * back) + Vector3.UnitX * side * r.HeadSize * 0.52f);
 
         float droop = Radians(r.TailAngle);
         TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop));
@@ -88,9 +89,10 @@ public sealed class Anatomy
         }
 
         var fur = new Dictionary<int, int>();
-        if (r.FurSway > 0.01f && r.FurShare > 0 && r.FurLength > 0.005f)
+        if (r.FurSway > 0.01f && r.FurShare > 0 && r.SwingingHair > 0.005f)
         {
-            bool front = MathF.Max(r.NeckFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f, rear = MathF.Max(r.BellyFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f;
+            bool tufts = r.FurLength > 0.005f;
+            bool front = tufts && MathF.Max(r.NeckFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f || r.ManeLength > 0.02f, rear = tufts && MathF.Max(r.BellyFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f;
             if (rear) { Hair(hips, bones[hips].Position); Hair(spine, bones[spine].Position); }
             if (front || rear) Hair(chest, new(0, 1 - r.ChestDepth * 0.55f, ShoulderZ));
             if (front) { Hair(neck, (neckBase + bones[neck2].Position) / 2); Hair(neck2, (bones[neck2].Position + headJoint) / 2); Hair(head, Skull); }
@@ -127,6 +129,13 @@ public sealed class Anatomy
     {
         float thin = 1 - 0.72f * t, brush = 0.40f + 0.60f * MathF.Sin(MathF.PI * MathF.Pow(t, 0.9f) * 0.90f);
         return Recipe.TailThickness * (thin + (brush - thin) * Recipe.TailBrush);
+    }
+
+    /// <summary>The same bone on the other side of the body.</summary>
+    public int Opposite(int bone)
+    {
+        string name = Bones[bone].Name;
+        return name[^1] switch { 'L' => this[name[..^1] + "R"], 'R' => this[name[..^1] + "L"], _ => bone };
     }
 
     public Vector3 this[int bone] => Bones[bone].Position;

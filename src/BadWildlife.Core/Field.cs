@@ -61,6 +61,19 @@ public sealed class Field
         return Geo.SafeNormalize(g, Vector3.UnitY);
     }
 
+    /// <summary>The first point of the skin on a ray that starts inside the body.</summary>
+    public Vector3 Surface(Vector3 from, Vector3 direction)
+    {
+        float t = 0;
+        for (int i = 0; i < 60; i++)
+        {
+            float d = Distance(from + direction * t);
+            if (d > -1e-4f) break;
+            t += MathF.Max(-d, 1e-4f);
+        }
+        return from + direction * t;
+    }
+
     /// <summary>Which bones and body parts own the surface near a point. Both sets of shares add up to 1.</summary>
     public void Describe(Vector3 p, Span<float> bones, Span<float> parts)
     {

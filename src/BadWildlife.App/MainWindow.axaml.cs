@@ -17,7 +17,7 @@ namespace BadWildlife.App;
 public sealed partial class MainWindow : Window
 {
     private static readonly FilePickerFileType RecipeType = new("BadWildlife recipe") { Patterns = ["*.wildlife.json"] };
-    private static readonly string[] ClipNames = ["Rest", "Idle", "Walk", "Run", "Eat", "Look", "Death"];
+    private static readonly string[] ClipNames = ["Rest", "Idle", "Walk", "Trot", "Run", "Eat", "Look", "Death"];
     private static readonly float[] Speeds = [0, 0.25f, 1];
 
     private readonly EditorSession _session = new();
@@ -190,6 +190,10 @@ public sealed partial class MainWindow : Window
     private void ShowStats()
     {
         if (_session.Animal is not { } animal) return;
+        // Not every animal has every clip: rabbits hop and never trot.
+        for (int i = 1; i < ClipNames.Length; i++)
+            if (ClipList.ContainerFromIndex(i) is { } item) item.IsVisible = animal.Clips.Any(c => c.Name == ClipNames[i]);
+        if (Viewport.Playing == "Trot" && animal.Clips.All(c => c.Name != "Trot")) { ClipList.SelectedIndex = Array.IndexOf(ClipNames, "Walk"); return; }
         var parts = new List<string>();
         if (LodList.SelectedIndex == 3) parts.AddRange(animal.Lods.Select(l => $"{l.Label}: {l.TriangleCount:N0} triangles, {Range(l)}"));
         else

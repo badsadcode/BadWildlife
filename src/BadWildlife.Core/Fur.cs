@@ -22,27 +22,36 @@ internal sealed class Fur
     private readonly bool _textured;
     private readonly List<Root> _roots = [];
     private float _area;
+    private readonly Hair _hair;
+    /// <summary>Triangles set aside for the locks of a mane or tail.</summary>
+    private int _locks;
 
     /// <summary>A textured card needs a rectangle; a solid tuft is a single pointed triangle.</summary>
     private int TrianglesPerTuft => _textured ? 2 : 1;
 
-    public Fur(Anatomy anatomy, Field field, Coat coat)
+    /// <param name="opposite">Finds the same bone on the other side.</param>
+    public Fur(Anatomy anatomy, Field field, Coat coat, Func<int, int> opposite)
     {
         (_a, _r, _field, _coat) = (anatomy, anatomy.Recipe, field, coat);
         _textured = _r.Style == AnimalStyle.Stylized;
+        _hair = new Hair(anatomy, field, coat, opposite);
     }
 
     /// <summary>Triangles that will be used out of a budget, for both sides of the animal together.</summary>
     public int Plan(int budget)
     {
         bool any = _r.FurLength > 0.005f && MathF.Max(MathF.Max(_r.NeckFur, _r.BackFur), MathF.Max(MathF.Max(_r.BellyFur, _r.BodyFur), _r.TailFur)) > 0.02f;
-        int tufts = any ? (int)(budget * _r.FurShare) / (2 * TrianglesPerTuft) : 0;
-        return tufts < 6 ? 0 : tufts * 2 * TrianglesPerTuft;
+        int total = (int)(budget * _r.FurShare);
+        _locks = Hair.Wanted(_r) ? (any ? total * 3 / 5 : total) / _hair.TrianglesPerLock : 0;
+        if (_locks < 8) _locks = 0;
+        int locks = _locks * _hair.TrianglesPerLock, tufts = any ? (total - locks) / (2 * TrianglesPerTuft) : 0;
+        return (tufts < 6 ? 0 : tufts * 2 * TrianglesPerTuft) + locks;
     }
 
     /// <summary>Offers one triangle of the left side of the body. Tufts are rooted on the real mesh, so they move exactly with it.</summary>
     public void AddSkin(MeshBuilder.Point a, MeshBuilder.Point b, MeshBuilder.Point c, int bones)
     {
+        if (_locks > 0) _hair.AddSkin(a, b, c);
         const float spacing = 0.022f;
         float area = Vector3.Cross(b.Position - a.Position, c.Position - a.Position).Length() / 2;
         var rng = new Rng(Rng.Key(_r.Seed, 9000 + _roots.Count * 31 + (int)(a.Position.Z * 4096) * 7 + (int)(b.Position.Y * 4096)));
@@ -126,16 +135,17 @@ internal sealed class Fur
     private static Vector3 Along(Vector3 flow, Vector3 n) => Geo.SafeNormalize(flow - n * Vector3.Dot(flow, n), Geo.Frame(n).N);
 
     /// <summary>Grows tufts on both sides. <paramref name="triangles"/> comes from <see cref="Plan"/>.</summary>
-    public AnimalMesh? Build(int triangles, Func<int, int> opposite)
+    public AnimalMesh? Build(int triangles, Func<int, int> opposite, Func<float, (uint, Vector4)> tailWeights)
     {
-        int wanted = triangles / (2 * TrianglesPerTuft);
-        if (wanted == 0 || _roots.Count == 0) return null;
-        var chosen = Spread(wanted);
+        int wanted = (triangles - _locks * _hair.TrianglesPerLock) / (2 * TrianglesPerTuft);
+        List<Root> chosen = wanted == 0 || _roots.Count == 0 ? [] : Spread(wanted);
+        if (chosen.Count + _locks == 0) return null;
         // Fewer tufts get wider, so that the same skin stays covered.
-        float share = _area / chosen.Count * 2.6f;
+        float share = _area / Math.Max(1, chosen.Count) * 2.6f;
         var vertices = new List<Vertex>();
         var indices = new List<int>();
         for (int i = 0; i < chosen.Count; i++) Tuft(chosen[i], new Rng(Rng.Key(_r.Seed, 5000 + i)), share, vertices, indices, opposite);
+        if (_locks > 0) _hair.Grow(_locks, tailWeights, vertices, indices);
         return new AnimalMesh([.. vertices], [.. indices]);
     }
 

@@ -5,7 +5,7 @@ using BadWildlife.Core;
 
 // badwildlife export --species deer [--style lowpoly] [--budget 1200] [--seed 7] [--youth 0.8] [--fur 0] [--variants 5] [--lods together] [--name deer] [--out folder]
 // badwildlife export --recipe deer.wildlife.json [...]
-// badwildlife sheet  [--species deer] [--view styles|sides|lods|walk|run|idle|seeds] [--size 240] [--out sheet.png]
+// badwildlife sheet  [--species deer] [--view styles|sides|lods|seeds|idle|walk|trot|run|eat|look|death] [--size 240] [--out sheet.png]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 try
 {
@@ -21,7 +21,7 @@ try
         case "sheet": Sheet(options); return 0;
         default:
             Console.WriteLine("Usage: badwildlife export --species <name> | --recipe <file> [--style stylized|lowpoly] [--budget n] [--seed n] [--youth 0..1] [--fur 0..0.6] [--variants n] [--lods separate|together] [--name x] [--out folder]");
-            Console.WriteLine("       badwildlife sheet [--species <name>] [--view styles|sides|lods|walk|run|idle|seeds] [--style s] [--size pixels] [--out file.png]");
+            Console.WriteLine("       badwildlife sheet [--species <name>] [--view styles|sides|lods|seeds|idle|walk|trot|run|eat|look|death] [--style s] [--size pixels] [--out file.png]");
             Console.WriteLine($"Species: {string.Join(", ", Species.All.Select(s => s.Species))}");
             return args.Length == 0 ? 0 : 1;
     }
@@ -72,6 +72,7 @@ static void Sheet(Dictionary<string, string> o)
         Console.WriteLine($"{species.Species,-8} {clock.ElapsedMilliseconds,4} ms  triangles {string.Join(" / ", animal.Lods.Select(l => l.TriangleCount)),-18} vertices {string.Join(" / ", animal.Lods.Select(l => l.VertexCount)),-18} up to {string.Join(" / ", animal.Lods.Select(l => $"{l.MaxDistance:0} m"))}  {string.Join(", ", animal.Clips.Select(c => $"{c.Name} {c.Duration:0.00}s {c.Speed:0.0}m/s"))}");
         var mesh = animal.Lods[0];
         string view = o.GetValueOrDefault("view", "styles").ToLowerInvariant();
+        if (view == "trot" && shown.Count > 1 && recipe.Gait != GaitKind.Stride) continue; // hoppers never trot
         rows.Add(view switch
         {
             "styles" => [.. Enum.GetValues<AnimalStyle>().SelectMany(s =>

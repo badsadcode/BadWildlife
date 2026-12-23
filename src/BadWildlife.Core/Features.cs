@@ -33,11 +33,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         mesh.Mirror(left, Opposite);
     }
 
-    public int Opposite(int bone)
-    {
-        string name = a.Bones[bone].Name;
-        return name[^1] switch { 'L' => a[name[..^1] + "R"], 'R' => a[name[..^1] + "L"], _ => bone };
-    }
+    public int Opposite(int bone) => a.Opposite(bone);
 
     private void Tail()
     {
@@ -133,6 +129,20 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
             var mark = mesh.Mark;
             var nostril = center + forward * tip * 0.30f + Vector3.UnitX * disc * 0.36f;
             Tube([new(nostril, right * 0.17f, tall * 0.26f, _head, Whole)], 4, (_, _) => new Vector3(0.01f), nostril + forward * tip * 0.09f, new Vector3(0.01f), _head, Whole);
+            mesh.Mirror(mark, Opposite);
+            return;
+        }
+        if (_r.Nostrils > 0.05f)
+        {
+            // Two dark openings on a broad soft muzzle instead of a dog's nose.
+            if (detail < 2) return;
+            var mark = mesh.Mark;
+            var direction = Vector3.Normalize(forward * 0.75f + Vector3.UnitX * 0.62f + up * 0.30f);
+            var at = Surface(a.Nose - forward * tip * 0.6f, direction);
+            var n = field.Normal(at);
+            var across = Geo.SafeNormalize(Vector3.Cross(up, n), Vector3.UnitX);
+            float size = tip * 0.30f * _r.Nostrils;
+            Tube([new(at - n * size * 0.3f, across * size * 0.6f, Vector3.Cross(n, across) * size, _head, Whole)], detail >= 3 ? 5 : 3, (_, _) => coat.Nose, at + n * size * 0.12f, coat.Nose, _head, Whole);
             mesh.Mirror(mark, Opposite);
             return;
         }
@@ -240,15 +250,5 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         mesh.SmoothNormals(mark.Points, mark.Indices);
     }
 
-    private Vector3 Surface(Vector3 from, Vector3 direction)
-    {
-        float t = 0;
-        for (int i = 0; i < 60; i++)
-        {
-            float d = field.Distance(from + direction * t);
-            if (d > -1e-4f) break;
-            t += MathF.Max(-d, 1e-4f);
-        }
-        return from + direction * t;
-    }
+    private Vector3 Surface(Vector3 from, Vector3 direction) => field.Surface(from, direction);
 }

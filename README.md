@@ -2,15 +2,15 @@
 
 Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad ideas receive suspiciously serious engineering.
 
-![Six animals in both styles](docs/images/animals.png)
+![Seven animals in both styles](docs/images/animals.png)
 
-Deer, fox, wolf, bear, boar and rabbit, each with:
+Deer, fox, wolf, bear, boar, rabbit and horse, each with:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
-- tufts of longer hair for ruffs, manes, crests and tails, with one shared 256×256 texture
-- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 1,800)
+- tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
+- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,200)
 - three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur
-- looping idle, walk, run, eat and look-around, and a death that plays once
+- looping idle, walk, trot, run, eat and look-around, and a death that plays once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -20,7 +20,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-More pictures: [walking](docs/images/walk.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
+More pictures: [the horse](docs/images/horse.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -35,6 +35,8 @@ Pick an animal, move sliders, click a variation to breed the next batch from it,
 ## Fur
 
 Tufts are flat cards rooted in the skin. They take their colour and light from the skin below, so one grey texture serves every animal. The **Fur** sliders set where they grow, how long they are and which share of the triangles they get; a share of 0 leaves them out, and with them the texture and the second material. The low-poly style uses solid pointed tufts without a texture. The farthest level of detail has no fur.
+
+**Long mane** and **Long tail hair** grow locks instead: bent strips that hang down. A mane falls to one side of the neck, and the seed picks the side. The skin under it takes the hair's colour, so the mane does not vanish at the farthest level. When a horse grazes, its mane stays on the neck; it does not hang down freely.
 
 Tufts cover skin well where they are dense. A small share spread over a whole body looks moth-eaten: prefer one or two regions.
 
@@ -56,14 +58,14 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`. Godot reads the ending and loops them; `Death` plays once and should hold its last frame.
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`. Rabbits hop and have no trot. Godot reads the ending and loops them; `Death` plays once and should hold its last frame.
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
 
 ## How it works
 
-`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` (ears, eyes, antlers, hooves…) → `Fur` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
+`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` (ears, eyes, antlers, hooves…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
 A new four-legged animal is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs).
 

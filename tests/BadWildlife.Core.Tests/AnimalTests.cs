@@ -116,15 +116,17 @@ public class AnimalTests
     public void TuftsStayRootedWhileRunning(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
-        var run = animal.Clips[2];
+        var run = Clip(animal, "Run");
         for (int f = 0; f < 4; f++)
         {
             var lod = animal.Lods[0].Skinned(Motion.Palette(animal, run, run.Duration * f / 4));
-            for (int i = 0; i < lod.Fur!.Vertices.Length; i += 4)
+            // A lock of a mane or tail has more joints than a tuft.
+            bool locks = animal.Individual.ManeLength > 0;
+            for (int i = 0; i < lod.Fur!.Vertices.Length; i += locks ? 8 : 4)
             {
                 var v = lod.Fur.Vertices;
-                Assert.Equal((v[i].Joints, v[i].Weights), (v[i + 1].Joints, v[i + 1].Weights));
-                Assert.Equal((v[i + 2].Joints, v[i + 2].Weights), (v[i + 3].Joints, v[i + 3].Weights));
+                if (!locks) Assert.Equal((v[i].Joints, v[i].Weights), (v[i + 1].Joints, v[i + 1].Weights));
+                if (!locks) Assert.Equal((v[i + 2].Joints, v[i + 2].Weights), (v[i + 3].Joints, v[i + 3].Weights));
                 var root = (v[i].Position + v[i + 1].Position) / 2;
                 float nearest = float.MaxValue;
                 for (int t = 0; t < lod.Mesh.Indices.Length; t += 3)
@@ -141,6 +143,28 @@ public class AnimalTests
             for (int i = 0; i <= 6; i++) for (int k = 0; k <= 6 - i; k++) best = MathF.Min(best, Vector3.DistanceSquared(p, a + (b - a) * i / 6 + (c - a) * k / 6));
             return MathF.Sqrt(best);
         }
+    }
+
+    /// <summary>A mane falls to one side of the neck, and which side depends on the seed.</summary>
+    [Fact]
+    public void ManeFallsToOneSide()
+    {
+        var recipe = Species.Get("Horse");
+        recipe.TailHair = 0;
+        var sides = new HashSet<bool>();
+        for (ulong seed = 1; seed <= 8; seed++)
+        {
+            recipe.Seed = seed;
+            var animal = Animal.Generate(recipe);
+            float skull = animal.Anatomy.Skull.Z * animal.Individual.Size;
+            // Tips behind the head; the forelock hangs in front.
+            var tips = animal.Lods[0].Fur!.Vertices.Where((_, i) => i % 8 >= 6).Select(v => v.Position).Where(p => p.Z < skull - 0.05f).ToList();
+            Assert.True(tips.Count > 40);
+            bool left = tips[0].X > 0;
+            Assert.All(tips, t => Assert.True(left == t.X > 0, $"seed {seed}: a lock lies on the wrong side"));
+            sides.Add(left);
+        }
+        Assert.Equal(2, sides.Count);
     }
 
     [Fact]
@@ -222,6 +246,8 @@ public class AnimalTests
         }
     }
 
+    private static Clip Clip(Animal animal, string name) => animal.Clips.First(c => c.Name == name);
+
     private static Vector3 Toe(Animal animal, Clip clip, Leg leg, float time) =>
         Vector3.Transform(leg.Toe * animal.Individual.Size, Motion.Palette(animal, clip, time)[leg.Foot]);
 
@@ -229,8 +255,10 @@ public class AnimalTests
     public void MovementsLoopWithoutJumps(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
-        Assert.Equal(["Idle", "Walk", "Run", "Eat", "Look", "Death"], animal.Clips.Select(c => c.Name));
-        Assert.True(animal.Clips[2].Speed > animal.Clips[1].Speed * 2);
+        string[] trot = animal.Individual.Gait == GaitKind.Stride ? ["Trot"] : [];
+        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", "Death"], animal.Clips.Select(c => c.Name));
+        if (trot.Length > 0) Assert.InRange(Clip(animal, "Trot").Speed, Clip(animal, "Walk").Speed * 1.3f, Clip(animal, "Run").Speed * 0.8f);
+        Assert.True(Clip(animal, "Run").Speed > Clip(animal, "Walk").Speed * 2);
         foreach (var clip in animal.Clips)
         {
             Assert.Equal(clip.Name != "Death", clip.Loops);
@@ -249,7 +277,7 @@ public class AnimalTests
     public void EatingBringsTheMouthToTheGroundButNotIntoIt(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
-        var eat = animal.Clips[3];
+        var eat = Clip(animal, "Eat");
         var a = animal.Anatomy;
         float size = animal.Individual.Size, nearest = float.MaxValue;
         for (int i = 0; i < 60; i++)
@@ -270,7 +298,7 @@ public class AnimalTests
             recipe.Seed = seed;
             recipe.Individuality = 1;
             var animal = Animal.Generate(recipe);
-            var death = animal.Clips[5];
+            var death = Clip(animal, "Death");
             float size = animal.Individual.Size;
             int hips = animal.Anatomy["Hips"];
             for (int f = 0; f < death.Frames.Count; f++)
@@ -301,11 +329,12 @@ public class AnimalTests
         Assert.Empty(stiff.Anatomy.FurBones);
         Assert.Equal(loose.Lods[0].TriangleCount, stiff.Lods[0].TriangleCount);
         var a = loose.Anatomy;
+        float hair = MathF.Max(recipe.FurLength, recipe.ManeLength * 0.6f) * 1.2f; // individuals differ a little
         foreach (var clip in loose.Clips)
             foreach (var (parent, fur) in a.FurBones)
             {
                 float far = clip.Frames.Max(f => Vector3.Distance(f.Translations[fur], a[fur] - a[parent]));
-                Assert.InRange(far, loose.Individual.FurLength * 0.02f, loose.Individual.FurLength * 0.46f);
+                Assert.InRange(far, hair * 0.02f, hair * 0.46f);
             }
     }
 
@@ -322,8 +351,8 @@ public class AnimalTests
         Assert.Equal(1, root.GetProperty("skins").GetArrayLength());
         Assert.Equal(animal.Anatomy.Bones.Count, root.GetProperty("skins")[0].GetProperty("joints").GetArrayLength());
         Assert.Equal(3, root.GetProperty("meshes").GetArrayLength());
-        Assert.Equal(["Idle-loop", "Walk-loop", "Run-loop", "Eat-loop", "Look-loop", "Death"], root.GetProperty("animations").EnumerateArray().Select(a => a.GetProperty("name").GetString()!));
-        Assert.Equal(animal.Clips[1].Speed, root.GetProperty("animations")[1].GetProperty("extras").GetProperty("speed").GetSingle(), 0.001f);
+        Assert.Equal(["Idle-loop", "Walk-loop", "Trot-loop", "Run-loop", "Eat-loop", "Look-loop", "Death"], root.GetProperty("animations").EnumerateArray().Select(a => a.GetProperty("name").GetString()!));
+        Assert.Equal(Clip(animal, "Walk").Speed, root.GetProperty("animations")[1].GetProperty("extras").GetProperty("speed").GetSingle(), 0.001f);
     }
 
     [Fact]
