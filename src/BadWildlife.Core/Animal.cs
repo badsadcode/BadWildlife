@@ -62,7 +62,12 @@ public sealed class Animal
         {
             Span<float> part = stackalloc float[parts];
             field.Describe(vertices[i], weights.AsSpan(i * bones, bones), part);
-            colors[i] = coat.Pattern(vertices[i], field.Normal(vertices[i]), part);
+            var normal = field.Normal(vertices[i]);
+            colors[i] = coat.Pattern(vertices[i], normal, part);
+            if (!coat.Lopsided) return;
+            // One half stands for both sides, so it has to respect the edges of either.
+            var other = coat.Pattern(vertices[i], normal, part, right: true);
+            colors[i] = new Vector3(colors[i].X, other.X, (colors[i].Y + other.Y) / 2);
         });
         weights = Diffuse(weights, bones, triangles, vertices.Count);
         var simplifier = new Simplifier(vertices, triangles, colors, weights, bones);
@@ -142,19 +147,21 @@ public sealed class Animal
             var (joints, weights) = Strongest(bone);
             var n = field.Normal(p);
             field.Describe(p, unused, part);
-            var color = coat.Pattern(p, n, part) * coat.Mottle(p) * Shade(field, p, n);
+            float shade = coat.Mottle(p) * Shade(field, p, n);
+            var color = coat.Pattern(p, n, part) * shade;
             left[i] = right[i] = builder.Add(new(p, n, color, joints, weights));
             if (rim) continue;
             uint mirrored = 0;
             for (int k = 0; k < 4; k++) mirrored |= (uint)opposite((int)(joints >> (k * 8) & 255)) << (k * 8);
-            right[i] = builder.Add(new(p with { X = -p.X }, n with { X = -n.X }, color, mirrored, weights));
+            var other = coat.Lopsided ? coat.Pattern(p, n, part, right: true) * shade : color;
+            right[i] = builder.Add(new(p with { X = -p.X }, n with { X = -n.X }, other, mirrored, weights));
         }
         for (int i = 0; i < body.Triangles.Length; i += 3)
         {
             int a = body.Triangles[i], b = body.Triangles[i + 1], c = body.Triangles[i + 2];
             builder.Triangle(left[a], left[b], left[c]);
             builder.Triangle(right[a], right[c], right[b]);
-            fur?.AddSkin(builder[left[a]], builder[left[b]], builder[left[c]], bones);
+            fur?.AddSkin(builder[left[a]], builder[left[b]], builder[left[c]], (builder[right[a]].Color, builder[right[b]].Color, builder[right[c]].Color), bones);
         }
     }
 

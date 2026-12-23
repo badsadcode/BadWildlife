@@ -116,6 +116,23 @@ public static class Species
             InnerEarColor = "#6B4734", NoseColor = "#0E0A09", HairColor = "#1E1715", FootColor = "#2B2522",
             BellyHeight = 0.12f, BackStripe = 0.3f, SockHeight = 0.40f, FaceMask = 0.28f, Blaze = 0.55f, Bib = 0, Mottle = 0.12f,
         },
+        new()
+        {
+            Name = "Cow", Species = "Cow", Size = 1.42f, TriangleBudget = 2200,
+            BodyLength = 0.92f, ChestDepth = 0.56f, ChestWidth = 0.42f, WaistDepth = 0.53f, HipHeight = 1.0f, HipWidth = 0.44f, Hump = 0, Arch = -0.01f, Udder = 0.85f,
+            LegThickness = 0.048f, ThighSize = 0.17f, WristHeight = 0.27f, HockHeight = 0.34f, HockBack = 0.07f, HindSet = -0.05f, KneeBend = 0.28f, ElbowBend = 0.2f,
+            Foot = FootKind.Hoof, FootSize = 0.054f,
+            NeckLength = 0.46f, NeckAngle = 24, NeckThickness = 0.135f, Ruff = 0.35f,
+            HeadSize = 0.115f, HeadAngle = 44, MuzzleLength = 0.195f, MuzzleThickness = 0.088f, MuzzleTaper = 1.0f, Brow = 0.1f, Cheeks = 0.35f, Nostrils = 1.1f, EyeSize = 0.023f, EyesForward = 0.1f,
+            EarLength = 0.17f, EarWidth = 0.052f, EarSplay = 92, EarTilt = 25, EarSet = 0.3f, EarRoundness = 0.6f,
+            HornLength = 0.25f, HornThickness = 0.025f, HornSplay = 72, HornTilt = 5, HornCurl = -45, HornLift = 60,
+            TailLength = 0.70f, TailThickness = 0.020f, TailAngle = 88,
+            SpineFlex = 0.2f, StrideLength = 0.92f, StepHeight = 0.85f,
+            FurShare = 0.06f, FurLength = 0.13f, FurLift = 0.15f, TailFur = 1, TailFurStart = 0.75f, FurSway = 1,
+            CoatColor = "#231E1C", BackColor = "#1C1817", BellyColor = "#EFE9DD", LegColor = "#EAE3D6", MuzzleColor = "#B98A7D", TailTipColor = "#EFE9DD",
+            InnerEarColor = "#D9A596", NoseColor = "#4A2F2B", HornColor = "#DCCFB2", FootColor = "#2B2522",
+            BellyHeight = 0.12f, BackStripe = 0, SockHeight = 0.42f, FaceMask = 0, MuzzleBand = 0.20f, Blaze = 0.6f, Bib = 0, TailTip = 0.35f, Mottle = 0.1f, Patches = 0.45f, PatchSize = 0.34f,
+        },
     ];
 
     public static AnimalRecipe Get(string name) =>

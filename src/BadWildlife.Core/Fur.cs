@@ -11,8 +11,9 @@ internal sealed class Fur
 {
     /// <summary>The place a tuft can grow from.</summary>
     /// <param name="Flow">Direction of the hair along the skin.</param>
+    /// <param name="Opposite">Colour of the same place on the right side.</param>
     /// <param name="Weight">Relative density, 0 to 1. Hair is shorter where it is sparse.</param>
-    private readonly record struct Root(Vector3 Position, Vector3 Normal, Vector3 Flow, Vector3 Color, uint Joints, Vector4 Weights, float Weight, bool Crest);
+    private readonly record struct Root(Vector3 Position, Vector3 Normal, Vector3 Flow, Vector3 Color, Vector3 Opposite, uint Joints, Vector4 Weights, float Weight, bool Crest);
 
     private const int CandidatesPerTuft = 14;
     private readonly Anatomy _a;
@@ -49,7 +50,7 @@ internal sealed class Fur
     }
 
     /// <summary>Offers one triangle of the left side of the body. Tufts are rooted on the real mesh, so they move exactly with it.</summary>
-    public void AddSkin(MeshBuilder.Point a, MeshBuilder.Point b, MeshBuilder.Point c, int bones)
+    public void AddSkin(MeshBuilder.Point a, MeshBuilder.Point b, MeshBuilder.Point c, (Vector3 A, Vector3 B, Vector3 C) right, int bones)
     {
         if (_locks > 0) _hair.AddSkin(a, b, c);
         const float spacing = 0.022f;
@@ -76,7 +77,7 @@ internal sealed class Fur
                 blend[Joint(c, k)] += c.Weights[k] * v;
             }
             var (joints, weights) = Animal.Strongest(blend);
-            _roots.Add(new Root(p, n, Along(Flow(n, parts), n), a.Color * w + b.Color * u + c.Color * v, joints, weights, weight, crest));
+            _roots.Add(new Root(p, n, Along(Flow(n, parts), n), a.Color * w + b.Color * u + c.Color * v, right.A * w + right.B * u + right.C * v, joints, weights, weight, crest));
             _area += spacing * spacing * weight;
         }
         static int Joint(MeshBuilder.Point p, int k) => (int)(p.Joints >> (k * 8) & 255);
@@ -96,8 +97,9 @@ internal sealed class Fur
                 var n = Vector3.UnitX * MathF.Cos(angle) + up * MathF.Sin(angle);
                 float radius = _a.TailRadius(t);
                 var (joints, shares) = weights(t);
-                float weight = _r.TailFur * Coat.Smooth(-0.05f, 0.25f, t);
-                _roots.Add(new Root(_a.TailPoint(t) + n * radius * 0.82f, n, axis, _coat.Tail(t, n.Y), joints, shares, weight, false));
+                float weight = _r.TailFur * Coat.Smooth(_r.TailFurStart - 0.05f, _r.TailFurStart + 0.25f * (1 - _r.TailFurStart), t);
+                var color = _coat.Tail(t, n.Y);
+                _roots.Add(new Root(_a.TailPoint(t) + n * radius * 0.82f, n, axis, color, color, joints, shares, weight, false));
                 _area += radius * MathF.PI / around * _r.TailLength / steps * weight;
             }
     }
@@ -223,7 +225,8 @@ internal sealed class Fur
         float clearance = length * MathF.Sin(lift) * 0.9f;
         for (int i = 0; i < 2; i++) end += n * MathF.Max(0, clearance - _field.Distance(end with { X = MathF.Abs(end.X) }));
         // The strands of the texture are a little darker than white; this makes up for it.
-        var color = root.Color * (0.94f + 0.14f * rng.Value()) * (_textured ? 1 / FurTexture.Brightness : 1);
+        float glow = (0.94f + 0.14f * rng.Value()) * (_textured ? 1 / FurTexture.Brightness : 1);
+        var color = root.Color * glow;
         var tip = Vector3.Clamp(color * 1.10f, default, Vector3.One);
         color = Vector3.Clamp(color, default, Vector3.One);
 
@@ -257,7 +260,8 @@ internal sealed class Fur
             var v = vertices[first + i];
             uint mirrored = 0;
             for (int k = 0; k < 4; k++) mirrored |= (uint)opposite(v.Joint(k)) << (k * 8);
-            vertices.Add(v with { Position = v.Position with { X = -v.Position.X }, Normal = v.Normal with { X = -v.Normal.X }, Joints = mirrored });
+            var other = Vector3.Clamp(root.Opposite * glow * (_textured && i >= 2 ? 1.10f : 1), default, Vector3.One);
+            vertices.Add(v with { Position = v.Position with { X = -v.Position.X }, Color = other, Normal = v.Normal with { X = -v.Normal.X }, Joints = mirrored });
         }
         int begin = indices.Count - faces;
         for (int i = 0; i < faces; i += 3) { indices.Add(indices[begin + i] + count); indices.Add(indices[begin + i + 2] + count); indices.Add(indices[begin + i + 1] + count); }

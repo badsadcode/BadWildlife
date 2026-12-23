@@ -38,6 +38,8 @@ public sealed class AnimalRecipe
     /// <summary>Positive arches the back up, negative sags it.</summary>
     public float Arch { get; set; }
 
+    public float Udder { get; set; }
+
     // Legs
     public float LegThickness { get; set; } = 0.055f;
     public float ThighSize { get; set; } = 0.14f;
@@ -108,6 +110,8 @@ public sealed class AnimalRecipe
     public float BackFur { get; set; }
     public float BellyFur { get; set; }
     public float TailFur { get; set; }
+    /// <summary>Where along the tail its fur begins; near 1 leaves a tassel at the end.</summary>
+    public float TailFurStart { get; set; }
     /// <summary>Shaggy all over, except face and lower legs.</summary>
     public float BodyFur { get; set; }
 
@@ -126,6 +130,17 @@ public sealed class AnimalRecipe
     public float AntlerSize { get; set; }
     public int AntlerPoints { get; set; } = 4;
     public float TuskSize { get; set; }
+    /// <summary>Along the curve of the horn.</summary>
+    public float HornLength { get; set; }
+    public float HornThickness { get; set; } = 0.03f;
+    /// <summary>How horns leave the head: 0 straight up, 90 sideways.</summary>
+    public float HornSplay { get; set; } = 25;
+    /// <summary>How far they lean back at the root.</summary>
+    public float HornTilt { get; set; } = 20;
+    /// <summary>Degrees they bend over backwards on their way to the tip, like a goat's or a ram's; negative bends them forwards.</summary>
+    public float HornCurl { get; set; }
+    /// <summary>Degrees they bend upwards on their way to the tip, like a cow's.</summary>
+    public float HornLift { get; set; }
 
     // Movement
     public GaitKind Gait { get; set; }
@@ -149,6 +164,7 @@ public sealed class AnimalRecipe
     public string HornColor { get; set; } = "#B79E78";
     public string HairColor { get; set; } = "#1E1715";
     public string BlazeColor { get; set; } = "#EDE6DA";
+    public string PatchColor { get; set; } = "#EFE9DD";
     public string FootColor { get; set; } = "#2A2320";
     /// <summary>How far up the sides the belly colour reaches.</summary>
     public float BellyHeight { get; set; } = 0.25f;
@@ -158,6 +174,11 @@ public sealed class AnimalRecipe
     public float SockHeight { get; set; } = 0.3f;
     /// <summary>How much of the face takes the muzzle colour.</summary>
     public float FaceMask { get; set; } = 0.4f;
+    /// <summary>How far the muzzle colour reaches back from the nose, all the way round.</summary>
+    public float MuzzleBand { get; set; }
+    /// <summary>Share of the coat covered by big irregular patches; the seed places them.</summary>
+    public float Patches { get; set; }
+    public float PatchSize { get; set; } = 0.3f;
     /// <summary>Width of the pale stripe down the face.</summary>
     public float Blaze { get; set; }
     /// <summary>Belly colour up the front of the throat.</summary>

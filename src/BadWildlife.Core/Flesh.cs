@@ -25,6 +25,14 @@ public static class Flesh
         float hump = chestR * 0.62f;
         f.Add(Part.Torso, new(0, 1.005f + r.Hump - hump, a.ShoulderZ - 0.06f), hump, new(0, 0.99f + r.Hump * 0.3f - hump, a.ShoulderZ - length * 0.42f), hump * 0.8f, 0.5f, 0.10f, chest, spine);
 
+        if (r.Udder > 0.02f)
+        {
+            // Hangs between the thighs, a little ahead of them.
+            float bag = 0.135f * MathF.Pow(r.Udder, 0.7f);
+            float under = r.HipHeight - r.WaistDepth;
+            f.Add(Part.Udder, new(bag * 0.40f, under - bag * 0.15f, a.HipZ + 0.04f), bag, new(bag * 0.35f, under + bag * 0.25f, a.HipZ + 0.04f + bag * 1.3f), bag * 0.75f, 0.9f, 0.05f, hips, hips);
+        }
+
         // Neck.
         float nt = r.NeckThickness;
         Vector3 neckBase = a[neck], headJoint = a[head];

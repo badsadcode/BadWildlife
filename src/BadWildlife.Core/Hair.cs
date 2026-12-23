@@ -45,7 +45,7 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
         var crest = field.Surface(center, up);
         float length = _r.ManeLength * (0.78f + 0.22f * MathF.Sin(MathF.PI * MathF.Min(1, s * 1.15f + 0.12f))) * (0.82f + 0.30f * rng.Value()) * (1 - 0.5f * Coat.Smooth(0.72f, 1, s));
         float width = Vector3.Distance(poll, middle) * 2.2f / count * 2.7f;
-        width = Math.Clamp(width, 0.03f, _r.ManeLength * 0.6f);
+        width = MathF.Max(0.015f, MathF.Min(MathF.Max(width, 0.03f), _r.ManeLength * 0.6f));
         // Two layers: the upper one hides the gaps of the lower.
         float clear = i % 2 == 0 ? 0.013f : 0.024f; // the simplified skin can bulge a little beyond the exact one
         clear *= 0.45f + 0.55f * Coat.Smooth(0, 0.12f, s) * Coat.Smooth(1, 0.70f, s); // no step where the mane starts and ends

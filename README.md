@@ -2,9 +2,9 @@
 
 Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad ideas receive suspiciously serious engineering.
 
-![Seven animals in both styles](docs/images/animals.png)
+![Eight animals in both styles](docs/images/animals.png)
 
-Deer, fox, wolf, bear, boar, rabbit and horse, each with:
+Deer, fox, wolf, bear, boar, rabbit, horse and cow, each with:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
@@ -20,7 +20,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-More pictures: [the horse](docs/images/horse.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
+More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -41,6 +41,12 @@ Tufts are flat cards rooted in the skin. They take their colour and light from t
 Tufts cover skin well where they are dense. A small share spread over a whole body looks moth-eaten: prefer one or two regions.
 
 **Bounce, with tail** sets how much hair and tail lag behind and swing back; 0 keeps them stiff and leaves the extra bones out. The swing is baked into the clips, so it works in any engine without a script or shader. It answers the clip, not the game: a sudden turn or a gust of wind does nothing.
+
+## Horns and patches
+
+One horn takes a few angles: how it leaves the head (**splay**, **lean back**) and how it bends on the way to its tip (**bend up** for a cow, **curl back** for a goat or a ram).
+
+**Patches** covers a share of the coat with big irregular spots. The seed places them, differently on the left and the right, so every cow in a herd looks like itself. They are vertex colours like the rest of the coat: edges follow the triangles, and get softer at a small budget.
 
 ## Command line
 

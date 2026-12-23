@@ -24,6 +24,8 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         Ear();
         if (detail >= 1) Eye();
         if (_r.AntlerSize > 0.05f) Antler();
+        if (_r.HornLength > 0.02f) Horn();
+        if (_r.Udder > 0.2f && detail >= 3) Teats();
         if (_r.TuskSize > 0.02f && detail >= 1) Tusk();
         foreach (var leg in a.Legs.Where(l => l.Left))
         {
@@ -184,6 +186,48 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         var root = Surface(a.Nose - a.HeadForward * (tip + _r.MuzzleLength * 0.18f) - a.HeadUp * tip * 0.35f, Vector3.UnitX) - Vector3.UnitX * size * 0.1f;
         var out_ = Vector3.Normalize(Vector3.UnitX + a.HeadForward * 0.3f);
         Limb([root, root + out_ * size * 0.38f + a.HeadUp * size * 0.25f, root + out_ * size * 0.45f + a.HeadUp * size * 0.95f - a.HeadForward * size * 0.1f], size * 0.15f, size * 0.10f, detail >= 2 ? 4 : 3, coat.Horn, coat.Horn);
+    }
+
+    private void Teats()
+    {
+        uint hips = (uint)a["Hips"];
+        float bag = 0.135f * MathF.Pow(_r.Udder, 0.7f);
+        foreach (float ahead in (ReadOnlySpan<float>)[-0.25f, 0.65f])
+        {
+            var at = Surface(new Vector3(bag * 0.42f, _r.HipHeight - _r.WaistDepth + bag * 0.3f, a.HipZ + 0.04f + bag * ahead), -Vector3.UnitY);
+            Tube([new(at + Vector3.UnitY * 0.012f, Vector3.UnitX * 0.013f, Vector3.UnitZ * 0.013f, hips, Whole)], 3, (_, _) => coat.InnerEar, at - Vector3.UnitY * 0.035f, coat.InnerEar * 0.85f, hips, Whole);
+        }
+    }
+
+    /// <summary>One curved horn. Its direction turns a little at every step, so a few angles give a cow, a goat or a ram.</summary>
+    private void Horn()
+    {
+        const float degree = MathF.PI / 180;
+        float size = _r.HeadSize, bend = MathF.Max(MathF.Abs(_r.HornCurl), MathF.Abs(_r.HornLift));
+        var (back, top) = MathF.SinCos(_r.HornTilt * degree);
+        var (out_, up) = MathF.SinCos(_r.HornSplay * degree);
+        var direction = (a.HeadUp * top - a.HeadForward * back) * up + Vector3.UnitX * out_;
+        var at = a.Skull + a.HeadUp * size * (0.72f - 0.22f * out_) + Vector3.UnitX * size * (0.34f + 0.22f * out_) - a.HeadForward * size * 0.30f;
+        at -= direction * _r.HornThickness * 0.8f;
+        int rings = detail switch { 3 => 3 + (int)(bend / 40), 2 => 2 + (int)(bend / 60), 1 => 2 + (int)(bend / 120), _ => 1 };
+        int sides = detail switch { 3 => 6, 2 => 4, _ => 3 };
+        const int small = 8;
+        var turn = Quaternion.CreateFromAxisAngle(a.HeadForward, _r.HornLift * degree / (rings * small)) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -_r.HornCurl * degree / (rings * small));
+        var right = Geo.Frame(direction).N;
+        var list = new List<Ring>();
+        for (int i = 0; i < rings; i++)
+        {
+            float t = i / (float)rings, radius = _r.HornThickness * (1 - 0.75f * MathF.Pow(t, 1.3f));
+            right = Vector3.Normalize(right - direction * Vector3.Dot(right, direction)); // carried along, so the horn does not twist
+            list.Add(new Ring(at, right * radius, Vector3.Cross(direction, right) * radius, _head, Whole));
+            for (int k = 0; k < small; k++)
+            {
+                at += direction * _r.HornLength / (rings * small);
+                direction = Vector3.Normalize(Vector3.Transform(direction, turn));
+            }
+        }
+        var dark = coat.Horn * 0.25f;
+        Tube(list, sides, (s, _) => Vector3.Lerp(coat.Horn, dark, MathF.Pow(s / (float)rings, 2.5f)), at, dark, _head, Whole);
     }
 
     private void Antler()

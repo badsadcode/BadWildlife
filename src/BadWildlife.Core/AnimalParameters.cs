@@ -39,6 +39,7 @@ public static class AnimalParameters
         new("HipWidth", "Hip width", "Body", 0.15f, 0.8f, 0.01f, 0.2f),
         new("Hump", "Shoulder hump", "Body", 0, 0.25f, 0.01f, 0.5f),
         new("Arch", "Back arch", "Body", -0.12f, 0.25f, 0.01f, 0.3f),
+        new("Udder", "Udder", "Body", 0, 1, 0.01f, 0.2f),
 
         new("LegThickness", "Leg thickness", "Legs", 0.025f, 0.15f, 0.001f, 0.2f),
         new("ThighSize", "Thighs", "Legs", 0.08f, 0.32f, 0.01f, 0.15f),
@@ -91,11 +92,18 @@ public static class AnimalParameters
         new("BackFur", "Back crest", "Fur", 0, 1, 0.01f, 0.2f),
         new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f),
         new("TailFur", "Tail", "Fur", 0, 1, 0.01f, 0.2f),
+        new("TailFurStart", "Tail tassel", "Fur", 0, 0.9f, 0.01f, 0.05f),
         new("BodyFur", "Whole body", "Fur", 0, 1, 0.01f, 0.2f),
 
         new("AntlerSize", "Antler size", "Weapons", 0, 1.6f, 0.01f, 0.4f),
         new("AntlerPoints", "Antler points", "Weapons", 1, 8, 1, 0.5f),
         new("TuskSize", "Tusks", "Weapons", 0, 0.3f, 0.005f, 0.4f),
+        new("HornLength", "Horn length", "Weapons", 0, 1.5f, 0.01f, 0.3f),
+        new("HornThickness", "Horn thickness", "Weapons", 0.01f, 0.12f, 0.001f, 0.2f),
+        new("HornSplay", "Horn splay", "Weapons", 0, 110, 1, 0.1f),
+        new("HornTilt", "Horns lean back", "Weapons", -45, 90, 1, 0.2f),
+        new("HornCurl", "Horns curl back", "Weapons", -180, 540, 1, 0.2f),
+        new("HornLift", "Horns bend up", "Weapons", -90, 180, 1, 0.2f),
 
         new("StrideLength", "Stride", "Movement", 0.4f, 1.6f, 0.01f, 0.08f),
         new("StepHeight", "Step height", "Movement", 0.2f, 2.5f, 0.01f, 0.15f),
@@ -105,6 +113,9 @@ public static class AnimalParameters
         new("BackStripe", "Back stripe", "Coat", 0, 1, 0.01f, 0.4f),
         new("SockHeight", "Socks", "Coat", 0, 0.8f, 0.01f, 0.3f),
         new("FaceMask", "Face mask", "Coat", 0, 1, 0.01f, 0.3f),
+        new("MuzzleBand", "Muzzle band", "Coat", 0, 1, 0.01f, 0.15f),
+        new("Patches", "Patches", "Coat", 0, 1, 0.01f, 0.4f),
+        new("PatchSize", "Patch size", "Coat", 0.08f, 0.8f, 0.01f, 0.25f),
         new("Blaze", "Blaze", "Coat", 0, 1, 0.01f, 0.5f),
         new("Bib", "Bib", "Coat", 0, 1, 0.01f, 0.4f),
         new("RumpPatch", "Rump patch", "Coat", 0, 1, 0.01f, 0.3f),
@@ -154,6 +165,8 @@ public static class AnimalParameters
             r.Hump *= 1 - y; r.Ruff *= 1 - y; r.Mane *= 1 - y; r.BackFur *= 1 - y; r.FurLength *= Lerp(1, 0.7f); r.ManeLength *= Lerp(1, 0.4f);
             r.AntlerSize *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
+            r.HornLength *= MathF.Max(0, 1 - y * 1.6f);
+            r.Udder *= MathF.Max(0, 1 - y * 2);
         }
         return r;
         float Lerp(float a, float b) => a + (b - a) * y;

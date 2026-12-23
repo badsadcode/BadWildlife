@@ -145,6 +145,57 @@ public class AnimalTests
         }
     }
 
+    /// <summary>Patches differ between left and right and between seeds; every other coat is symmetrical.</summary>
+    [Fact]
+    public void PatchesAreNeverTheSameTwice()
+    {
+        var recipe = Species.Get("Cow");
+        float first = Lopsided(recipe);
+        Assert.InRange(first, 0.1f, 0.9f);
+        recipe.Seed = 2;
+        Assert.NotEqual(first, Lopsided(recipe));
+        recipe.Patches = 0;
+        Assert.Equal(0, Lopsided(recipe));
+
+        // Share of mirrored vertex pairs with clearly different colours.
+        static float Lopsided(AnimalRecipe r)
+        {
+            var colors = new Dictionary<Vector3, Vector3>();
+            foreach (var v in Animal.Preview(r).Lods[0].Mesh.Vertices) colors[v.Position] = v.Color;
+            var pairs = colors.Where(c => c.Key.X > 1e-4f && colors.ContainsKey(c.Key with { X = -c.Key.X })).ToList();
+            Assert.True(pairs.Count > 200);
+            return pairs.Count(c => Vector3.Distance(c.Value, colors[c.Key with { X = -c.Key.X }]) > 0.2f) / (float)pairs.Count;
+        }
+    }
+
+    [Theory]
+    [InlineData(60, 0, 0)] // cow
+    [InlineData(0, 70, 0)] // goat
+    [InlineData(0, 400, 20)] // ram
+    public void HornsGrowOnAdultsOnly(float lift, float curl, float splay)
+    {
+        var recipe = Species.Get("Cow");
+        (recipe.HornLift, recipe.HornCurl, recipe.HornSplay, recipe.HornLength) = (lift, curl, splay + 40, 0.6f);
+        var horned = Animal.Generate(recipe);
+        Assert.All(horned.Lods, l => Assert.True(l.TriangleCount <= recipe.TriangleBudget));
+        recipe.Youth = 1;
+        Assert.Equal(0, AnimalParameters.Individual(recipe).HornLength);
+        recipe.Youth = 0;
+        recipe.HornLength = 0;
+        Assert.NotEqual(horned.Lods[0].Bounds(), Animal.Preview(recipe).Lods[0].Bounds());
+    }
+
+    [Theory]
+    [InlineData(0.01f)]
+    [InlineData(0.03f)]
+    [InlineData(0.7f)]
+    public void ManesOfAnyLengthWork(float length)
+    {
+        var recipe = Species.Get("Horse");
+        (recipe.ManeLength, recipe.Individuality) = (length, 0);
+        Assert.NotNull(Animal.Preview(recipe).Lods[0].Fur);
+    }
+
     /// <summary>A mane falls to one side of the neck, and which side depends on the seed.</summary>
     [Fact]
     public void ManeFallsToOneSide()

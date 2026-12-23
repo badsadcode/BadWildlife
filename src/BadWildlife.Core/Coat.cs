@@ -17,7 +17,7 @@ public sealed class Coat
     public Vector3 Horn { get; }
     public Vector3 Foot { get; }
     public Vector3 Hair { get; }
-    private readonly Vector3 _blaze;
+    private readonly Vector3 _blaze, _patch;
 
     public Coat(Anatomy anatomy)
     {
@@ -25,14 +25,19 @@ public sealed class Coat
         (_coat, _back, _belly) = (Geo.Color(_r.CoatColor), Geo.Color(_r.BackColor), Geo.Color(_r.BellyColor));
         (_leg, _muzzle, _tailTip) = (Geo.Color(_r.LegColor), Geo.Color(_r.MuzzleColor), Geo.Color(_r.TailTipColor));
         (InnerEar, Nose, Eye, Horn, Foot) = (Geo.Color(_r.InnerEarColor), Geo.Color(_r.NoseColor), Geo.Color(_r.EyeColor), Geo.Color(_r.HornColor), Geo.Color(_r.FootColor));
-        (Hair, _blaze) = (Geo.Color(_r.HairColor), Geo.Color(_r.BlazeColor));
+        (Hair, _blaze, _patch) = (Geo.Color(_r.HairColor), Geo.Color(_r.BlazeColor), Geo.Color(_r.PatchColor));
         var along = Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
         _throat = new Vector3(0, -along.Z, along.Y);
         _tint = 1 + new Rng(Rng.Key(_r.Seed, 77)).Signed() * 0.22f * _r.Individuality;
     }
 
+    /// <summary>Patches are the only marking that differs between left and right.</summary>
+    public bool Lopsided => _r.Patches > 0.01f;
+
     /// <summary>Markings only: what the simplifier should preserve.</summary>
-    public Vector3 Pattern(Vector3 p, Vector3 n, ReadOnlySpan<float> parts)
+    /// <param name="p">A point on the left half.</param>
+    /// <param name="right">Asks for the matching point on the right instead.</param>
+    public Vector3 Pattern(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool right = false)
     {
         float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
@@ -43,6 +48,13 @@ public sealed class Coat
         var c = _coat;
         if (_r.BackStripe > 0)
             c = Vector3.Lerp(c, _back, Smooth(1.05f - _r.BackStripe * 0.95f, 1.25f - _r.BackStripe * 0.6f, n.Y + 0.15f) * (torso + neck + head * 0.5f) * 0.9f);
+        if (Lopsided)
+        {
+            var q = (right ? p with { X = -p.X } : p) / _r.PatchSize + new Vector3(3.7f, 1.3f, 0.6f); // not on the noise's own grid
+            float noise = Noise(q) + 0.30f * Noise(q * 2.3f);
+            float edge = 0.62f - 1.24f * _r.Patches;
+            c = Vector3.Lerp(c, _patch, Smooth(edge - 0.02f, edge + 0.02f, noise - 2 * head)); // never on the head, which has its own markings
+        }
         // Belly, and the inside of the legs.
         float belly = _r.BellyHeight <= 0 ? 0 : 1 - Smooth(_r.BellyHeight - 0.12f, _r.BellyHeight + 0.10f, height);
         c = Vector3.Lerp(c, _belly, belly * Smooth(0.35f, -0.25f, n.Y) * torso);
@@ -60,6 +72,8 @@ public sealed class Coat
             c = Vector3.Lerp(c, _belly, 1 - Smooth(reach * 0.75f, reach * 1.05f, d));
         }
         if (_r.SockHeight > 0) c = Vector3.Lerp(c, _leg, (1 - Smooth(_r.SockHeight * 0.75f, _r.SockHeight * 1.2f, p.Y)) * legs);
+        // The hoof itself is a separate shape; this hides the foot inside it, and stands in for it on far levels.
+        if (_r.Foot == FootKind.Hoof) c = Vector3.Lerp(c, Foot / _tint, Smooth(_r.FootSize * 1.25f, _r.FootSize * 0.95f, p.Y));
         if (_r.FaceMask > 0)
         {
             var q = p - _a.Skull;
@@ -67,6 +81,7 @@ public sealed class Coat
             float edge = 1.0f - _r.FaceMask * 1.15f;
             c = Vector3.Lerp(c, _muzzle, Smooth(edge - 0.1f, edge + 0.12f, ahead * 0.75f - up * 0.65f) * head);
         }
+        c = Vector3.Lerp(c, InnerEar, parts[(int)Part.Udder]);
         if (_r.Blaze > 0)
         {
             var q = p - _a.Skull;
@@ -82,6 +97,11 @@ public sealed class Coat
             float crest = Smooth(0.075f, 0.025f, MathF.Abs(p.X)) * Smooth(0.1f, -0.5f, Vector3.Dot(n, _throat));
             float length = Smooth(_a.ShoulderZ - 0.02f, _a.ShoulderZ + 0.06f, p.Z) * Smooth(_a.Skull.Z + 0.01f, _a.Skull.Z - 0.04f, p.Z);
             c = Vector3.Lerp(c, Hair / _tint, crest * length);
+        }
+        if (_r.MuzzleBand > 0)
+        {
+            float back = Vector3.Dot(_a.Nose - p, _a.HeadForward) / _r.MuzzleLength; // 0 at the nose
+            c = Vector3.Lerp(c, _muzzle, Smooth(_r.MuzzleBand + 0.08f, _r.MuzzleBand - 0.08f, back) * head);
         }
         return c * _tint;
     }

@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace BadWildlife.Core;
 
-public enum Part { Torso, Neck, Head, Muzzle, Leg, Foot }
+public enum Part { Torso, Neck, Head, Muzzle, Leg, Foot, Udder }
 
 /// <summary>
 /// The animal's flesh as a signed distance field: rounded cones melted together. Only the left half (x ≥ 0) is described;
