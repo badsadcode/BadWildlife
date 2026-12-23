@@ -53,6 +53,7 @@ internal sealed class MeshBuilder
     private readonly List<int> _indices = [];
 
     public int TriangleCount => _indices.Count / 3;
+    public (int A, int B, int C) Corners(int triangle) => (_indices[triangle * 3], _indices[triangle * 3 + 1], _indices[triangle * 3 + 2]);
     public Point this[int i] { get => _points[i]; set => _points[i] = value; }
 
     /// <summary>Removes points added since a mark that no triangle uses.</summary>

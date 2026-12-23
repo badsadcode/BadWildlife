@@ -73,6 +73,14 @@ A bird is a different body: two legs, folded wings, a beak and a short stiff tai
 - **Head colour**, **Neck ring**, **Neck colour**, **Breast colour** and **Wing bar** paint a mallard or a pigeon.
 - **Head bob** holds the head still over the ground while the body walks on; **Waddle** rolls it from foot to foot.
 
+Hens come in seven **varieties**: brown, white, black, speckled, Light Sussex, buff and blue, each with its own chicks. The seed picks one, so a flock is mixed by itself; choose one under **Colours**, or change a colour and the look becomes your own.
+
+![Seven hens and their chicks](docs/images/hens.png)
+
+![A mixed flock in Godot](docs/images/flock.png)
+
+**Speckles** are small two-triangle kites lying on body and wings, so they stay sharp without a texture. The farthest level of detail has none.
+
 Birds wear no fur, so they have one material and no texture. They do not fly: the wings lift a little when they run, shuffle and fall.
 
 ## Other parts
@@ -92,6 +100,7 @@ They work on every four-legged animal. A bearded cat is your own responsibility.
 ```
 dotnet run -c Release --project src/BadWildlife.Cli -- export --species fox --seed 7 --out out
 dotnet run -c Release --project src/BadWildlife.Cli -- export --species wolf --style lowpoly --budget 900 --variants 5 --out out
+dotnet run -c Release --project src/BadWildlife.Cli -- export --species chicken --variety "light sussex" --out out
 dotnet run -c Release --project src/BadWildlife.Cli -- export --species bear --fur 0 --out out
 dotnet run -c Release --project src/BadWildlife.Cli -- export --recipe out/Fox.wildlife.json --out out
 dotnet run -c Release --project src/BadWildlife.Cli -- sheet --view run --out run.png

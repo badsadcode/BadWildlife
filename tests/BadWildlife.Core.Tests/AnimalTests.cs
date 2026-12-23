@@ -590,6 +590,86 @@ public class AnimalTests
         Assert.True(Of("NeckLength").Fits(hen) && Of("NeckLength").Fits(cow));
     }
 
+    // ---------------------------------------------------------------- varieties
+
+    [Fact]
+    public void TheSeedPicksAHensVarietyAndNamingOneFixesIt()
+    {
+        var recipe = Species.Get("Chicken");
+        int kinds = Varieties.Of(recipe).Count;
+        var coats = new HashSet<(string, float)>();
+        for (int seed = 0; seed <= kinds; seed++)
+        {
+            recipe.Seed = (ulong)seed;
+            var r = Varieties.Settle(recipe);
+            if (seed > 0) coats.Add((r.CoatColor, r.Speckles));
+            recipe.Variety = "white";
+            Assert.Equal("#F0ECE2", AnimalParameters.Individual(recipe).CoatColor);
+            recipe.Variety = Varieties.BySeed;
+        }
+        Assert.Equal(kinds, coats.Count);
+        recipe.Seed = ulong.MaxValue;
+        Varieties.Settle(recipe);
+    }
+
+    [Fact]
+    public void SettledColoursGiveTheSameAnimalAndCanBeChanged()
+    {
+        var recipe = Species.Get("Chicken");
+        recipe.Seed = 4;
+        var settled = Varieties.Settle(recipe);
+        Assert.Equal("", settled.Variety);
+        Assert.Equal(Animal.Preview(recipe).Lods[0].Mesh.Vertices, Animal.Preview(settled).Lods[0].Mesh.Vertices);
+        settled.CoatColor = "#112233";
+        Assert.Equal("#112233", AnimalParameters.Individual(settled).CoatColor);
+    }
+
+    [Fact]
+    public void UnknownVarietiesAreRefusedAndOldRecipesKeepTheirColours()
+    {
+        var recipe = Species.Get("Chicken");
+        recipe.Variety = "Tartan";
+        Assert.Throws<FormatException>(() => AnimalRecipe.FromJson(recipe.ToJson()));
+        var cow = Species.Get("Cow");
+        cow.Variety = "White";
+        Assert.Throws<FormatException>(() => Animal.Preview(cow));
+        // Saved before there were varieties.
+        var old = AnimalRecipe.FromJson("""{ "Species": "Chicken", "Body": "Bird", "Seed": 3, "CoatColor": "#A5602E" }""");
+        Assert.Equal("#A5602E", AnimalParameters.Individual(old).CoatColor);
+    }
+
+    [Fact]
+    public void EveryVarietyFitsItsBudgetAtEverySize()
+    {
+        var recipe = Species.Get("Chicken");
+        foreach (string variety in Varieties.Of(recipe))
+            foreach (int budget in new[] { 400, 1000, 4000 })
+            {
+                (recipe.Variety, recipe.TriangleBudget) = (variety, budget);
+                var animal = Animal.Generate(recipe);
+                Assert.InRange(animal.Lods[0].TriangleCount, budget * 0.95, budget);
+                foreach (var lod in animal.Lods) CheckLevel(lod, animal.Anatomy.Bones.Count);
+            }
+    }
+
+    [Fact]
+    public void SpecklesLieOnBodyAndWingsButNotOnTheFace()
+    {
+        var recipe = Species.Get("Chicken");
+        (recipe.Variety, recipe.Individuality) = ("Speckled", 0);
+        var animal = Animal.Generate(recipe);
+        var white = Geo.Color(Varieties.Settle(recipe).StripeColor);
+        int wing = animal.Anatomy["WingL"], head = animal.Anatomy["Head"];
+        for (int l = 0; l < 3; l++)
+        {
+            var specks = animal.Lods[l].Mesh.Vertices.Where(v => v.Color == white).ToList();
+            if (l == 2) { Assert.Empty(specks); continue; }
+            Assert.Contains(specks, v => v.Joint(0) == wing);
+            Assert.Contains(specks, v => v.Joint(0) == animal.Anatomy["Hips"]);
+            Assert.DoesNotContain(specks, v => v.Joint(0) == head && v.Weights.X > 0.6f);
+        }
+    }
+
     // ---------------------------------------------------------------- files
 
     [Fact]

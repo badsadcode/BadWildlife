@@ -395,7 +395,7 @@ public static class Species
             InnerEarColor = "#E3AE9C", NoseColor = "#C9786C", EyeColor = "#7E9A2E", FootColor = "#F1E6D5",
             BellyHeight = 0.25f, BackStripe = 0.5f, SockHeight = 0.2f, FaceMask = 0, Bib = 0.7f, TailTip = 0.15f, Mottle = 0.3f,
         },
-        Fowl("Chicken", 0.30f, _ => { }),
+        Fowl("Chicken", 0.30f, r => r.Variety = Varieties.BySeed),
         Fowl("Rooster", 0.36f, r =>
         {
             r.TriangleBudget = 1200;

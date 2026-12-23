@@ -19,6 +19,8 @@ public sealed class AnimalRecipe
     public string Name { get; set; } = "Animal";
     public string Species { get; set; } = "";
     public ulong Seed { get; set; } = 1;
+    /// <summary>A name from <see cref="Varieties"/>, "Seed" to let the seed pick, or empty for the colours below.</summary>
+    public string Variety { get; set; } = "";
     public BodyKind Body { get; set; }
     public AnimalStyle Style { get; set; }
     public int TriangleBudget { get; set; } = 1600;
@@ -205,6 +207,8 @@ public sealed class AnimalRecipe
     public float BreastPatch { get; set; }
     /// <summary>Bare skin: a patch around the eye, or at 1 the whole head and upper neck.</summary>
     public float BareFace { get; set; }
+    /// <summary>Pale feather tips, in the stripe colour.</summary>
+    public float Speckles { get; set; }
     public float WingTip { get; set; } = 0.4f;
     /// <summary>A bright bar across the wing.</summary>
     public float WingBar { get; set; }
@@ -292,6 +296,10 @@ public sealed class AnimalRecipe
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
     public string ToJson() => JsonSerializer.Serialize(this, Json);
-    public static AnimalRecipe FromJson(string json) =>
-        JsonSerializer.Deserialize<AnimalRecipe>(json, Json) ?? throw new InvalidDataException("Empty recipe.");
+    public static AnimalRecipe FromJson(string json)
+    {
+        var recipe = JsonSerializer.Deserialize<AnimalRecipe>(json, Json) ?? throw new InvalidDataException("Empty recipe.");
+        Varieties.Settle(recipe); // refuses unknown names now rather than later
+        return recipe;
+    }
 }

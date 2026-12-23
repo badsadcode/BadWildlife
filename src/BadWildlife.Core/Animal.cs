@@ -102,9 +102,11 @@ public sealed class Animal
                 if (detail == 0 || builder.TriangleCount <= budget * extras) break;
                 detail--;
             }
-            simplifier.Reduce((budget - furBudget - builder.TriangleCount) / 2);
+            int speckles = meshes.Count < 2 ? Speckles.Plan(r, budget) : 0; // too small to see farther away
+            simplifier.Reduce((budget - furBudget - speckles * 2 - builder.TriangleCount) / 2);
             var body = simplifier.Snapshot();
             AddBody(builder, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null);
+            Speckles.Scatter(builder, anatomy, speckles, meshes.Count == 0 ? 0.026f : 0.036f, coat.Speckle);
             if (furBudget > 0) fur.AddTail(features.TailWeights);
             var tufts = furBudget > 0 ? fur.Build(furBudget, features.Opposite, features.TailWeights) : null;
             float error = Deviation(field, body);

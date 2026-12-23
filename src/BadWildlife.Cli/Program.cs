@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using BadWildlife.Core;
 
-// badwildlife export --species deer [--style lowpoly] [--budget 1200] [--seed 7] [--youth 0.8] [--fur 0] [--variants 5] [--lods together] [--name deer] [--out folder]
+// badwildlife export --species deer [--style lowpoly] [--budget 1200] [--seed 7] [--variety white] [--youth 0.8] [--fur 0] [--variants 5] [--lods together] [--name deer] [--out folder]
 // badwildlife export --recipe deer.wildlife.json [...]
 // badwildlife sheet  [--species deer] [--view styles|sides|lods|seeds|idle|walk|trot|run|eat|look|death] [--size 240] [--out sheet.png]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -20,7 +20,7 @@ try
         case "export": Export(options); return 0;
         case "sheet": Sheet(options); return 0;
         default:
-            Console.WriteLine("Usage: badwildlife export --species <name> | --recipe <file> [--style stylized|lowpoly] [--budget n] [--seed n] [--youth 0..1] [--fur 0..0.6] [--variants n] [--lods separate|together] [--name x] [--out folder]");
+            Console.WriteLine("Usage: badwildlife export --species <name> | --recipe <file> [--style stylized|lowpoly] [--budget n] [--seed n] [--variety name] [--youth 0..1] [--fur 0..0.6] [--variants n] [--lods separate|together] [--name x] [--out folder]");
             Console.WriteLine("       badwildlife sheet [--species <name>] [--view styles|sides|lods|seeds|idle|walk|trot|run|eat|look|death] [--style s] [--size pixels] [--out file.png]");
             Console.WriteLine($"Species: {string.Join(", ", Species.All.Select(s => s.Species))}");
             return args.Length == 0 ? 0 : 1;
@@ -37,6 +37,7 @@ static void Apply(AnimalRecipe r, Dictionary<string, string> o)
     if (o.TryGetValue("style", out var style)) r.Style = Enum.Parse<AnimalStyle>(style, true);
     if (o.TryGetValue("budget", out var budget)) r.TriangleBudget = int.Parse(budget);
     if (o.TryGetValue("seed", out var seed)) r.Seed = ulong.Parse(seed);
+    if (o.TryGetValue("variety", out var variety)) r.Variety = variety;
     if (o.TryGetValue("youth", out var youth)) r.Youth = float.Parse(youth);
     if (o.TryGetValue("fur", out var fur)) r.FurShare = float.Parse(fur);
 }

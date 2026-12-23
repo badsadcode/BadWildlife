@@ -16,6 +16,7 @@ public sealed class Coat
     public Vector3 Eye { get; }
     public Vector3 Horn { get; }
     public Vector3 Foot { get; }
+    public Vector3 Speckle => _stripe;
     public Vector3 Beak { get; }
     public Vector3 Comb { get; }
     public Vector3 Leg => _leg;

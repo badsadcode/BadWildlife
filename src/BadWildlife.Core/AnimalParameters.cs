@@ -167,6 +167,7 @@ public static class AnimalParameters
         new("Hackle", "Neck colour", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
         new("BreastPatch", "Breast colour", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
         new("BareFace", "Bare face", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        new("Speckles", "Speckles", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
         new("WingTip", "Wing tips", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
         new("WingBar", "Wing bar", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
     ];
@@ -188,7 +189,7 @@ public static class AnimalParameters
     /// <summary>The one animal this seed stands for: the preset with small personal differences, then its age applied.</summary>
     public static AnimalRecipe Individual(AnimalRecipe recipe)
     {
-        var r = Sanitize(recipe);
+        var r = Sanitize(Varieties.Settle(recipe));
         for (int i = 0; i < All.Count; i++)
         {
             var p = All[i];
@@ -252,7 +253,7 @@ public static class AnimalParameters
         r.LegThickness *= Lerp(1, 1.25f);
         r.TailFan = Lerp(r.TailFan, 20);
         float grown = MathF.Max(0, 1 - y * 1.6f), feathered = MathF.Min(1, y * 1.5f);
-        r.Comb *= grown; r.Wattles *= grown; r.Snood *= grown; r.Sickles *= grown; r.BareFace *= grown; r.NeckRing *= grown; r.WingBar *= grown; r.Spots *= grown;
+        r.Comb *= grown; r.Wattles *= grown; r.Snood *= grown; r.Sickles *= grown; r.BareFace *= grown; r.NeckRing *= grown; r.WingBar *= grown; r.Spots *= grown; r.Speckles *= grown;
         (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor) = (Down(r.CoatColor), Down(r.BackColor), Down(r.BellyColor), Down(r.HeadColor), Down(r.NeckColor));
         (r.BreastColor, r.WingColor, r.WingTipColor, r.TailColor, r.TailTipColor) = (Down(r.BreastColor), Down(r.WingColor), Down(r.WingTipColor), Down(r.TailColor), Down(r.TailTipColor));
 

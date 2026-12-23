@@ -28,12 +28,14 @@ public sealed class ParameterPanel : StackPanel
             _refresh.Add(r => section.IsVisible = sliders.Any(p => p.Fits(r))); // no udders for pigeons
         }
         var colors = new StackPanel();
+        colors.Children.Add(VarietyRow(session));
         foreach (var row in ColorRows(session)) colors.Children.Add(row);
         Section("Colours", colors);
         session.RecipeChanged += () =>
         {
             _updating = true;
-            foreach (var refresh in _refresh) refresh(session.Recipe);
+            var shown = Varieties.Settle(session.Recipe); // sliders and colours show what you see
+            foreach (var refresh in _refresh) refresh(shown);
             _updating = false;
         };
     }
@@ -58,9 +60,9 @@ public sealed class ParameterPanel : StackPanel
         {
             if (_updating) return;
             float t = (float)e.NewValue;
-            session.Edit(p.Key, r => p.SetRounded(r, p.Min + (p.Max - p.Min) * (curved ? t * t : t)));
+            session.Edit(p.Key, r => Change(r, p.Min + (p.Max - p.Min) * (curved ? t * t : t)));
         };
-        box.ValueChanged += (_, e) => { if (!_updating && e.NewValue is { } v) session.Edit(p.Key, r => p.SetRounded(r, (float)v)); };
+        box.ValueChanged += (_, e) => { if (!_updating && e.NewValue is { } v) session.Edit(p.Key, r => Change(r, (float)v)); };
         var row = Layout(p.Label, slider, box, p.Jitter > 0 ? Lock(session, p.Key, p.Label) : null);
         _refresh.Add(r =>
         {
@@ -70,6 +72,13 @@ public sealed class ParameterPanel : StackPanel
             box.Value = Math.Clamp(Math.Round((decimal)value, decimals), (decimal)p.Min, (decimal)p.Max);
         });
         return row;
+
+        // Changing something the variety decides makes the whole look the recipe's own.
+        void Change(AnimalRecipe r, float value)
+        {
+            if (p.Get(Varieties.Settle(r)) != p.Get(r)) Varieties.Write(r);
+            p.SetRounded(r, value);
+        }
     }
 
     private Grid SeedRow(EditorSession session)
@@ -86,6 +95,30 @@ public sealed class ParameterPanel : StackPanel
         };
         _refresh.Add(r => box.Value = r.Seed);
         return Layout("Seed", next, box, Lock(session, "Seed", "Seed"));
+    }
+
+    /// <summary>Which colour variety a species with several comes in.</summary>
+    private Grid VarietyRow(EditorSession session)
+    {
+        const string own = "Own colours", seed = "Picked by the seed";
+        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        Avalonia.Automation.AutomationProperties.SetName(box, "Variety");
+        box.SelectionChanged += (_, _) =>
+        {
+            if (_updating || box.SelectedItem is not string pick) return;
+            session.Edit("Variety", r => { if (pick == own) Varieties.Write(r); else r.Variety = pick == seed ? Varieties.BySeed : pick; });
+        };
+        var row = Layout("Variety", box, null, null);
+        _refresh.Add(_ =>
+        {
+            var recipe = session.Recipe;
+            var names = Varieties.Of(recipe);
+            row.IsVisible = names.Count > 0;
+            string[] items = [seed, .. names, own];
+            if (box.ItemsSource is not string[] old || !old.SequenceEqual(items)) box.ItemsSource = items;
+            box.SelectedItem = string.IsNullOrEmpty(recipe.Variety) ? own : items.FirstOrDefault(i => i.Equals(recipe.Variety, StringComparison.OrdinalIgnoreCase)) ?? seed;
+        });
+        return row;
     }
 
     private IEnumerable<Control> ColorRows(EditorSession session)
@@ -113,7 +146,8 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Horn, claws", r => r.HornColor, (r, c) => r.HornColor = c);
         yield return Row("Long hair", r => r.HairColor, (r, c) => r.HairColor = c, beast);
         yield return Row("Wool", r => r.WoolColor, (r, c) => r.WoolColor = c, beast);
-        yield return Row("Stripes", r => r.StripeColor, (r, c) => r.StripeColor = c);
+        yield return Row("Stripes", r => r.StripeColor, (r, c) => r.StripeColor = c, beast);
+        yield return Row("Speckle, stripe", r => r.StripeColor, (r, c) => r.StripeColor = c, bird);
         yield return Row("Patches", r => r.PatchColor, (r, c) => r.PatchColor = c);
         yield return Row("Blaze, neck ring", r => r.BlazeColor, (r, c) => r.BlazeColor = c);
         yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c, beast);
@@ -123,7 +157,7 @@ public sealed class ParameterPanel : StackPanel
             var picker = new ColorPicker { IsAlphaEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
             picker.ColorChanged += (_, e) =>
             {
-                if (!_updating) session.Edit("color." + label, r => set(r, $"#{e.NewColor.R:X2}{e.NewColor.G:X2}{e.NewColor.B:X2}"));
+                if (!_updating) session.Edit("color." + label, r => { Varieties.Write(r); set(r, $"#{e.NewColor.R:X2}{e.NewColor.G:X2}{e.NewColor.B:X2}"); });
             };
             var row = Layout(label, picker, null, null);
             _refresh.Add(r => { picker.Color = Color.Parse(get(r)); row.IsVisible = only is null || only == r.Body; });
