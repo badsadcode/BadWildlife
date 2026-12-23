@@ -99,6 +99,8 @@ public sealed class AnimalRecipe
     public float EarTilt { get; set; } = 15;
     /// <summary>0 sits on top of the skull, 1 behind it, at the poll.</summary>
     public float EarSet { get; set; }
+    /// <summary>A lynx's brush on the tip.</summary>
+    public float EarTuft { get; set; }
     public float EarRoundness { get; set; } = 0.3f;
     public float TailLength { get; set; } = 0.3f;
     public float TailThickness { get; set; } = 0.04f;
@@ -151,7 +153,11 @@ public sealed class AnimalRecipe
     // Weapons
     public float AntlerSize { get; set; }
     public int AntlerPoints { get; set; } = 4;
+    /// <summary>Flattens antlers into a moose's shovels.</summary>
+    public float AntlerPalm { get; set; }
     public float TuskSize { get; set; }
+    /// <summary>A rhino's horn on the nose, with a smaller one behind it.</summary>
+    public float NoseHorn { get; set; }
     /// <summary>Along the curve of the horn.</summary>
     public float HornLength { get; set; }
     public float HornThickness { get; set; } = 0.03f;
@@ -187,6 +193,7 @@ public sealed class AnimalRecipe
     public string HairColor { get; set; } = "#1E1715";
     public string BlazeColor { get; set; } = "#EDE6DA";
     public string PatchColor { get; set; } = "#EFE9DD";
+    public string StripeColor { get; set; } = "#1E1715";
     public string WoolColor { get; set; } = "#E4DAC6";
     public string FootColor { get; set; } = "#2A2320";
     /// <summary>How far up the sides the belly colour reaches.</summary>
@@ -202,6 +209,16 @@ public sealed class AnimalRecipe
     /// <summary>Share of the coat covered by big irregular patches; the seed places them.</summary>
     public float Patches { get; set; }
     public float PatchSize { get; set; } = 0.3f;
+    /// <summary>Width of dark stripes, as a share of the coat.</summary>
+    public float Stripes { get; set; }
+    /// <summary>From one stripe to the next.</summary>
+    public float StripeSize { get; set; } = 0.15f;
+    /// <summary>0 for even stripes, 1 for ragged ones that break off.</summary>
+    public float StripeWild { get; set; } = 0.3f;
+    /// <summary>Width of a giraffe's net of pale lines; its colour and mesh are those of the patches.</summary>
+    public float Net { get; set; }
+    /// <summary>Long hair's colour on neck, breast and cheeks, like a lion's mane.</summary>
+    public float Collar { get; set; }
     /// <summary>Width of the pale stripe down the face.</summary>
     public float Blaze { get; set; }
     /// <summary>Muzzle colour around the eyes.</summary>

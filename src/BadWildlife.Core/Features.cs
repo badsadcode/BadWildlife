@@ -21,6 +21,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         Tail();
         Nose();
         if (_r.Beard > 0.01f && detail >= 1) Beard();
+        if (_r.NoseHorn > 0.02f) NoseHorns();
         var left = mesh.Mark;
         Ear();
         if (detail >= 1) Eye();
@@ -94,6 +95,12 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         // Front points are pushed back behind the rim, which makes the ear a cup.
         Tube(list, sides, (s, k) => Front(k) > 0.1f ? coat.InnerEar : coat.EarBack(s / (float)rings), tip, coat.EarBack(1), bone, Whole,
             front => detail >= 1 && front > 0.1f ? -0.55f : 1);
+        if (_r.EarTuft > 0.05f && detail >= 2)
+        {
+            var on = Vector3.Normalize(tip - list[^1].Center);
+            var side = Geo.Frame(on).N * _r.EarWidth * 0.16f;
+            Tube([new(tip - on * _r.EarLength * 0.12f, side, Vector3.Cross(on, side), bone, Whole)], 3, (_, _) => new Vector3(0.012f), tip + on * _r.EarLength * 0.5f * _r.EarTuft, new Vector3(0.012f), bone, Whole);
+        }
         float Front(int k) => MathF.Sin(k * MathF.Tau / sides);
     }
 
@@ -196,6 +203,19 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         Limb([root, root + out_ * size * 0.38f + a.HeadUp * size * 0.25f, root + out_ * size * 0.45f + a.HeadUp * size * 0.95f - a.HeadForward * size * 0.1f], size * 0.15f, size * 0.10f, detail >= 2 ? 4 : 3, coat.Horn, coat.Horn);
     }
 
+    private void NoseHorns()
+    {
+        float tip = _r.MuzzleThickness * _r.MuzzleTaper;
+        var up = Vector3.Normalize(a.HeadUp + a.HeadForward * 0.35f);
+        for (int i = 0; i < 2; i++)
+        {
+            float size = _r.NoseHorn * (i == 0 ? 1 : 0.42f);
+            var root = Surface(a.Nose - a.HeadForward * (tip * 0.25f + i * _r.MuzzleLength * 0.52f), a.HeadUp) with { X = 0 } - up * size * 0.16f;
+            Limb([root, root + up * size * 0.42f, root + up * size * 0.80f - a.HeadForward * size * 0.10f, root + up * size * 1.1f - a.HeadForward * size * 0.30f],
+                size * 0.155f, size * 0.03f, detail switch { 3 => 7, 2 => 5, _ => 3 }, coat.Horn, coat.Horn * 0.6f);
+        }
+    }
+
     private void Beard()
     {
         float tip = _r.MuzzleThickness * _r.MuzzleTaper, length = _r.Beard;
@@ -255,6 +275,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         int parts = detail switch { 3 => 6, 2 => 4, 1 => 3, _ => 2 }, sides = detail switch { 3 => 5, 2 => 4, _ => 3 };
         float thick = 0.030f * (0.4f + size);
         var tipColor = Vector3.Lerp(coat.Horn, new Vector3(0.85f, 0.8f, 0.7f), 0.5f);
+        if (_r.AntlerPalm > 0.05f) { Shovel(root, thick, tipColor); return; }
         Limb([.. Enumerable.Range(0, parts + 1).Select(i => Beam(i / (float)parts))], thick, thick * 0.45f, sides, coat.Horn * 0.8f, tipColor);
         if (detail == 0) return;
         int tines = _r.AntlerPoints - 1;
@@ -273,6 +294,35 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
             size * (0.44f * MathF.Sin(t * 2.0f) + 0.04f * t),
             size * (0.95f * t + 0.05f * MathF.Sin(t * MathF.PI)),
             size * (-0.42f * MathF.Sin(t * 2.6f) + 0.10f * t));
+    }
+
+    /// <summary>A moose's antler: a short stem, a flat blade that leans out and back, and spikes along its upper edge.</summary>
+    private void Shovel(Vector3 root, float thick, Vector3 tipColor)
+    {
+        float size = _r.AntlerSize, wide = size * 0.30f * _r.AntlerPalm;
+        var stem = Vector3.Normalize(new Vector3(1, 0.22f, 0.05f));
+        var along = Vector3.Normalize(new Vector3(0.62f, 0.62f, -0.48f));
+        var across = Vector3.Normalize(Vector3.Cross(along, new Vector3(-0.55f, 0.75f, 0.1f))); // forwards, along the width of the blade
+        if (across.Z < 0) across = -across;
+        var face = Vector3.Cross(along, across);
+        var foot = root + stem * size * 0.36f;
+        float[] widths = detail >= 2 ? [0.55f, 1, 0.92f] : [0.9f];
+        var rings = new List<Ring> { new(root, Vector3.UnitY * thick, Vector3.Cross(stem, Vector3.UnitY) * thick, _head, Whole) };
+        for (int i = 0; i < widths.Length; i++)
+            rings.Add(new(Blade((i + 0.3f) / widths.Length, 0), across * MathF.Max(thick, wide * widths[i]), face * thick * 0.55f, _head, Whole));
+        Tube(rings, detail >= 2 ? 6 : 4, (s, _) => Vector3.Lerp(coat.Horn * 0.8f, coat.Horn, s / (float)rings.Count), Blade(1.12f, 0), tipColor, _head, Whole);
+        if (detail == 0) return;
+        int spikes = Math.Max(2, detail >= 3 ? _r.AntlerPoints : _r.AntlerPoints / 2);
+        for (int i = 0; i < spikes; i++)
+        {
+            // From the front corner around the outer edge to the far end.
+            float t = i / (spikes - 1f), length = size * (0.36f - 0.10f * t) * (0.85f + 0.3f * new Rng(Rng.Key(_r.Seed, 300 + i)).Value());
+            var from = Blade(0.15f + 0.85f * t, 0.85f - 0.75f * t);
+            var direction = Vector3.Normalize(across * (1 - 1.1f * t) + along * (0.35f + 0.8f * t) + Vector3.UnitY * 0.45f);
+            Limb([from - direction * thick, from + direction * length], thick * 0.85f, thick * 0.4f, 3, coat.Horn, tipColor);
+        }
+
+        Vector3 Blade(float t, float side) => foot + along * size * 0.62f * t + across * wide * side + Vector3.UnitY * size * 0.10f * t * t;
     }
 
     /// <summary>A bent, tapering cone through the given points, attached to the head.</summary>

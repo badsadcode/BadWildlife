@@ -111,9 +111,9 @@ public sealed partial class MainWindow : Window
 
     private static (Button, AvaloniaImage) Tile(string name, bool caption)
     {
-        var picture = new AvaloniaImage { Height = caption ? 58 : 84 };
+        var picture = new AvaloniaImage { Height = caption ? 44 : 84 };
         var content = new StackPanel { Children = { picture } };
-        if (caption) content.Children.Add(new TextBlock { Text = name, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 3) });
+        if (caption) content.Children.Add(new TextBlock { Text = name, FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(-5, 0, -5, 3) });
         var button = new Button { Classes = { "tile" }, Content = content, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         AutomationProperties.SetName(button, name);
         return (button, picture);

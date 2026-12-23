@@ -5,11 +5,14 @@ namespace BadWildlife.Core;
 /// <summary>
 /// Collapses edges, cheapest first, until a triangle budget is met (Garland and Heckbert's quadrics).
 /// Bone weights and colours count as part of the shape: joints keep enough edges to bend and markings keep their outline.
+/// Outlines between differently marked triangles are held like folds, and a triangle never changes its marking.
 /// Vertices on the mirror plane x = 0 stay on it.
 /// </summary>
 public sealed class Simplifier
 {
     private const float ColorWeight = 0.030f, BoneWeight = 0.030f; // a full change of colour or bone hurts like an error this far off the surface
+    /// <summary>How firmly outlines of markings stay in place.</summary>
+    private const float OutlineWeight = 0.02f;
     private const float MinFlip = 0.15f;
 
     private readonly Vector3[] _position;
@@ -22,14 +25,16 @@ public sealed class Simplifier
     private readonly int[] _version;
     private readonly List<int>[] _faces;
     private readonly int[] _triangles;
+    private readonly byte[] _marks;
     private readonly PriorityQueue<(int A, int B, int VersionA, int VersionB), float> _queue = new();
 
     public int TriangleCount { get; private set; }
 
     /// <param name="weights">Bone shares, <paramref name="bones"/> per vertex.</param>
-    public Simplifier(List<Vector3> vertices, List<int> triangles, Vector3[] colors, float[] weights, int bones)
+    public Simplifier(List<Vector3> vertices, List<int> triangles, Vector3[] colors, float[] weights, int bones, byte[] marks)
     {
         _position = [.. vertices];
+        _marks = marks;
         _triangles = [.. triangles];
         (_color, _weights, _bones) = ((Vector3[])colors.Clone(), (float[])weights.Clone(), bones);
         int n = _position.Length;
@@ -50,12 +55,38 @@ public sealed class Simplifier
             var q = Quadric.Plane(cross / (area * 2), a, area / 3);
             for (int k = 0; k < 3; k++) { _quadric[_triangles[f * 3 + k]].Add(q); _area[_triangles[f * 3 + k]] += area / 3; }
         }
+        HoldOutlines();
         for (int f = 0; f < TriangleCount; f++)
             for (int k = 0; k < 3; k++)
             {
                 int a = _triangles[f * 3 + k], b = _triangles[f * 3 + (k + 1) % 3];
                 if (a < b || _rim[a] && _rim[b]) Push(a, b);
             }
+    }
+
+    /// <summary>Adds planes that stand upright on the surface along every outline, so moving a point across the line costs like moving it off the surface.</summary>
+    private void HoldOutlines()
+    {
+        var edges = new Dictionary<(int, int), int>();
+        for (int f = 0; f < TriangleCount; f++)
+            for (int k = 0; k < 3; k++)
+            {
+                int a = _triangles[f * 3 + k], b = _triangles[f * 3 + (k + 1) % 3];
+                if (!edges.Remove((b, a), out int g)) { edges[(a, b)] = f; continue; }
+                if (_marks[f] == _marks[g]) continue;
+                var along = _position[b] - _position[a];
+                var upright = Vector3.Cross(along, Normal(f) + Normal(g));
+                if (upright.LengthSquared() < 1e-14f) continue;
+                var q = Quadric.Plane(Vector3.Normalize(upright), _position[a], along.Length() * OutlineWeight);
+                _quadric[a].Add(q);
+                _quadric[b].Add(q);
+            }
+
+        Vector3 Normal(int f)
+        {
+            var n = Vector3.Cross(_position[_triangles[f * 3 + 1]] - _position[_triangles[f * 3]], _position[_triangles[f * 3 + 2]] - _position[_triangles[f * 3]]);
+            return n.LengthSquared() > 1e-16f ? Vector3.Normalize(n) : default;
+        }
     }
 
     /// <summary>Stops early only if nothing more can go without tearing or folding the surface.</summary>
@@ -68,16 +99,18 @@ public sealed class Simplifier
         }
     }
 
-    public (Vector3[] Positions, float[] Weights, int[] Triangles) Snapshot()
+    public (Vector3[] Positions, float[] Weights, int[] Triangles, byte[] Marks) Snapshot()
     {
         var map = new int[_position.Length];
         Array.Fill(map, -1);
         var positions = new List<Vector3>();
         var weights = new List<float>();
         var triangles = new List<int>();
+        var marks = new List<byte>();
         for (int f = 0; f < _triangles.Length / 3; f++)
         {
             if (_triangles[f * 3] < 0) continue;
+            marks.Add(_marks[f]);
             for (int k = 0; k < 3; k++)
             {
                 int v = _triangles[f * 3 + k];
@@ -90,7 +123,7 @@ public sealed class Simplifier
                 triangles.Add(map[v]);
             }
         }
-        return ([.. positions], [.. weights], [.. triangles]);
+        return ([.. positions], [.. weights], [.. triangles], [.. marks]);
     }
 
     private void Push(int a, int b)

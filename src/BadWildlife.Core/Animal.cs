@@ -26,6 +26,8 @@ public sealed class Animal
 {
     private static readonly float[] LodShares = [1, 0.45f, 0.20f];
     private const float Cell = 1 / 84f; // shoulder heights
+    /// <summary>The farthest level gets fewer and wider stripes, because a few hundred triangles cannot show the real ones.</summary>
+    private const float FarMarkings = 1.8f;
     private const int WeightSmoothing = 7;
     /// <summary>Levels with fur; farther ones do without.</summary>
     private const int FurryLods = 2;
@@ -55,27 +57,35 @@ public sealed class Animal
         var coat = new Coat(anatomy);
         int bones = anatomy.Bones.Count, parts = Enum.GetValues<Part>().Length;
 
-        var (vertices, triangles) = Polygonizer.Build(field, Cell);
-        var colors = new Vector3[vertices.Count];
-        var weights = new float[vertices.Count * bones];
-        Parallel.For(0, vertices.Count, i =>
+        var (skin, faces) = Polygonizer.Build(field, Cell);
+        var simplifier = Prepare();
+
+        // The fine mesh with its colours, bone shares and the outlines of its markings, ready to be reduced.
+        Simplifier Prepare()
         {
-            Span<float> part = stackalloc float[parts];
-            field.Describe(vertices[i], weights.AsSpan(i * bones, bones), part);
-            var normal = field.Normal(vertices[i]);
-            colors[i] = coat.Pattern(vertices[i], normal, part);
-            if (!coat.Lopsided) return;
-            // One half stands for both sides, so it has to respect the edges of either.
-            var other = coat.Pattern(vertices[i], normal, part, right: true);
-            colors[i] = new Vector3(colors[i].X, other.X, (colors[i].Y + other.Y) / 2);
-        });
-        weights = Diffuse(weights, bones, triangles, vertices.Count);
-        var simplifier = new Simplifier(vertices, triangles, colors, weights, bones);
+            List<Vector3> vertices = [.. skin];
+            List<int> triangles = [.. faces];
+            var marks = Markings.Cut(vertices, triangles, field, coat, bones, parts);
+            var colors = new Vector3[vertices.Count];
+            var weights = new float[vertices.Count * bones];
+            Parallel.For(0, vertices.Count, i =>
+            {
+                Span<float> part = stackalloc float[parts];
+                field.Describe(vertices[i], weights.AsSpan(i * bones, bones), part);
+                colors[i] = coat.Pattern(vertices[i], field.Normal(vertices[i]), part, inside: false); // markings keep their outline by themselves
+            });
+            return new Simplifier(vertices, triangles, colors, Diffuse(weights, bones, triangles, vertices.Count), bones, marks);
+        }
 
         var meshes = new List<(AnimalMesh Mesh, AnimalMesh? Fur, float Error)>();
         foreach (float share in shares)
         {
             int budget = Math.Max(60, (int)(r.TriangleBudget * share));
+            if (meshes.Count == FurryLods && coat.Fine)
+            {
+                coat = new Coat(anatomy, FarMarkings);
+                simplifier = Prepare();
+            }
             var fur = new Fur(anatomy, field, coat, anatomy.Opposite);
             int furBudget = meshes.Count < FurryLods ? fur.Plan(budget) : 0;
             var builder = new MeshBuilder();
@@ -130,11 +140,13 @@ public sealed class Animal
         return weights;
     }
 
-    private static void AddBody(MeshBuilder builder, (Vector3[] Positions, float[] Weights, int[] Triangles) body, Field field, Coat coat, int bones, int parts, Func<int, int> opposite, Fur? fur)
+    private static void AddBody(MeshBuilder builder, (Vector3[] Positions, float[] Weights, int[] Triangles, byte[] Marks) body, Field field, Coat coat, int bones, int parts, Func<int, int> opposite, Fur? fur)
     {
-        int count = body.Positions.Length;
+        int count = body.Positions.Length, first = builder.Mark.Points;
         var left = new int[count];
         var right = new int[count];
+        // The same points once more, for the triangles inside a marking: two colours can then meet at an edge without blending.
+        int[] left2 = new int[count], right2 = new int[count];
         Span<float> bone = stackalloc float[bones];
         Span<float> unused = stackalloc float[bones];
         Span<float> part = stackalloc float[parts];
@@ -152,19 +164,27 @@ public sealed class Animal
             if (wool > 0.3f) shade *= 1 - 0.45f * wool * Coat.Smooth(0.15f, 0.6f, field.Crease(p));
             var color = coat.Pattern(p, n, part) * shade;
             left[i] = right[i] = builder.Add(new(p, n, color, joints, weights));
+            if (coat.Marked)
+            {
+                left2[i] = right2[i] = builder.Add(new(p, n, coat.Pattern(p, n, part, inside: true) * shade, joints, weights));
+                builder[left[i]] = builder[left[i]] with { Color = coat.Pattern(p, n, part, inside: false) * shade };
+            }
             if (rim) continue;
             uint mirrored = 0;
             for (int k = 0; k < 4; k++) mirrored |= (uint)opposite((int)(joints >> (k * 8) & 255)) << (k * 8);
-            var other = coat.Lopsided ? coat.Pattern(p, n, part, right: true) * shade : color;
-            right[i] = builder.Add(new(p with { X = -p.X }, n with { X = -n.X }, other, mirrored, weights));
+            right[i] = builder.Add(builder[left[i]] with { Position = p with { X = -p.X }, Normal = n with { X = -n.X }, Joints = mirrored });
+            if (coat.Marked) right2[i] = builder.Add(builder[left2[i]] with { Position = p with { X = -p.X }, Normal = n with { X = -n.X }, Joints = mirrored });
         }
         for (int i = 0; i < body.Triangles.Length; i += 3)
         {
             int a = body.Triangles[i], b = body.Triangles[i + 1], c = body.Triangles[i + 2];
-            builder.Triangle(left[a], left[b], left[c]);
-            builder.Triangle(right[a], right[c], right[b]);
-            fur?.AddSkin(builder[left[a]], builder[left[b]], builder[left[c]], (builder[right[a]].Color, builder[right[b]].Color, builder[right[c]].Color), bones);
+            var l = coat.Marked && (body.Marks[i / 3] & 1) != 0 ? left2 : left;
+            var r = coat.Marked && (body.Marks[i / 3] & 2) != 0 ? right2 : right;
+            builder.Triangle(l[a], l[b], l[c]);
+            builder.Triangle(r[a], r[c], r[b]);
+            fur?.AddSkin(builder[l[a]], builder[l[b]], builder[l[c]], (builder[r[a]].Color, builder[r[b]].Color, builder[r[c]].Color), bones);
         }
+        builder.DropUnused(first);
     }
 
     /// <summary>Soft darkening in folds and between the legs.</summary>
@@ -198,7 +218,7 @@ public sealed class Animal
     }
 
     /// <summary>How far the faces are from the true surface; the worst 5% are ignored.</summary>
-    private static float Deviation(Field field, (Vector3[] Positions, float[] Weights, int[] Triangles) body)
+    private static float Deviation(Field field, (Vector3[] Positions, float[] Weights, int[] Triangles, byte[] Marks) body)
     {
         var errors = new List<float>();
         for (int i = 0; i < body.Triangles.Length; i += 3)

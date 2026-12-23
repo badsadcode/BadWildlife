@@ -226,6 +226,55 @@ public class AnimalTests
         }
     }
 
+    /// <summary>Without a texture, a stripe is only sharp if no triangle blends from its dark into its pale colour.</summary>
+    [Theory]
+    [InlineData("Zebra")]
+    [InlineData("Tiger")]
+    [InlineData("Giraffe")]
+    [InlineData("Cow")]
+    public void MarkingsHaveSharpEdges(string species)
+    {
+        var recipe = Species.Get(species);
+        (recipe.CoatColor, recipe.BackColor, recipe.BellyColor, recipe.LegColor, recipe.MuzzleColor, recipe.TailTipColor) = ("#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000", "#FF0000");
+        (recipe.StripeColor, recipe.PatchColor) = ("#0000FF", "#0000FF");
+        (recipe.InnerEarColor, recipe.FootColor, recipe.FurShare, recipe.Blaze, recipe.NeckCrest) = ("#FF0000", "#FF0000", 0, 0, 0);
+        // Soft colours on belly, legs, muzzle and udder fade over the markings on purpose.
+        (recipe.SockHeight, recipe.MuzzleBand, recipe.FaceMask, recipe.Bib, recipe.Udder, recipe.TailTip, recipe.BellyHeight, recipe.TailLength) = (0, 0, 0, 0, 0, 0, 0, 0.08f);
+        var animal = Animal.Generate(recipe);
+        var tail = animal.Anatomy.TailRoot * animal.Individual.Size;
+        foreach (var lod in animal.Lods)
+        {
+            var mesh = lod.Mesh;
+            int red = 0, blue = 0, mixed = 0;
+            for (int i = 0; i < mesh.Indices.Length; i += 3)
+            {
+                if (Vector3.Distance(mesh.Vertices[mesh.Indices[i]].Position, tail) < 0.12f * animal.Individual.Size) continue; // banded in rings, not cut
+                if (Enumerable.Range(i, 3).Any(k => mesh.Vertices[mesh.Indices[k]].Position.Y < 1.3f * recipe.FootSize * animal.Individual.Size)) continue; // fades into the hoof
+                int blues = Enumerable.Range(i, 3).Count(k => mesh.Vertices[mesh.Indices[k]].Color is var c && c.Z > c.X);
+                if (blues == 0) red++; else if (blues == 3) blue++; else mixed++;
+            }
+            Assert.True(red > 0 && blue > 0, $"{lod.Label}: {red} plain, {blue} marked");
+            Assert.True(mixed <= mesh.Indices.Length / 3 * 0.015f, $"{lod.Label}: {mixed} of {mesh.Indices.Length / 3} triangles blend");
+        }
+    }
+
+    [Fact]
+    public void NoseHornStandsOnTheNoseOfAdultsOnly()
+    {
+        var recipe = Species.Get("Rhino");
+        recipe.Individuality = 0;
+        float with = Tip(), young;
+        recipe.Youth = 1;
+        young = Tip();
+        recipe.Youth = 0;
+        recipe.NoseHorn = 0;
+        Assert.True(with > Tip() + 0.15f, $"{with} against {Tip()}");
+        recipe.Youth = 1;
+        Assert.Equal(young, Tip(), 3);
+
+        float Tip() => Animal.Preview(recipe).Lods[0].Mesh.Vertices.Max(v => v.Position.Z);
+    }
+
     /// <summary>A fleece makes the body bigger but leaves face and lower legs bare, and costs no extra triangles or draw call.</summary>
     [Fact]
     public void WoolCoversTheBodyButNotTheFace()

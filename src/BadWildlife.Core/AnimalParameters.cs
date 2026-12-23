@@ -80,6 +80,7 @@ public static class AnimalParameters
         new("EarSplay", "Splay", "Ears", 0, 160, 1, 0.12f),
         new("EarTilt", "Lean back", "Ears", -30, 90, 1, 0.3f),
         new("EarSet", "Set back", "Ears", 0, 1, 0.01f, 0.05f),
+        new("EarTuft", "Tip brush", "Ears", 0, 1, 0.01f, 0.2f),
         new("EarRoundness", "Roundness", "Ears", 0, 1, 0.01f, 0.2f),
 
         new("TailLength", "Length", "Tail", 0.03f, 1.4f, 0.01f, 0.2f),
@@ -107,6 +108,8 @@ public static class AnimalParameters
 
         new("AntlerSize", "Antler size", "Weapons", 0, 1.6f, 0.01f, 0.4f),
         new("AntlerPoints", "Antler points", "Weapons", 1, 8, 1, 0.5f),
+        new("AntlerPalm", "Antler shovels", "Weapons", 0, 1, 0.01f, 0.2f),
+        new("NoseHorn", "Nose horn", "Weapons", 0, 0.6f, 0.005f, 0.3f),
         new("TuskSize", "Tusks", "Weapons", 0, 0.3f, 0.005f, 0.4f),
         new("HornLength", "Horn length", "Weapons", 0, 1.5f, 0.01f, 0.3f),
         new("HornThickness", "Horn thickness", "Weapons", 0.01f, 0.12f, 0.001f, 0.2f),
@@ -126,6 +129,11 @@ public static class AnimalParameters
         new("MuzzleBand", "Muzzle band", "Coat", 0, 1, 0.01f, 0.15f),
         new("Patches", "Patches", "Coat", 0, 1, 0.01f, 0.4f),
         new("PatchSize", "Patch size", "Coat", 0.08f, 0.8f, 0.01f, 0.25f),
+        new("Stripes", "Stripes", "Coat", 0, 1, 0.01f, 0.15f),
+        new("StripeSize", "Stripe distance", "Coat", 0.06f, 0.5f, 0.005f, 0.12f),
+        new("StripeWild", "Ragged stripes", "Coat", 0, 1, 0.01f, 0.3f),
+        new("Net", "Net", "Coat", 0, 1, 0.01f, 0.15f),
+        new("Collar", "Mane colour", "Coat", 0, 1, 0.01f, 0.1f),
         new("Blaze", "Blaze", "Coat", 0, 1, 0.01f, 0.5f),
         new("EyeRing", "Eye rings", "Coat", 0, 1, 0.01f, 0.2f),
         new("Cross", "Shoulder cross", "Coat", 0, 1, 0.01f, 0.2f),
@@ -176,6 +184,8 @@ public static class AnimalParameters
             r.TailLength *= Lerp(1, 0.75f);
             r.Hump *= 1 - y; r.Ruff *= 1 - y; r.Mane *= 1 - y; r.BackFur *= 1 - y; r.FurLength *= Lerp(1, 0.7f); r.ManeLength *= Lerp(1, 0.4f);
             r.AntlerSize *= MathF.Max(0, 1 - y * 1.6f);
+            r.NoseHorn *= MathF.Max(0, 1 - y * 1.6f);
+            r.Collar *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
             r.HornLength *= MathF.Max(0, 1 - y * 1.6f);
             r.Wool *= Lerp(1, 0.4f);

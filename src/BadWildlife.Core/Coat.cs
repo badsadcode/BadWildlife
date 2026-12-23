@@ -17,28 +17,80 @@ public sealed class Coat
     public Vector3 Horn { get; }
     public Vector3 Foot { get; }
     public Vector3 Hair { get; }
-    private readonly Vector3 _blaze, _patch, _wool;
+    private readonly Vector3 _blaze, _patch, _wool, _stripe;
+    private readonly float _spread;
+    private readonly float _neckLength;
 
-    public Coat(Anatomy anatomy)
+    /// <param name="spread">Stretches stripes and nets, for levels of detail too coarse to show the real ones.</param>
+    public Coat(Anatomy anatomy, float spread = 1)
     {
+        _spread = spread;
         (_a, _r) = (anatomy, anatomy.Recipe);
         (_coat, _back, _belly) = (Geo.Color(_r.CoatColor), Geo.Color(_r.BackColor), Geo.Color(_r.BellyColor));
         (_leg, _muzzle, _tailTip) = (Geo.Color(_r.LegColor), Geo.Color(_r.MuzzleColor), Geo.Color(_r.TailTipColor));
         (InnerEar, Nose, Eye, Horn, Foot) = (Geo.Color(_r.InnerEarColor), Geo.Color(_r.NoseColor), Geo.Color(_r.EyeColor), Geo.Color(_r.HornColor), Geo.Color(_r.FootColor));
         (Hair, _blaze, _patch, _wool) = (Geo.Color(_r.HairColor), Geo.Color(_r.BlazeColor), Geo.Color(_r.PatchColor), Geo.Color(_r.WoolColor));
+        _stripe = Geo.Color(_r.StripeColor);
+        _neckLength = Vector3.Distance(_a[_a["Head"]], _a[_a["Neck"]]);
         var along = Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
         _throat = new Vector3(0, -along.Z, along.Y);
         _tint = 1 + new Rng(Rng.Key(_r.Seed, 77)).Signed() * 0.22f * _r.Individuality;
     }
 
     /// <summary>Patches are the only marking that differs between left and right.</summary>
-    public bool Lopsided => _r.Patches > 0.01f;
+    public bool Lopsided => _r.Patches > 0.01f && !Striped && !Netted;
+    /// <summary>Whether the marking is too fine for the farthest level of detail.</summary>
+    public bool Fine => Striped || Netted;
+    private bool Striped => _r.Stripes > 0.01f;
+    private bool Netted => _r.Net > 0.01f;
+    /// <summary>Whether the coat has a marking with a sharp outline, see <see cref="Mark"/>.</summary>
+    public bool Marked => Striped || Netted || _r.Patches > 0.01f;
+
+    /// <summary>Above 0 inside a stripe, patch or line of the net, below 0 outside, and 0 on its outline.</summary>
+    public float Mark(Vector3 p, ReadOnlySpan<float> parts, bool right = false)
+    {
+        float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
+        if (Striped)
+        {
+            // Stripes cross the direction this runs in: forwards over the body, on up the neck and face, and down the legs.
+            float torso = parts[(int)Part.Torso] + parts[(int)Part.Udder] + parts[(int)Part.Wool], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
+            var neck = new Vector3(0, _throat.Z, -_throat.Y);
+            float up = _a.ShoulderZ + Vector3.Dot(p - _a[_a["Neck"]], neck);
+            float ahead = _a.ShoulderZ + _neckLength + Vector3.Dot(p - _a[_a["Head"]], _a.HeadForward) * 0.8f;
+            bool front = p.Z > 0;
+            float down = front ? _a.ShoulderZ + 0.55f - p.Y : _a.HipZ - 0.90f + p.Y;
+            float run = p.Z * torso + up * parts[(int)Part.Neck] + ahead * head + down * legs;
+            float wobble = Noise(p * 3.1f + new Vector3(0.7f, 0.2f, 0.4f)), breaks = Noise(p * new Vector3(6, 6, 9));
+            return MathF.Sin(MathF.Tau * (run / (_r.StripeSize * _spread) + wobble * (0.25f + 0.35f * _r.StripeWild))) - 1 + 2 * _r.Stripes + breaks * 1.6f * _r.StripeWild;
+        }
+        if (Netted)
+        {
+            // Lines run where two of the scattered points are equally near.
+            var q = p / (_r.PatchSize * _spread) + new Vector3(0.37f, 0.21f, 0.11f);
+            var cell = new Vector3(MathF.Floor(q.X), MathF.Floor(q.Y), MathF.Floor(q.Z));
+            float first = 9, second = 9;
+            Vector3 near = default, next = default;
+            for (int i = 0; i < 27; i++)
+            {
+                var c = cell + new Vector3(i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1);
+                var rng = new Rng(Rng.Key(Rng.Key(Rng.Key(_r.Seed, (int)c.X), (int)c.Y), (int)c.Z));
+                var point = c + new Vector3(0.15f) + 0.7f * new Vector3(rng.Value(), rng.Value(), rng.Value());
+                float d = Vector3.Distance(q, point);
+                if (d < first) (first, second, near, next) = (d, first, point, near); else if (d < second) (second, next) = (d, point);
+            }
+            return _r.Net * 0.5f - (second * second - first * first) / Vector3.Distance(near, next) - head; // twice the distance to the middle
+        }
+        var at = (right ? p with { X = -p.X } : p) / _r.PatchSize + new Vector3(3.7f, 1.3f, 0.6f); // not on the noise's own grid
+        return Noise(at) + 0.30f * Noise(at * 2.3f) - 2 * head - 0.62f + 1.24f * _r.Patches; // never on the head, which has its own markings
+    }
 
     /// <summary>Markings only: what the simplifier should preserve.</summary>
     /// <param name="p">A point on the left half.</param>
     /// <param name="right">Asks for the matching point on the right instead.</param>
-    public Vector3 Pattern(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool right = false)
+    /// <param name="inside">Whether to colour it as inside a marking; if left out, the point itself decides.</param>
+    public Vector3 Pattern(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool right = false, bool? inside = null)
     {
+        bool mark = Marked && (inside ?? Mark(p, parts, right) > 0);
         float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
         float along = Math.Clamp((p.Z - _a.HipZ) / _r.BodyLength, 0, 1);
@@ -48,13 +100,7 @@ public sealed class Coat
         var c = _coat;
         if (_r.BackStripe > 0)
             c = Vector3.Lerp(c, _back, Smooth(1.05f - _r.BackStripe * 0.95f, 1.25f - _r.BackStripe * 0.6f, n.Y + 0.15f) * (torso + neck + head * 0.5f) * 0.9f);
-        if (Lopsided)
-        {
-            var q = (right ? p with { X = -p.X } : p) / _r.PatchSize + new Vector3(3.7f, 1.3f, 0.6f); // not on the noise's own grid
-            float noise = Noise(q) + 0.30f * Noise(q * 2.3f);
-            float edge = 0.62f - 1.24f * _r.Patches;
-            c = Vector3.Lerp(c, _patch, Smooth(edge - 0.02f, edge + 0.02f, noise - 2 * head)); // never on the head, which has its own markings
-        }
+        if (mark && !Striped) c = _patch;
         if (_r.Cross > 0.01f)
         {
             float half = 0.012f + 0.022f * _r.Cross, across = _a.ShoulderZ - 0.03f;
@@ -78,6 +124,14 @@ public sealed class Coat
             float d = Vector3.Distance(p with { X = p.X * 1.3f }, _a.TailRoot - new Vector3(0, reach * 0.35f, 0));
             c = Vector3.Lerp(c, _belly, 1 - Smooth(reach * 0.75f, reach * 1.05f, d));
         }
+        if (_r.Collar > 0.01f)
+        {
+            var q = (p - _a.Skull) / _r.HeadSize;
+            float behind = head * Smooth(0.15f, -0.25f, Vector3.Dot(q, _a.HeadForward));
+            float front = torso * Smooth(_a.ShoulderZ - 0.16f, _a.ShoulderZ + 0.02f, p.Z);
+            c = Vector3.Lerp(c, Hair / _tint, _r.Collar * Smooth(0.25f, 0.6f, neck + front + behind));
+        }
+        if (mark && Striped) c = _stripe;
         if (_r.SockHeight > 0) c = Vector3.Lerp(c, _leg, (1 - Smooth(_r.SockHeight * 0.75f, _r.SockHeight * 1.2f, p.Y)) * legs);
         // The hoof itself is a separate shape; this hides the foot inside it, and stands in for it on far levels.
         if (_r.Foot == FootKind.Hoof) c = Vector3.Lerp(c, Foot / _tint, Smooth(_r.FootSize * 1.25f, _r.FootSize * 0.95f, p.Y));
@@ -127,6 +181,7 @@ public sealed class Coat
         if (_r.Wool > 0.004f) return _wool * _tint;
         var c = Vector3.Lerp(_coat, _back, Math.Clamp(upwards, 0, 1) * MathF.Min(1, _r.BackStripe * 1.3f));
         c = Vector3.Lerp(c, _belly, Math.Clamp(-upwards, 0, 1) * (_r.RumpPatch > 0 ? 0.9f : 0.25f));
+        if (Striped && (int)(t * 6.6f + 0.5f) % 2 == 1) c = _stripe;
         if (_r.TailTip > 0) c = Vector3.Lerp(c, _tailTip, Smooth(1 - _r.TailTip - 0.06f, 1 - _r.TailTip + 0.06f, t));
         return c * _tint;
     }

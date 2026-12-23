@@ -53,7 +53,25 @@ internal sealed class MeshBuilder
     private readonly List<int> _indices = [];
 
     public int TriangleCount => _indices.Count / 3;
-    public Point this[int i] => _points[i];
+    public Point this[int i] { get => _points[i]; set => _points[i] = value; }
+
+    /// <summary>Removes points added since a mark that no triangle uses.</summary>
+    public void DropUnused(int firstPoint)
+    {
+        var used = new bool[_points.Count];
+        foreach (int i in _indices) used[i] = true;
+        var map = new int[_points.Count];
+        int next = firstPoint;
+        for (int i = 0; i < map.Length; i++)
+        {
+            if (i < firstPoint) { map[i] = i; continue; }
+            if (!used[i]) continue;
+            _points[next] = _points[i];
+            map[i] = next++;
+        }
+        _points.RemoveRange(next, _points.Count - next);
+        for (int i = 0; i < _indices.Count; i++) _indices[i] = map[_indices[i]];
+    }
     public int Add(Point p) { _points.Add(p); return _points.Count - 1; }
     public void Triangle(int a, int b, int c) { _indices.Add(a); _indices.Add(b); _indices.Add(c); }
 
