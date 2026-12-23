@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Numerics;
 using BadWildlife.Core;
 
 // badwildlife export --species deer [--style lowpoly] [--budget 1200] [--seed 7] [--youth 0.8] [--fur 0] [--variants 5] [--lods together] [--name deer] [--out folder]
@@ -101,9 +102,11 @@ static void Sheet(Dictionary<string, string> o)
     static List<Image> Frames(Animal animal, Clip clip, int cell)
     {
         var mesh = animal.Lods[0];
-        var (min, max) = mesh.Bounds();
-        var room = (max - min) * 0.08f;
-        return [.. Enumerable.Range(0, 8).Select(i =>
-            Rasterizer.Draw(mesh.Skinned(Motion.Palette(animal, clip, clip.Duration * i / 8)), cell, MathF.PI / 2, 0.05f, (min - room, max + room)))];
+        var poses = Enumerable.Range(0, 8).Select(i => mesh.Skinned(Motion.Palette(animal, clip, clip.Duration * i / (clip.Loops ? 8 : 7)))).ToList();
+        var bounds = poses.Select(p => p.Bounds()).ToList();
+        Vector3 min = bounds.Select(b => b.Min).Aggregate(Vector3.Min), max = bounds.Select(b => b.Max).Aggregate(Vector3.Max);
+        // Head turns and falls cannot be read from the side.
+        var (yaw, pitch) = clip.Name switch { "Look" => (0.9f, 0.25f), "Death" => (-0.9f, 0.35f), _ => (MathF.PI / 2, 0.05f) };
+        return [.. poses.Select(p => Rasterizer.Draw(p, cell, yaw, pitch, (min, max)))];
     }
 }

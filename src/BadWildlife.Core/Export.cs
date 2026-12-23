@@ -134,7 +134,7 @@ public static class GlbWriter
                 }
             }
             // Godot only loops clips whose name says so.
-            return new { name = clip.Name + "-loop", channels, samplers, extras = new { loop = true, speed = clip.Speed } };
+            return new { name = clip.Name + (clip.Loops ? "-loop" : ""), channels, samplers, extras = new { loop = clip.Loops, speed = clip.Speed } };
         }
 
         void Align() { while (bin.Length % 4 != 0) bin.WriteByte(0); }

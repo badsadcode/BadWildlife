@@ -18,6 +18,8 @@ public sealed class Anatomy
     public AnimalRecipe Recipe { get; }
     public IReadOnlyList<Bone> Bones { get; }
     public IReadOnlyList<Leg> Legs { get; }
+    /// <summary>Extra bones that carry the tips of long hair, by the bone they hang from. Empty if there is no hair or it does not sway.</summary>
+    public IReadOnlyDictionary<int, int> FurBones { get; }
 
     public float ShoulderZ { get; }
     public float HipZ { get; }
@@ -84,6 +86,17 @@ public sealed class Anatomy
             var hock = new Vector3(x, r.HockHeight, foot.Z - r.HockBack);
             AddLeg("Hind", side, hips, hip, Bend(hip, hock, 0.47f, r.KneeBend, 1), hock, foot);
         }
+
+        var fur = new Dictionary<int, int>();
+        if (r.FurSway > 0.01f && r.FurShare > 0 && r.FurLength > 0.005f)
+        {
+            bool front = MathF.Max(r.NeckFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f, rear = MathF.Max(r.BellyFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f;
+            if (rear) { Hair(hips, bones[hips].Position); Hair(spine, bones[spine].Position); }
+            if (front || rear) Hair(chest, new(0, 1 - r.ChestDepth * 0.55f, ShoulderZ));
+            if (front) { Hair(neck, (neckBase + bones[neck2].Position) / 2); Hair(neck2, (bones[neck2].Position + headJoint) / 2); Hair(head, Skull); }
+        }
+        void Hair(int parent, Vector3 at) => fur[parent] = Add("Fur" + bones[parent].Name, parent, at);
+        FurBones = fur;
         Bones = bones;
         Legs = legs;
 

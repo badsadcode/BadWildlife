@@ -1,0 +1,151 @@
+using System.Numerics;
+
+namespace BadWildlife.Core;
+
+/// <summary>
+/// The animal's knees give way, it topples onto its left side and lies still. How it comes to rest is fitted to the real
+/// body, so a thin deer and a round bear both lie on the ground, and a stag's head is propped up by its antlers.
+/// </summary>
+internal sealed class Death
+{
+    private readonly Anatomy _a;
+    private readonly (Vector3 Position, Vertex Skin)[] _skin;
+    private readonly int[] _all, _solid;
+
+    public Death(Anatomy a, AnimalMesh body)
+    {
+        _a = a;
+        _skin = [.. body.Vertices.Select(v => (v.Position / a.Recipe.Size, v))];
+        _all = [.. Enumerable.Range(0, _skin.Length)];
+        _solid = Points(b => !IsEar(b));
+    }
+
+    /// <summary>Seconds from the first stagger to lying still. Big animals take longer to fall.</summary>
+    public float Duration => Math.Clamp(2.4f * MathF.Sqrt(_a.Recipe.Size), 1.3f, 3.2f);
+
+    /// <param name="stand">The pose for a given amount of buckling, 0 to 1, with the feet on the ground.</param>
+    public Func<float, Pose> Build(Func<float, Pose> stand)
+    {
+        var lying = Lie();
+        float pressed = MathF.Min(0, Lowest(lying, _solid)); // flesh that flattens under the animal's weight
+        int hips = _a["Hips"];
+        var speed = new (float Start, float Length)[_a.Bones.Count];
+        for (int b = 0; b < speed.Length; b++)
+            speed[b] = Under(b, _a["Neck"]) ? (0.30f, 0.42f) : Under(b, _a["Tail1"]) ? (0.34f, 0.44f) : Under(b, _a["Chest"]) ? (0.22f, 0.44f) : (0.27f, 0.44f);
+
+        return t =>
+        {
+            var pose = stand(Ease(t / 0.36f));
+            // Falls faster and faster, then rebounds once, barely.
+            float fall = Math.Clamp((t - 0.20f) / 0.38f, 0, 1);
+            float rebound = t > 0.58f && t < 0.72f ? MathF.Sin((t - 0.58f) / 0.14f * MathF.PI) * 0.035f : 0;
+            float over = fall * fall * (1.6f - 0.6f * fall) - rebound;
+            for (int b = 0; b < pose.Rotations.Length; b++)
+                pose.Rotations[b] = Quaternion.Slerp(pose.Rotations[b], lying.Rotations[b], b == hips ? over : Ease((t - speed[b].Start) / speed[b].Length));
+            // The legs fold under the weight; stiff ones would push the body up as it rolls.
+            float fold = MathF.Sin(MathF.PI * Math.Clamp((t - 0.16f) / 0.50f, 0, 1));
+            foreach (var leg in _a.Legs)
+            {
+                pose.Rotations[leg.Upper] *= Pitch(leg.Front ? 0.35f * fold : -0.45f * fold);
+                pose.Rotations[leg.Lower] *= Pitch(leg.Front ? -0.85f * fold : 0.85f * fold);
+                pose.Rotations[leg.Shank] *= Pitch(leg.Front ? 1.0f * fold : -0.65f * fold);
+            }
+            pose.Translations[hips] = Vector3.Lerp(pose.Translations[hips], lying.Translations[hips], over);
+            // Something always touches the ground: neither sinking in nor hovering.
+            pose.Translations[hips] += Vector3.UnitY * (pressed - Lowest(pose, _solid)) * Ease(t / 0.25f);
+            return pose;
+        };
+    }
+
+    private Pose Lie()
+    {
+        var pose = new Pose(_a.Bones.Count);
+        for (int i = 1; i < _a.Bones.Count; i++) pose.Translations[i] = _a[i] - _a[_a.Bones[i].Parent];
+        int hips = _a["Hips"];
+        pose.Rotations[hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -1.52f);
+        pose.Rotations[_a["Spine"]] = Pitch(0.05f);
+        pose.Rotations[_a["Chest"]] = Pitch(0.07f);
+        foreach (var leg in _a.Legs)
+        {
+            // Limp legs: slightly bent, and the upper one of each pair a bit ahead of the lower.
+            float ahead = leg.Left ? 0.06f : -0.20f;
+            pose.Rotations[leg.Upper] = Pitch((leg.Front ? -0.12f : 0.10f) + ahead);
+            pose.Rotations[leg.Lower] = Pitch(leg.Front ? 0.20f : -0.15f);
+            pose.Rotations[leg.Shank] = Pitch(leg.Front ? 0.25f : 0.20f);
+            pose.Rotations[leg.Foot] = Pitch(0.35f);
+        }
+
+        int[] trunk = [_a["Hips"], _a["Spine"], _a["Chest"]];
+        var body = Points(b => trunk.Contains(b));
+        pose.Translations[hips] = new Vector3(_a[hips].Y * 0.42f, _a[hips].Y, _a[hips].Z);
+        pose.Translations[hips].Y -= Lowest(pose, body);
+
+        // Everything that hangs off the trunk sinks until it touches the ground.
+        foreach (var leg in _a.Legs) Sink(pose, [leg.Upper], leg.Lower, -Vector3.UnitY, -0.35f, leg.Left ? 0.30f : 0.45f);
+        Sink(pose, [_a["Neck"], _a["Neck2"]], _a["Head"], Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]), -0.9f, 0.7f);
+        Sink(pose, [_a["Head"]], _a["Head"], _a.HeadForward, -0.3f, 0.5f);
+        foreach (string ear in (ReadOnlySpan<string>)["EarL", "EarR"]) Sink(pose, [_a[ear]], _a[ear], _a.HeadUp, -1.4f, 0.3f);
+        Sink(pose, [_a["Tail1"], _a["Tail2"]], _a["Tail2"], _a.TailDirection, -0.5f, 0.6f);
+        return pose;
+    }
+
+    /// <summary>Bends a chain of bones towards the ground, or up out of it, until the part that starts at <paramref name="tip"/> just touches.</summary>
+    private void Sink(Pose pose, int[] chain, int tip, Vector3 direction, float least, float most)
+    {
+        var points = Points(b => Under(b, tip) && (tip != _a["Head"] || !IsEar(b)));
+        if (points.Length == 0) return;
+        var axis = Geo.SafeNormalize(Vector3.Cross(direction, Vector3.UnitX), Vector3.UnitZ);
+        var start = chain.Select(b => pose.Rotations[b]).ToArray();
+        float low = least, high = most;
+        if (Height(high) < 0)
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                float middle = (low + high) / 2;
+                if (Height(middle) < 0) high = middle; else low = middle;
+            }
+            Height(low);
+        }
+
+        float Height(float angle)
+        {
+            for (int i = 0; i < chain.Length; i++)
+                pose.Rotations[chain[i]] = Quaternion.CreateFromAxisAngle(axis, angle / chain.Length) * start[i];
+            return Lowest(pose, points);
+        }
+    }
+
+    private bool IsEar(int bone) => bone == _a["EarL"] || bone == _a["EarR"];
+
+    private bool Under(int bone, int ancestor)
+    {
+        while (bone > ancestor) bone = _a.Bones[bone].Parent; // parents always come first
+        return bone == ancestor;
+    }
+
+    /// <summary>Skin that mostly follows the given bones.</summary>
+    private int[] Points(Func<int, bool> bones) => [.. _all.Where(i =>
+    {
+        float sum = 0;
+        for (int k = 0; k < 4; k++) if (_skin[i].Skin.Weights[k] > 0 && bones(_skin[i].Skin.Joint(k))) sum += _skin[i].Skin.Weights[k];
+        return sum > 0.5f;
+    })];
+
+    private float Lowest(Pose pose, int[] points)
+    {
+        var world = Motion.World(_a, pose);
+        float lowest = float.MaxValue;
+        foreach (int i in points)
+        {
+            var (p, skin) = _skin[i];
+            float y = 0;
+            for (int k = 0; k < 4; k++)
+                if (skin.Weights[k] > 0) y += Vector3.Transform(p - _a[skin.Joint(k)], world[skin.Joint(k)]).Y * skin.Weights[k];
+            lowest = MathF.Min(lowest, y);
+        }
+        return lowest;
+    }
+
+    private static Quaternion Pitch(float angle) => Quaternion.CreateFromAxisAngle(Vector3.UnitX, angle);
+    private static float Ease(float x) { x = Math.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+}

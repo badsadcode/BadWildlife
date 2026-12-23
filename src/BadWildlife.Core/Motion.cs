@@ -9,13 +9,15 @@ public sealed class Pose(int bones)
     public Vector3[] Translations { get; } = new Vector3[bones];
 }
 
-/// <summary>A looping movement, sampled at even steps. The first and last frames are the same pose.</summary>
+/// <summary>A movement, sampled at even steps. If it loops, the first and last frames are the same pose.</summary>
 /// <param name="Speed">Metres per second the animal must travel for its feet to stay planted. The clip itself stays in place.</param>
-public sealed record Clip(string Name, float Duration, float Speed, IReadOnlyList<Pose> Frames);
+public sealed record Clip(string Name, float Duration, float Speed, IReadOnlyList<Pose> Frames, bool Loops = true);
 
 public static class Motion
 {
     private const float FramesPerSecond = 30;
+    /// <summary>Standing around is slow, and those clips are long; fewer keys keep the files small.</summary>
+    private const float CalmFramesPerSecond = 16;
     private const float Gravity = 9.81f;
 
     /// <summary>The recipe for a way of moving. Times are shares of the cycle, lengths are leg lengths, angles are radians.</summary>
@@ -46,7 +48,7 @@ public static class Motion
         public bool Aerial { get; init; }
     }
 
-    public static IReadOnlyList<Clip> Build(Anatomy a)
+    public static IReadOnlyList<Clip> Build(Anatomy a, AnimalMesh body)
     {
         bool hop = a.Recipe.Gait == GaitKind.Hop;
         // Walk: lateral sequence, hind foot leading the front foot of the same side by a quarter.
@@ -57,7 +59,7 @@ public static class Motion
         var run = hop
             ? new Gait { Beat = [0.44f, 0.02f, 0.50f, 0f], HindGround = 0.28f, FrontGround = 0.14f, Stride = 2.8f, Froude = 1.7f, Lift = 0.28f, Crouch = 0.02f, Bounce = 0.09f, BouncePhase = 0.36f, Pitch = 0.20f, PitchPhase = 0.58f, Flex = 0.32f, FlexPhase = 0.52f, Nod = 0.6f, Aerial = true }
             : new Gait { Beat = [0.42f, 0f, 0.53f, 0.10f], HindGround = 0.27f, FrontGround = 0.24f, Stride = 2.7f, Froude = 2.6f, Lift = 0.24f, Crouch = 0.07f, Bounce = 0.05f, BouncePhase = 0.93f, Pitch = 0.08f, PitchPhase = 0.58f, Flex = 0.24f, FlexPhase = 0.45f, Nod = 0.7f, Aerial = true };
-        return [Idle(a), Move(a, "Walk", walk), Move(a, "Run", run)];
+        return [Idle(a), Move(a, "Walk", walk), Move(a, "Run", run), Eat(a), Look(a), Die(a, body)];
     }
 
     private static float LegLength(Anatomy a) => (a[a.Legs[0].Upper].Y + a[a.Legs[1].Upper].Y) / 2;
@@ -142,7 +144,7 @@ public static class Motion
                 Sway = MathF.Sin(t * MathF.Tau) * 0.010f,
                 Flex = b * 0.010f,
                 Head = b * 0.012f + Bump(t, 0.62f, 0.14f) * 0.10f,
-                Look = Bump(t, 0.24f, 0.17f) * 0.45f - Bump(t, 0.66f, 0.17f) * 0.38f,
+                Look = Bump(t, 0.24f, 0.17f) * 0.20f - Bump(t, 0.66f, 0.17f) * 0.16f,
                 TailSwing = MathF.Sin(t * MathF.Tau * 2) * 0.10f,
                 TailWave = MathF.Sin(t * MathF.Tau) * 0.03f,
                 EarFlick = Bump(t, 0.46f, 0.03f) * 0.5f + Bump(t, 0.53f, 0.03f) * 0.35f,
@@ -152,15 +154,103 @@ public static class Motion
         });
     }
 
-    private static Clip Sample(Anatomy a, string name, float duration, float speed, Func<float, Pose> pose)
+    /// <summary>Head on the ground, tearing and chewing. Each animal finds its own way down: first the neck, then the front legs give.</summary>
+    private static Clip Eat(Anatomy a)
     {
-        int count = Math.Max(24, (int)MathF.Ceiling(duration * FramesPerSecond));
-        var frames = Enumerable.Range(0, count).Select(i => pose(i / (float)count)).ToList();
-        frames.Add(frames[0]);
+        var r = a.Recipe;
+        const float Clearance = 0.015f;
+        float low = 0, high = 2;
+        for (int i = 0; i < 16; i++)
+        {
+            float middle = (low + high) / 2;
+            if (Muzzle(middle) > Clearance) low = middle; else high = middle;
+        }
+        float down = low;
+
+        float chew = Math.Clamp(0.55f * MathF.Pow(r.Size, 0.25f), 0.25f, 0.7f); // seconds per bite
+        int bites = Math.Max(6, (int)MathF.Round(5 / chew));
+        return Sample(a, "Eat", bites * chew, 0, t =>
+        {
+            var body = Graze(down);
+            float tug = Bump(t, 0.22f, 0.05f) + Bump(t, 0.52f, 0.05f) + Bump(t, 0.83f, 0.05f);
+            float bite = 0.5f - 0.5f * MathF.Cos(t * MathF.Tau * bites);
+            body.HeadBend -= bite * 0.045f + tug * 0.14f;
+            body.NeckBend -= bite * 0.008f + tug * 0.06f;
+            body.NeckSwing = MathF.Sin(t * MathF.Tau) * 0.16f;
+            body.Sway = MathF.Sin(t * MathF.Tau) * 0.008f;
+            body.TailSwing = MathF.Sin(t * MathF.Tau * 3) * 0.14f;
+            body.EarBack = 0.12f;
+            body.EarFlick = Bump(t, 0.36f, 0.025f) * 0.5f + Bump(t, 0.68f, 0.025f) * 0.4f;
+            return Solve(a, body, Stance());
+        });
+
+        // One front foot a little ahead of the other, as grazing animals stand.
+        Foot[] Stance() => [.. a.Legs.Select(l => new Foot(l.Front ? new Vector3(0, 0, l.Left ? 0.07f : -0.05f) : default, 0, 0))];
+
+        Body Graze(float s)
+        {
+            float neck = MathF.Min(s, 1) * (r.NeckAngle + 62) * MathF.PI / 180, crouch = MathF.Max(0, s - 1);
+            float head = MathF.Min(s, 1) * (58 - r.HeadAngle) * MathF.PI / 180;
+            return new Body { Pitch = crouch * 0.34f, Lift = -0.01f - crouch * 0.12f, NeckBend = neck * 0.62f, Neck2Bend = neck * 0.38f, HeadBend = head - neck };
+        }
+
+        float Muzzle(float s)
+        {
+            int head = a["Head"];
+            var world = World(a, Solve(a, Graze(s), Stance()))[head];
+            // The nose, and the chin below it.
+            var tip = a.Nose - a[head];
+            return MathF.Min(Vector3.Transform(tip, world).Y, Vector3.Transform(tip - a.HeadUp * r.MuzzleThickness, world).Y) - r.MuzzleThickness * 0.35f;
+        }
+    }
+
+    /// <summary>Head up and ears forward: a long look to one side, then to the other.</summary>
+    private static Clip Look(Anatomy a)
+    {
+        float duration = Math.Clamp(5.5f * MathF.Pow(a.Recipe.Size, 0.15f), 4, 6.5f);
+        int breaths = 4;
+        return Sample(a, "Look", duration, 0, t =>
+        {
+            float left = Hold(t, 0.06f, 0.42f, 0.09f), right = Hold(t, 0.44f, 0.86f, 0.11f), alert = Hold(t, 0.0f, 0.98f, 0.12f);
+            float breath = MathF.Sin(t * MathF.Tau * breaths);
+            return Solve(a, new Body
+            {
+                Lift = breath * 0.003f - 0.004f,
+                Flex = breath * 0.008f,
+                Sway = (left - right) * 0.008f,
+                Yaw = (left - right) * 0.03f,
+                Look = left * 0.95f - right * 0.85f + Bump(t, 0.31f, 0.06f) * 0.12f,
+                NeckReach = -0.13f * alert,
+                Head = -0.03f * alert + breath * 0.006f,
+                EarBack = -0.12f * alert,
+                EarFlick = Bump(t, 0.24f, 0.03f) * 0.4f + Bump(t, 0.66f, 0.03f) * 0.4f,
+                TailSwing = MathF.Sin(t * MathF.Tau * 2) * 0.05f,
+            }, new Foot[4]);
+        });
+    }
+
+    private static Clip Die(Anatomy a, AnimalMesh body)
+    {
+        var death = new Death(a, body);
+        return Sample(a, "Death", death.Duration, 0, death.Build(buckle => Solve(a, new Body
+        {
+            Lift = -0.15f * buckle * LegLength(a) / 0.7f,
+            Pitch = 0.12f * buckle,
+            Head = 0.35f * buckle,
+            EarBack = 0.4f * buckle,
+        }, new Foot[4])), loops: false);
+    }
+
+    private static Clip Sample(Anatomy a, string name, float duration, float speed, Func<float, Pose> pose, bool loops = true)
+    {
+        int count = Math.Max(24, (int)MathF.Ceiling(duration * (loops && speed == 0 ? CalmFramesPerSecond : FramesPerSecond)));
+        var frames = Enumerable.Range(0, loops ? count : count + 1).Select(i => pose(i / (float)count)).ToList();
+        Sway.Apply(a, frames, duration, speed, loops);
+        if (loops) frames.Add(frames[0]);
         for (int f = 1; f < frames.Count; f++) // neighbouring keys must take the short way round
             for (int b = 0; b < a.Bones.Count; b++)
-                if (f < frames.Count - 1 && Quaternion.Dot(frames[f].Rotations[b], frames[f - 1].Rotations[b]) < 0) frames[f].Rotations[b] = -frames[f].Rotations[b];
-        return new Clip(name, duration, speed, frames);
+                if ((!loops || f < frames.Count - 1) && Quaternion.Dot(frames[f].Rotations[b], frames[f - 1].Rotations[b]) < 0) frames[f].Rotations[b] = -frames[f].Rotations[b];
+        return new Clip(name, duration, speed, frames, loops);
     }
 
     // ---------------------------------------------------------------- posing
@@ -169,6 +259,8 @@ public static class Motion
     private struct Body
     {
         public float Lift, Sway, Pitch, Yaw, Flex, Head, Look, NeckReach, TailLift, TailSwing, TailWave, EarBack, EarFlick;
+        /// <summary>Extra bends of the neck and head, on top of what they do to stay level.</summary>
+        public float NeckBend, Neck2Bend, HeadBend, NeckSwing;
     }
 
     /// <param name="Offset">Toe position relative to where it rests.</param>
@@ -191,9 +283,9 @@ public static class Motion
         local[a["Spine"]] = Turn(body.Flex * 0.9f, -body.Yaw);
         local[a["Chest"]] = Turn(body.Flex * 0.7f, -body.Yaw);
         float trunk = body.Pitch + body.Flex * 0.7f;
-        local[a["Neck"]] = Turn(-trunk * 0.5f + body.NeckReach + body.Head * 0.4f, body.Yaw * 0.5f + body.Look * 0.35f);
-        local[a["Neck2"]] = Turn(-trunk * 0.3f + body.NeckReach * 0.5f, body.Look * 0.35f);
-        local[a["Head"]] = Turn(-trunk * 0.2f - body.NeckReach * 1.5f + body.Head * 0.6f, body.Yaw * 0.5f + body.Look * 0.4f);
+        local[a["Neck"]] = Turn(-trunk * 0.5f + body.NeckReach + body.Head * 0.4f + body.NeckBend, body.Yaw * 0.5f + body.Look * 0.35f + body.NeckSwing);
+        local[a["Neck2"]] = Turn(-trunk * 0.3f + body.NeckReach * 0.5f + body.Neck2Bend, body.Look * 0.35f);
+        local[a["Head"]] = Turn(-trunk * 0.2f - body.NeckReach * 1.5f + body.Head * 0.6f + body.HeadBend, body.Yaw * 0.5f + body.Look * 0.4f);
         local[a["EarL"]] = Turn(-body.EarBack - body.EarFlick, 0);
         local[a["EarR"]] = Turn(-body.EarBack, 0);
         for (int i = 1; i <= Anatomy.TailBones; i++)
@@ -269,6 +361,18 @@ public static class Motion
         }
     }
 
+    /// <summary>Where each bone is in a pose, in shoulder heights.</summary>
+    internal static Matrix4x4[] World(Anatomy a, Pose pose)
+    {
+        var world = new Matrix4x4[a.Bones.Count];
+        for (int i = 0; i < world.Length; i++)
+        {
+            var local = Matrix4x4.CreateFromQuaternion(pose.Rotations[i]) * Matrix4x4.CreateTranslation(pose.Translations[i]);
+            world[i] = a.Bones[i].Parent < 0 ? local : local * world[a.Bones[i].Parent];
+        }
+        return world;
+    }
+
     /// <summary>Bone matrices for a moment in a clip: rest pose in, posed metres out.</summary>
     public static Matrix4x4[] Palette(Animal animal, Clip? clip, double seconds)
     {
@@ -277,7 +381,7 @@ public static class Motion
         var result = new Matrix4x4[bones.Count];
         if (clip is null) { Array.Fill(result, Matrix4x4.Identity); return result; }
         double at = seconds / clip.Duration;
-        at = (at - Math.Floor(at)) * (clip.Frames.Count - 1);
+        at = (clip.Loops ? at - Math.Floor(at) : Math.Clamp(at, 0, 1)) * (clip.Frames.Count - 1);
         int first = Math.Min((int)at, clip.Frames.Count - 2);
         float share = (float)(at - first);
         Pose a = clip.Frames[first], b = clip.Frames[first + 1];
@@ -304,6 +408,8 @@ public static class Motion
     private static float Wrap(float x) => x - MathF.Floor(x);
     private static float Ease(float x) { x = Math.Clamp(x, 0, 1); return x * x * (3 - 2 * x); }
     private static float Bump(float t, float center, float width) { float d = MathF.Abs(t - center) / width; return d >= 1 ? 0 : Ease(1 - d); }
+    /// <summary>Rises after <paramref name="from"/>, stays at 1 and is back at 0 by <paramref name="to"/>.</summary>
+    private static float Hold(float t, float from, float to, float ease) => Ease((t - from) / ease) * Ease((to - t) / ease);
     private static float Hermite(float a, float slopeA, float b, float slopeB, float t)
     {
         float t2 = t * t, t3 = t2 * t;

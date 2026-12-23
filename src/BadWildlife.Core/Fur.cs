@@ -165,6 +165,22 @@ internal sealed class Fur
         return chosen;
     }
 
+    /// <summary>Hands part of a tip's weight over to the fur bones beside the bones that carry its root.</summary>
+    private (uint Joints, Vector4 Weights) Loose(in Root root, float share)
+    {
+        if (_a.FurBones.Count == 0) return (root.Joints, root.Weights);
+        Span<float> blend = stackalloc float[_a.Bones.Count];
+        for (int k = 0; k < 4; k++)
+        {
+            int bone = (int)(root.Joints >> (k * 8) & 255);
+            float weight = root.Weights[k];
+            float loose = _a.FurBones.TryGetValue(bone, out int fur) ? share : 0;
+            blend[bone] += weight * (1 - loose);
+            if (loose > 0) blend[fur] += weight * loose;
+        }
+        return Animal.Strongest(blend);
+    }
+
     private void Tuft(in Root root, Rng rng, float area, List<Vertex> vertices, List<int> indices, Func<int, int> opposite)
     {
         Vector3 n = root.Normal, flow = root.Flow;
@@ -203,6 +219,8 @@ internal sealed class Fur
 
         int first = vertices.Count;
         var (joints, weights) = (root.Joints, root.Weights);
+        // Shorter hair swings less, and no two tufts quite the same.
+        var (tipJoints, tipWeights) = Loose(root, (0.65f + 0.35f * rng.Value()) * MathF.Min(1, length / _r.FurLength));
         if (_textured)
         {
             int cell = (int)(rng.Next() % FurTexture.Cells);
@@ -211,8 +229,8 @@ internal sealed class Fur
             if (flip) (left, right) = (right, left);
             Add(start - side * width / 2, color, new(left, bottom));
             Add(start + side * width / 2, color, new(right, bottom));
-            Add(end + side * width * 0.55f, tip, new(right, top));
-            Add(end - side * width * 0.55f, tip, new(left, top));
+            AddTip(end + side * width * 0.55f, tip, new(right, top));
+            AddTip(end - side * width * 0.55f, tip, new(left, top));
             Face(0, 1, 2);
             Face(0, 2, 3);
         }
@@ -220,7 +238,7 @@ internal sealed class Fur
         {
             Add(start - side * width / 2, color, default);
             Add(start + side * width / 2, color, default);
-            Add(end, color, default);
+            AddTip(end, color, default);
             Face(0, 1, 2);
         }
         int count = vertices.Count - first, faces = TrianglesPerTuft * 3;
@@ -235,6 +253,7 @@ internal sealed class Fur
         for (int i = 0; i < faces; i += 3) { indices.Add(indices[begin + i] + count); indices.Add(indices[begin + i + 2] + count); indices.Add(indices[begin + i + 1] + count); }
 
         void Add(Vector3 p, Vector3 c, Vector2 uv) => vertices.Add(new Vertex(p * _r.Size, light, c, joints, weights, uv));
+        void AddTip(Vector3 p, Vector3 c, Vector2 uv) => vertices.Add(new Vertex(p * _r.Size, light, c, tipJoints, tipWeights, uv));
         void Face(int a, int b, int c) { indices.Add(first + a); indices.Add(first + b); indices.Add(first + c); }
     }
 }

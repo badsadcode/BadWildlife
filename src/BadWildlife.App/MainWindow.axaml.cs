@@ -17,7 +17,7 @@ namespace BadWildlife.App;
 public sealed partial class MainWindow : Window
 {
     private static readonly FilePickerFileType RecipeType = new("BadWildlife recipe") { Patterns = ["*.wildlife.json"] };
-    private static readonly string[] ClipNames = ["Rest", "Idle", "Walk", "Run"];
+    private static readonly string[] ClipNames = ["Rest", "Idle", "Walk", "Run", "Eat", "Look", "Death"];
     private static readonly float[] Speeds = [0, 0.25f, 1];
 
     private readonly EditorSession _session = new();
@@ -198,7 +198,7 @@ public sealed partial class MainWindow : Window
             parts.AddRange([$"{lod.Label}: {lod.TriangleCount:N0} triangles", $"{lod.VertexCount:N0} vertices", Range(lod), $"{animal.Anatomy.Bones.Count} bones", lod.Fur is null ? "1 draw call" : "2 draw calls", lod.FurTexture is { } t ? $"{t.Width}² fur texture" : "no texture"]);
         }
         if (animal.Clips.FirstOrDefault(c => c.Name == Viewport.Playing) is { } clip)
-            parts.Add($"{clip.Name}: {clip.Duration:0.00} s" + (clip.Speed > 0 ? $" at {clip.Speed:0.0} m/s" : ""));
+            parts.Add($"{clip.Name}: {clip.Duration:0.00} s" + (clip.Speed > 0 ? $" at {clip.Speed:0.0} m/s" : clip.Loops ? "" : ", plays once"));
         AnimalStats.Text = string.Join("  ·  ", parts);
 
         static string Range(AnimalLod l) => float.IsPositiveInfinity(l.MaxDistance) ? "used beyond that" : $"used up to {l.MaxDistance:0} m";

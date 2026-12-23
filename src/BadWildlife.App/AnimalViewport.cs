@@ -25,6 +25,8 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
     private Point _lastPointer;
     private ViewMode _mode;
     private int _lod;
+    /// <summary>Seconds before a clip that plays once starts over.</summary>
+    private const double Encore = 2;
     private string _clip = "Walk";
     private float _speed = 1;
     private double _time, _travel;
@@ -89,6 +91,7 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
         double step = Math.Min((now - _lastFrame).TotalSeconds, 0.1) * _speed;
         _lastFrame = now;
         if (clip is not null) { _time += step; _travel += step * clip.Speed; }
+        if (clip is { Loops: false } && _time > clip.Duration + Encore) _time = 0;
         try
         {
             if (_upload) { _renderer.Upload(_animal); _upload = false; }

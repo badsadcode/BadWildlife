@@ -96,7 +96,7 @@ public sealed class Animal
         var lods = meshes.Select((m, i) => new AnimalLod($"LOD{i}", m.Mesh, m.Fur, m.Fur is not null && r.Style == AnimalStyle.Stylized ? FurTexture.Image : null, i == meshes.Count - 1 ? float.PositiveInfinity : MathF.Round(meshes[i + 1].Error * ErrorToDistance, 1))).ToList();
         for (int i = 1; i < lods.Count - 1; i++) // switches must come in order
             if (lods[i].MaxDistance < lods[i - 1].MaxDistance * 1.3f) lods[i] = lods[i] with { MaxDistance = lods[i - 1].MaxDistance * 1.3f };
-        return new Animal { Recipe = recipe.Clone(), Individual = r, Anatomy = anatomy, Lods = lods, Clips = Motion.Build(anatomy) };
+        return new Animal { Recipe = recipe.Clone(), Individual = r, Anatomy = anatomy, Lods = lods, Clips = Motion.Build(anatomy, meshes[0].Mesh) };
     }
 
     /// <summary>Averages bone shares with their neighbours on the surface, so joints bend over a stretch of skin instead of one edge.</summary>

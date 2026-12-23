@@ -82,6 +82,7 @@ public static class AnimalParameters
         new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0),
         new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f),
         new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f),
+        new("FurSway", "Bounce, with tail", "Fur", 0, 2, 0.01f, 0.2f),
         new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f),
         new("BackFur", "Back crest", "Fur", 0, 1, 0.01f, 0.2f),
         new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f),

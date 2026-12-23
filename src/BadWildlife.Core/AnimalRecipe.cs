@@ -107,6 +107,9 @@ public sealed class AnimalRecipe
     /// <summary>Shaggy all over, except face and lower legs.</summary>
     public float BodyFur { get; set; }
 
+    /// <summary>How much long hair and the tail bounce after the body's movement; 0 keeps them stiff.</summary>
+    public float FurSway { get; set; }
+
     // Weapons
     public float AntlerSize { get; set; }
     public int AntlerPoints { get; set; } = 4;

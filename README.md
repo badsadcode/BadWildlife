@@ -9,8 +9,9 @@ Deer, fox, wolf, bear, boar and rabbit, each with:
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, manes, crests and tails, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 1,800)
-- three levels of detail on one 31-bone skeleton
-- looping idle, walk and run, with planted feet
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur
+- looping idle, walk, run, eat and look-around, and a death that plays once
+- planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
 The same recipe and seed always give the same animal. Another seed gives another individual; `Youth` turns it into a youngster.
@@ -19,7 +20,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-[Walking](docs/images/walk.png)
+More pictures: [walking](docs/images/walk.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -37,6 +38,8 @@ Tufts are flat cards rooted in the skin. They take their colour and light from t
 
 Tufts cover skin well where they are dense. A small share spread over a whole body looks moth-eaten: prefer one or two regions.
 
+**Bounce, with tail** sets how much hair and tail lag behind and swing back; 0 keeps them stiff and leaves the extra bones out. The swing is baked into the clips, so it works in any engine without a script or shader. It answers the clip, not the game: a sudden turn or a gust of wind does nothing.
+
 ## Command line
 
 ```
@@ -53,13 +56,14 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop` and `Run-loop`; Godot reads the ending and loops them.
+- Clips are `Idle-loop`, `Walk-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`. Godot reads the ending and loops them; `Death` plays once and should hold its last frame.
+- `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
 
 ## How it works
 
-`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` (ears, eyes, antlers, hooves…) → `Fur` → `Export`. `Motion` makes the clips by placing the feet and solving the legs.
+`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` (ears, eyes, antlers, hooves…) → `Fur` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
 A new four-legged animal is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs).
 
@@ -69,4 +73,4 @@ A new four-legged animal is a new preset in [Species.cs](src/BadWildlife.Core/Sp
 dotnet test -c Release
 ```
 
-They take a minute or two, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops and the exported files.
+They take a minute or two, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, swinging fur and the exported files.
