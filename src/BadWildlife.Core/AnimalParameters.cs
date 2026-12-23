@@ -5,9 +5,12 @@ namespace BadWildlife.Core;
 /// <summary>One adjustable number of <see cref="AnimalRecipe"/>. Sliders, locks, limits and random variation all come from this table.</summary>
 /// <param name="Key">The name of the recipe property.</param>
 /// <param name="Jitter">How strongly the seed may change it, relative to its value.</param>
-public sealed record AnimalParameter(string Key, string Label, string Group, float Min, float Max, float Step, float Jitter)
+/// <param name="Only">The kind of body it does something for; null for all.</param>
+public sealed record AnimalParameter(string Key, string Label, string Group, float Min, float Max, float Step, float Jitter, BodyKind? Only = null)
 {
     private readonly PropertyInfo _property = typeof(AnimalRecipe).GetProperty(Key) ?? throw new ArgumentException($"No recipe property '{Key}'.");
+
+    public bool Fits(AnimalRecipe r) => Only is null || Only == r.Body;
 
     public float Get(AnimalRecipe r) => Convert.ToSingle(_property.GetValue(r));
 
@@ -34,84 +37,84 @@ public static class AnimalParameters
         new("BodyLength", "Length", "Body", 0.5f, 1.8f, 0.01f, 0.12f),
         new("ChestDepth", "Chest depth", "Body", 0.25f, 0.8f, 0.01f, 0.12f),
         new("ChestWidth", "Chest width", "Body", 0.15f, 0.8f, 0.01f, 0.2f),
-        new("WaistDepth", "Waist depth", "Body", 0.18f, 0.8f, 0.01f, 0.2f),
-        new("HipHeight", "Hip height", "Body", 0.75f, 1.4f, 0.01f, 0.05f),
-        new("HipWidth", "Hip width", "Body", 0.15f, 0.8f, 0.01f, 0.2f),
-        new("Hump", "Shoulder hump", "Body", 0, 0.25f, 0.01f, 0.5f),
-        new("Arch", "Back arch", "Body", -0.12f, 0.25f, 0.01f, 0.3f),
-        new("Udder", "Udder", "Body", 0, 1, 0.01f, 0.2f),
-        new("CamelHump", "Camel hump", "Body", 0, 0.4f, 0.01f, 0.2f),
-        new("CamelHumps", "Camel humps", "Body", 1, 2, 1, 0),
+        new("WaistDepth", "Waist depth", "Body", 0.18f, 0.8f, 0.01f, 0.2f, BodyKind.Beast),
+        new("HipHeight", "Hip height", "Body", 0.75f, 1.4f, 0.01f, 0.05f, BodyKind.Beast),
+        new("HipWidth", "Hip width", "Body", 0.15f, 0.8f, 0.01f, 0.2f, BodyKind.Beast),
+        new("Hump", "Shoulder hump", "Body", 0, 0.25f, 0.01f, 0.5f, BodyKind.Beast),
+        new("Arch", "Back arch", "Body", -0.12f, 0.25f, 0.01f, 0.3f, BodyKind.Beast),
+        new("Udder", "Udder", "Body", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("CamelHump", "Camel hump", "Body", 0, 0.4f, 0.01f, 0.2f, BodyKind.Beast),
+        new("CamelHumps", "Camel humps", "Body", 1, 2, 1, 0, BodyKind.Beast),
 
         new("LegThickness", "Leg thickness", "Legs", 0.025f, 0.15f, 0.001f, 0.2f),
         new("ThighSize", "Thighs", "Legs", 0.08f, 0.32f, 0.01f, 0.15f),
-        new("WristHeight", "Wrist height", "Legs", 0.08f, 0.42f, 0.01f, 0.08f),
+        new("WristHeight", "Wrist height", "Legs", 0.08f, 0.42f, 0.01f, 0.08f, BodyKind.Beast),
         new("HockHeight", "Hock height", "Legs", 0.06f, 0.48f, 0.01f, 0.08f),
         new("HockBack", "Heel length", "Legs", 0, 0.45f, 0.01f, 0.05f),
         new("HindSet", "Hind foot position", "Legs", -0.3f, 0.3f, 0.01f, 0.05f),
         new("KneeBend", "Knee bend", "Legs", 0.1f, 0.8f, 0.01f, 0.1f),
-        new("ElbowBend", "Elbow bend", "Legs", 0.1f, 0.6f, 0.01f, 0.1f),
+        new("ElbowBend", "Elbow bend", "Legs", 0.1f, 0.6f, 0.01f, 0.1f, BodyKind.Beast),
         new("FootSize", "Foot size", "Legs", 0.02f, 0.15f, 0.001f, 0.15f),
-        new("Claws", "Claws", "Legs", 0, 0.12f, 0.005f, 0.2f),
+        new("Claws", "Claws", "Legs", 0, 0.12f, 0.005f, 0.2f, BodyKind.Beast),
 
         new("NeckLength", "Length", "Neck", 0.1f, 1.2f, 0.01f, 0.15f),
         new("NeckAngle", "Angle", "Neck", -20, 85, 1, 0.12f),
         new("NeckThickness", "Thickness", "Neck", 0.05f, 0.35f, 0.005f, 0.2f),
         new("NeckDip", "Dip", "Neck", -0.15f, 0.25f, 0.005f, 0.15f),
-        new("Ruff", "Neck fur", "Neck", 0, 1, 0.01f, 0.5f),
-        new("Mane", "Bristle ridge", "Neck", 0, 0.2f, 0.005f, 0.5f),
+        new("Ruff", "Neck fur", "Neck", 0, 1, 0.01f, 0.5f, BodyKind.Beast),
+        new("Mane", "Bristle ridge", "Neck", 0, 0.2f, 0.005f, 0.5f, BodyKind.Beast),
 
         new("HeadSize", "Skull", "Head", 0.05f, 0.35f, 0.005f, 0.1f),
         new("HeadAngle", "Angle", "Head", -20, 80, 1, 0.2f),
         new("MuzzleLength", "Muzzle length", "Head", 0.03f, 0.6f, 0.005f, 0.15f),
         new("MuzzleThickness", "Muzzle thickness", "Head", 0.02f, 0.2f, 0.005f, 0.12f),
         new("MuzzleTaper", "Nose width", "Head", 0.3f, 1.2f, 0.01f, 0.15f),
-        new("Brow", "Forehead step", "Head", 0, 1, 0.01f, 0.3f),
-        new("Cheeks", "Cheeks", "Head", 0, 1, 0.01f, 0.4f),
-        new("Snout", "Snout disc", "Head", 0, 1, 0.01f, 0.1f),
-        new("Nostrils", "Nostrils", "Head", 0, 1.5f, 0.01f, 0.1f),
-        new("CatFace", "Cat muzzle", "Head", 0, 1, 0.01f, 0.05f),
-        new("Beard", "Beard", "Head", 0, 0.4f, 0.005f, 0.3f),
+        new("Brow", "Forehead step", "Head", 0, 1, 0.01f, 0.3f, BodyKind.Beast),
+        new("Cheeks", "Cheeks", "Head", 0, 1, 0.01f, 0.4f, BodyKind.Beast),
+        new("Snout", "Snout disc", "Head", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
+        new("Nostrils", "Nostrils", "Head", 0, 1.5f, 0.01f, 0.1f, BodyKind.Beast),
+        new("CatFace", "Cat muzzle", "Head", 0, 1, 0.01f, 0.05f, BodyKind.Beast),
+        new("Beard", "Beard", "Head", 0, 0.4f, 0.005f, 0.3f, BodyKind.Beast),
         new("EyeSize", "Eyes", "Head", 0.008f, 0.08f, 0.001f, 0.1f),
         new("Pupil", "Pupils", "Head", -1, 1, 0.01f, 0),
         new("EyesForward", "Eyes forward", "Head", 0, 1, 0.01f, 0),
 
-        new("EarLength", "Length", "Ears", 0.03f, 1, 0.01f, 0.2f),
-        new("EarWidth", "Width", "Ears", 0.02f, 0.25f, 0.005f, 0.2f),
-        new("EarSplay", "Splay", "Ears", 0, 160, 1, 0.12f),
-        new("EarTilt", "Lean back", "Ears", -30, 90, 1, 0.3f),
-        new("EarSet", "Set back", "Ears", 0, 1, 0.01f, 0.05f),
-        new("EarTuft", "Tip brush", "Ears", 0, 1, 0.01f, 0.2f),
-        new("EarRoundness", "Roundness", "Ears", 0, 1, 0.01f, 0.2f),
+        new("EarLength", "Length", "Ears", 0.03f, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("EarWidth", "Width", "Ears", 0.02f, 0.25f, 0.005f, 0.2f, BodyKind.Beast),
+        new("EarSplay", "Splay", "Ears", 0, 160, 1, 0.12f, BodyKind.Beast),
+        new("EarTilt", "Lean back", "Ears", -30, 90, 1, 0.3f, BodyKind.Beast),
+        new("EarSet", "Set back", "Ears", 0, 1, 0.01f, 0.05f, BodyKind.Beast),
+        new("EarTuft", "Tip brush", "Ears", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("EarRoundness", "Roundness", "Ears", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
 
         new("TailLength", "Length", "Tail", 0.03f, 1.4f, 0.01f, 0.2f),
-        new("TailThickness", "Thickness", "Tail", 0.01f, 0.25f, 0.005f, 0.25f),
+        new("TailThickness", "Thickness", "Tail", 0.01f, 0.25f, 0.005f, 0.25f, BodyKind.Beast),
         new("TailAngle", "Droop", "Tail", -60, 100, 1, 0.15f),
-        new("TailCurl", "Curl", "Tail", -180, 720, 1, 0.2f),
-        new("TailBrush", "Brush", "Tail", 0, 1, 0.01f, 0.2f),
+        new("TailCurl", "Curl", "Tail", -180, 720, 1, 0.2f, BodyKind.Beast),
+        new("TailBrush", "Brush", "Tail", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
 
-        new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0),
-        new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f),
-        new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f),
+        new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0, BodyKind.Beast),
+        new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f, BodyKind.Beast),
+        new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f, BodyKind.Beast),
         new("FurSway", "Bounce, with tail", "Fur", 0, 2, 0.01f, 0.2f),
-        new("Wool", "Wool", "Fur", 0, 0.25f, 0.005f, 0.3f),
-        new("WoolLumps", "Wool lumps", "Fur", 0.06f, 0.3f, 0.005f, 0.1f),
-        new("WoolCap", "Wool on the head", "Fur", 0, 1, 0.01f, 0.3f),
-        new("ManeLength", "Long mane", "Fur", 0, 0.7f, 0.01f, 0.25f),
-        new("TailHair", "Long tail hair", "Fur", 0, 1, 0.01f, 0.2f),
-        new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f),
-        new("BackFur", "Back crest", "Fur", 0, 1, 0.01f, 0.2f),
-        new("NeckCrest", "Standing mane", "Fur", 0, 1, 0.01f, 0.2f),
-        new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f),
-        new("TailFur", "Tail", "Fur", 0, 1, 0.01f, 0.2f),
-        new("TailFurStart", "Tail tassel", "Fur", 0, 0.9f, 0.01f, 0.05f),
-        new("BodyFur", "Whole body", "Fur", 0, 1, 0.01f, 0.2f),
+        new("Wool", "Wool", "Fur", 0, 0.25f, 0.005f, 0.3f, BodyKind.Beast),
+        new("WoolLumps", "Wool lumps", "Fur", 0.06f, 0.3f, 0.005f, 0.1f, BodyKind.Beast),
+        new("WoolCap", "Wool on the head", "Fur", 0, 1, 0.01f, 0.3f, BodyKind.Beast),
+        new("ManeLength", "Long mane", "Fur", 0, 0.7f, 0.01f, 0.25f, BodyKind.Beast),
+        new("TailHair", "Long tail hair", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("BackFur", "Back crest", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("NeckCrest", "Standing mane", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("TailFur", "Tail", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("TailFurStart", "Tail tassel", "Fur", 0, 0.9f, 0.01f, 0.05f, BodyKind.Beast),
+        new("BodyFur", "Whole body", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
 
         new("AntlerSize", "Antler size", "Weapons", 0, 1.6f, 0.01f, 0.4f),
         new("AntlerPoints", "Antler points", "Weapons", 1, 8, 1, 0.5f),
         new("AntlerPalm", "Antler shovels", "Weapons", 0, 1, 0.01f, 0.2f),
-        new("NoseHorn", "Nose horn", "Weapons", 0, 0.6f, 0.005f, 0.3f),
-        new("TuskSize", "Tusks", "Weapons", 0, 0.3f, 0.005f, 0.4f),
+        new("NoseHorn", "Nose horn", "Weapons", 0, 0.6f, 0.005f, 0.3f, BodyKind.Beast),
+        new("TuskSize", "Tusks", "Weapons", 0, 0.3f, 0.005f, 0.4f, BodyKind.Beast),
         new("HornLength", "Horn length", "Weapons", 0, 1.5f, 0.01f, 0.3f),
         new("HornThickness", "Horn thickness", "Weapons", 0.01f, 0.12f, 0.001f, 0.2f),
         new("HornSplay", "Horn splay", "Weapons", 0, 110, 1, 0.1f),
@@ -119,15 +122,30 @@ public static class AnimalParameters
         new("HornCurl", "Horns curl back", "Weapons", -180, 540, 1, 0.2f),
         new("HornLift", "Horns bend up", "Weapons", -90, 180, 1, 0.2f),
 
+        new("Posture", "Breast up", "Bird", -20, 60, 1, 0.15f, BodyKind.Bird),
+        new("Bill", "Flat bill", "Bird", 0, 1, 0.01f, 0.05f, BodyKind.Bird),
+        new("Comb", "Comb", "Bird", 0, 1.5f, 0.01f, 0.25f, BodyKind.Bird),
+        new("Wattles", "Wattles", "Bird", 0, 1.5f, 0.01f, 0.25f, BodyKind.Bird),
+        new("Snood", "Snood", "Bird", 0, 1, 0.01f, 0.3f, BodyKind.Bird),
+        new("WingLength", "Wing length", "Bird", 0.2f, 1.4f, 0.01f, 0.06f, BodyKind.Bird),
+        new("WingDepth", "Wing depth", "Bird", 0.1f, 0.6f, 0.01f, 0.08f, BodyKind.Bird),
+        new("TailFan", "Tail spread", "Bird", 0, 240, 1, 0.15f, BodyKind.Bird),
+        new("TailTent", "Tail folded up", "Bird", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        new("Sickles", "Sickle feathers", "Bird", 0, 1.2f, 0.01f, 0.15f, BodyKind.Bird),
+        new("Webbed", "Webbed feet", "Bird", 0, 1, 1, 0, BodyKind.Bird),
+
         new("StrideLength", "Stride", "Movement", 0.4f, 1.6f, 0.01f, 0.08f),
         new("StepHeight", "Step height", "Movement", 0.2f, 2.5f, 0.01f, 0.15f),
-        new("SpineFlex", "Back flex", "Movement", 0, 1.5f, 0.01f, 0.15f),
+        new("SpineFlex", "Back flex", "Movement", 0, 1.5f, 0.01f, 0.15f, BodyKind.Beast),
+
+        new("HeadBob", "Head bob", "Movement", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        new("Waddle", "Waddle", "Movement", 0, 1.5f, 0.01f, 0.2f, BodyKind.Bird),
 
         new("BellyHeight", "Belly reach", "Coat", 0, 1, 0.01f, 0.25f),
         new("BackStripe", "Back stripe", "Coat", 0, 1, 0.01f, 0.4f),
-        new("SockHeight", "Socks", "Coat", 0, 0.8f, 0.01f, 0.3f),
-        new("FaceMask", "Face mask", "Coat", 0, 1, 0.01f, 0.3f),
-        new("MuzzleBand", "Muzzle band", "Coat", 0, 1, 0.01f, 0.15f),
+        new("SockHeight", "Socks", "Coat", 0, 0.8f, 0.01f, 0.3f, BodyKind.Beast),
+        new("FaceMask", "Face mask", "Coat", 0, 1, 0.01f, 0.3f, BodyKind.Beast),
+        new("MuzzleBand", "Muzzle band", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Beast),
         new("Patches", "Patches", "Coat", 0, 1, 0.01f, 0.4f),
         new("PatchSize", "Patch size", "Coat", 0.08f, 0.8f, 0.01f, 0.25f),
         new("Stripes", "Stripes", "Coat", 0, 1, 0.01f, 0.15f),
@@ -135,15 +153,22 @@ public static class AnimalParameters
         new("StripeWild", "Ragged stripes", "Coat", 0, 1, 0.01f, 0.3f),
         new("Spots", "Spots", "Coat", 0, 1, 0.01f, 0.1f),
         new("SpotSize", "Spot distance", "Coat", 0.06f, 0.4f, 0.005f, 0.1f),
-        new("Net", "Net", "Coat", 0, 1, 0.01f, 0.15f),
-        new("Collar", "Mane colour", "Coat", 0, 1, 0.01f, 0.1f),
-        new("Blaze", "Blaze", "Coat", 0, 1, 0.01f, 0.5f),
-        new("EyeRing", "Eye rings", "Coat", 0, 1, 0.01f, 0.2f),
-        new("Cross", "Shoulder cross", "Coat", 0, 1, 0.01f, 0.2f),
-        new("Bib", "Bib", "Coat", 0, 1, 0.01f, 0.4f),
-        new("RumpPatch", "Rump patch", "Coat", 0, 1, 0.01f, 0.3f),
+        new("Net", "Net", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Beast),
+        new("Collar", "Mane colour", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
+        new("Blaze", "Blaze", "Coat", 0, 1, 0.01f, 0.5f, BodyKind.Beast),
+        new("EyeRing", "Eye rings", "Coat", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("Cross", "Shoulder cross", "Coat", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("Bib", "Bib", "Coat", 0, 1, 0.01f, 0.4f, BodyKind.Beast),
+        new("RumpPatch", "Rump patch", "Coat", 0, 1, 0.01f, 0.3f, BodyKind.Beast),
         new("TailTip", "Tail tip", "Coat", 0, 1, 0.01f, 0.3f),
         new("Mottle", "Mottling", "Coat", 0, 1, 0.01f, 0.3f),
+        new("HeadCap", "Head colour", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        new("NeckRing", "Neck ring", "Coat", 0, 0.5f, 0.01f, 0.15f, BodyKind.Bird),
+        new("Hackle", "Neck colour", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
+        new("BreastPatch", "Breast colour", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
+        new("BareFace", "Bare face", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        new("WingTip", "Wing tips", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
+        new("WingBar", "Wing bar", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
     ];
 
     /// <summary>Throws if a number cannot be used. Recipes are edited by hand, so out-of-range values are clamped, not refused.</summary>
@@ -171,7 +196,16 @@ public static class AnimalParameters
             if (jitter != 0) p.Set(r, p.Get(r) * (1 + jitter));
         }
         float y = r.Youth;
-        if (y > 0)
+        if (r.Body == BodyKind.Bird)
+        {
+            // Feathers instead of fur, and nothing of a mammal's underside.
+            r.FurShare = r.FurLength = r.ManeLength = r.TailHair = r.Wool = r.WoolCap = r.Udder = r.CamelHump = r.Hump = r.Arch = r.Net = 0;
+            r.HipHeight = 1;
+            r.WaistDepth = r.ChestDepth;
+            r.HipWidth = r.ChestWidth;
+            if (y > 0) Chick(r, y);
+        }
+        else if (y > 0)
         {
             r.Size *= Lerp(1, 0.42f);
             r.HeadSize *= Lerp(1, 1.4f);
@@ -198,6 +232,32 @@ public static class AnimalParameters
         }
         return r;
         float Lerp(float a, float b) => a + (b - a) * y;
+    }
+
+    /// <summary>A ball of down on big feet, with stubs for wings and no tail to speak of.</summary>
+    private static void Chick(AnimalRecipe r, float y)
+    {
+        r.Size *= Lerp(1, 0.34f);
+        r.HeadSize *= Lerp(1, 1.75f);
+        r.EyeSize *= Lerp(1, 1.9f);
+        r.MuzzleLength *= Lerp(1, 1.2f);
+        r.MuzzleThickness *= Lerp(1, 1.25f);
+        r.EyeColor = Geo.MixHex(r.EyeColor, "#1A100A", y);
+        r.NeckLength *= Lerp(1, 0.62f);
+        r.NeckThickness *= Lerp(1, 1.25f);
+        r.BodyLength *= Lerp(1, 0.85f);
+        r.WingLength *= Lerp(1, 0.5f);
+        r.WingDepth *= Lerp(1, 0.62f);
+        r.TailLength *= Lerp(1, 0.25f);
+        r.LegThickness *= Lerp(1, 1.25f);
+        r.TailFan = Lerp(r.TailFan, 20);
+        float grown = MathF.Max(0, 1 - y * 1.6f), feathered = MathF.Min(1, y * 1.5f);
+        r.Comb *= grown; r.Wattles *= grown; r.Snood *= grown; r.Sickles *= grown; r.BareFace *= grown; r.NeckRing *= grown; r.WingBar *= grown; r.Spots *= grown;
+        (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor) = (Down(r.CoatColor), Down(r.BackColor), Down(r.BellyColor), Down(r.HeadColor), Down(r.NeckColor));
+        (r.BreastColor, r.WingColor, r.WingTipColor, r.TailColor, r.TailTipColor) = (Down(r.BreastColor), Down(r.WingColor), Down(r.WingTipColor), Down(r.TailColor), Down(r.TailTipColor));
+
+        float Lerp(float a, float b) => a + (b - a) * y;
+        string Down(string color) => Geo.MixHex(color, r.DownColor, feathered);
     }
 
     /// <summary>A sibling recipe: new seed and every unlocked shape nudged. Strength 0 only changes the seed.</summary>

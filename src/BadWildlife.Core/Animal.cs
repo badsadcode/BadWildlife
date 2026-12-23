@@ -90,13 +90,16 @@ public sealed class Animal
             int furBudget = meshes.Count < FurryLods ? fur.Plan(budget) : 0;
             var builder = new MeshBuilder();
             Features features;
-            int detail = budget >= 1000 ? 3 : budget >= 420 ? 2 : budget >= 180 ? 1 : 0;
+            // A bird is a plain egg with elaborate extras, so those get more of the triangles.
+            int full = anatomy.Bird ? 650 : 1000;
+            float extras = anatomy.Bird ? 0.66f : 0.42f;
+            int detail = budget >= full ? 3 : budget >= full * 0.42f ? 2 : budget >= full * 0.18f ? 1 : 0;
             while (true)
             {
                 builder = new MeshBuilder();
-                features = new Features(anatomy, field, coat, builder, detail);
+                features = new Features(anatomy, field, coat, builder, detail, budget < 130);
                 features.Build();
-                if (detail == 0 || builder.TriangleCount <= budget * 0.42f) break;
+                if (detail == 0 || builder.TriangleCount <= budget * extras) break;
                 detail--;
             }
             simplifier.Reduce((budget - furBudget - builder.TriangleCount) / 2);

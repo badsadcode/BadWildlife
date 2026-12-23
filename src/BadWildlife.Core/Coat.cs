@@ -16,8 +16,17 @@ public sealed class Coat
     public Vector3 Eye { get; }
     public Vector3 Horn { get; }
     public Vector3 Foot { get; }
+    public Vector3 Beak { get; }
+    public Vector3 Comb { get; }
+    public Vector3 Leg => _leg;
+    public Vector3 Wing { get; }
+    public Vector3 WingTip { get; }
+    public Vector3 WingBar { get; }
+    public Vector3 TailFeather { get; }
+    public Vector3 TailTip => _tailTip * _tint;
     public Vector3 Hair { get; }
     private readonly Vector3 _blaze, _patch, _wool, _stripe;
+    private readonly Vector3 _headColor, _neckColor, _breast;
     private readonly float _spread;
     private readonly float _neckLength;
 
@@ -34,7 +43,9 @@ public sealed class Coat
         _neckLength = Vector3.Distance(_a[_a["Head"]], _a[_a["Neck"]]);
         var along = Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
         _throat = new Vector3(0, -along.Z, along.Y);
+        (Beak, Comb, _headColor, _neckColor, _breast) = (Geo.Color(_r.BeakColor), Geo.Color(_r.CombColor), Geo.Color(_r.HeadColor), Geo.Color(_r.NeckColor), Geo.Color(_r.BreastColor));
         _tint = 1 + new Rng(Rng.Key(_r.Seed, 77)).Signed() * 0.22f * _r.Individuality;
+        (Wing, WingTip, WingBar, TailFeather) = (Geo.Color(_r.WingColor) * _tint, Geo.Color(_r.WingTipColor) * _tint, Geo.Color(_r.WingBarColor), Geo.Color(_r.TailColor) * _tint);
     }
 
     /// <summary>Patches are the only marking that differs between left and right.</summary>
@@ -106,6 +117,7 @@ public sealed class Coat
     public Vector3 Pattern(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool right = false, bool? inside = null)
     {
         bool mark = Marked && (inside ?? Mark(p, parts, right) > 0);
+        if (_a.Bird) return Plumage(p, n, parts, mark);
         float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
         float along = Math.Clamp((p.Z - _a.HipZ) / _r.BodyLength, 0, 1);
@@ -191,6 +203,34 @@ public sealed class Coat
             var q = p - _a.Skull - _a.HeadForward * _r.HeadSize * 0.45f - _a.HeadUp * _r.HeadSize * 0.25f;
             float reach = _r.HeadSize * (0.35f + 0.35f * _r.EyeRing);
             c = Vector3.Lerp(c, _muzzle, Smooth(reach * 1.2f, reach * 0.8f, (q with { X = 0 }).Length()) * Smooth(0.35f, 0.6f, n.X) * head);
+        }
+        return c * _tint;
+    }
+
+    private Vector3 Plumage(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool mark)
+    {
+        float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], head = parts[(int)Part.Head];
+        var (center, ahead, above) = _a.Trunk;
+        var c = Vector3.Lerp(_coat, _back, Smooth(0.15f, 0.75f, Vector3.Dot(n, above)) * _r.BackStripe * (torso + neck));
+        float height = Vector3.Dot(p - center, above) / _r.ChestDepth + 0.5f, forwards = Vector3.Dot(p - center, ahead) / _r.BodyLength;
+        if (_r.BellyHeight > 0) c = Vector3.Lerp(c, _belly, Smooth(_r.BellyHeight + 0.12f, _r.BellyHeight - 0.12f, height) * (1 - neck - head));
+        if (_r.BreastPatch > 0) c = Vector3.Lerp(c, _breast, Smooth(0.62f - 0.6f * _r.BreastPatch, 0.74f - 0.6f * _r.BreastPatch, forwards - height * 0.18f));
+        if (mark) c = Striped || Spotted ? _stripe : _patch;
+        // Along the neck: 0 where it leaves the body, 1 at the head.
+        var way = _a[_a["Head"]] - _a[_a["Neck"]];
+        float up = Vector3.Dot(p - _a[_a["Neck"]], way) / way.LengthSquared(), upper = MathF.Max(head, MathF.Min(1, neck + torso));
+        if (_r.Hackle > 0) c = Vector3.Lerp(c, _neckColor, Smooth(0.50f - 0.85f * _r.Hackle, 0.66f - 0.85f * _r.Hackle, up) * upper);
+        float cap = 1 - _r.HeadCap;
+        c = Vector3.Lerp(c, _headColor, MathF.Max(Smooth(0.45f, 0.75f, head), _r.HeadCap > 0 ? Smooth(cap - 0.05f, cap + 0.05f, up) : 0));
+        if (_r.NeckRing > 0.01f) c = Vector3.Lerp(c, _blaze, Smooth(_r.NeckRing * 0.5f + 0.06f, _r.NeckRing * 0.5f - 0.03f, MathF.Abs(up - cap)) * Smooth(0.35f, 0.65f, neck + head));
+        if (_r.BareFace > 0.01f)
+        {
+            var q = p - _a.Skull - _a.HeadForward * _r.HeadSize * 0.45f + _a.HeadUp * _r.HeadSize * 0.10f;
+            q.X *= 0.3f;
+            float reach = _r.HeadSize * (0.45f + 0.5f * _r.BareFace);
+            float patch = Smooth(reach * 1.25f, reach * 0.8f, q.Length()) * head;
+            float all = Smooth(1.55f - _r.BareFace, 1.75f - _r.BareFace, up + 0.4f * head) * Smooth(0.5f, 0.7f, _r.BareFace);
+            c = Vector3.Lerp(c, _muzzle / _tint, MathF.Max(patch, all));
         }
         return c * _tint;
     }

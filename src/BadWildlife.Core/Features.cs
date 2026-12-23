@@ -6,7 +6,8 @@ namespace BadWildlife.Core;
 /// Thin or sharp parts that melting shapes together cannot make: ears, eyes, nose, hooves, tail, antlers, tusks and claws.
 /// Each is a small closed shape stuck into the body.
 /// </summary>
-internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder mesh, int detail)
+/// <param name="scant">So few triangles that a bird keeps only what its outline needs.</param>
+internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBuilder mesh, int detail, bool scant = false)
 {
     /// <param name="Right">Half-width axis; <paramref name="Up"/> is the half-height axis. Right × Up points along the tube.</param>
     private readonly record struct Ring(Vector3 Center, Vector3 Right, Vector3 Up, uint Joints, Vector4 Weights);
@@ -18,6 +19,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
 
     public void Build()
     {
+        if (a.Bird) { BuildBird(); return; }
         Tail();
         Nose();
         if (_r.Beard > 0.01f && detail >= 1) Beard();
@@ -66,10 +68,10 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
 
     public (uint, Vector4) TailWeights(float t)
     {
-        float u = Math.Clamp(t * Anatomy.TailBones - 0.5f, -1, Anatomy.TailBones - 1);
+        float u = Math.Clamp(t * a.TailBones - 0.5f, -1, a.TailBones - 1);
         int low = (int)MathF.Floor(u);
         float share = u - low;
-        uint first = low < 0 ? (uint)a["Hips"] : (uint)a[$"Tail{low + 1}"], second = (uint)a[$"Tail{Math.Min(low + 2, Anatomy.TailBones)}"];
+        uint first = low < 0 ? (uint)a["Hips"] : (uint)a[$"Tail{low + 1}"], second = (uint)a[$"Tail{Math.Min(low + 2, a.TailBones)}"];
         return share < 0.01f || first == second ? (first, Whole) : (first | second << 8, new Vector4(1 - share, share, 0, 0));
     }
 
@@ -119,6 +121,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
         var up = Vector3.Cross(normal, right);
         var rings = new List<Ring> { new(at - normal * size * 0.35f, right * size, up * size, _head, Whole) };
         if (detail >= 3) rings.Add(new(at + normal * size * 0.28f, right * size * 0.72f, up * size * 0.72f, _head, Whole));
+        if (a.Bird && detail < 3) rings[0] = new(at + normal * size * 0.25f, right * size * 1.1f, up * size * 1.1f, _head, Whole); // clear of a head with few corners
         var rim = coat.Eye * 0.25f;
         if (_r.CatFace > 0.3f) // dark lids, drawn out to the nose and the temple
         {
@@ -126,7 +129,7 @@ internal sealed class Features(Anatomy a, Field field, Coat coat, MeshBuilder me
             rings[0] = new(at + normal * size * (detail >= 3 ? -0.10f : 0.35f), slant * size * 1.45f, Vector3.Cross(normal, slant) * size * 1.02f, _head, Whole);
             rim = detail >= 3 ? new Vector3(0.012f) : coat.Eye;
         }
-        Tube(rings, detail switch { 3 => 8, 2 => 5, _ => 3 }, (s, _) => s == 0 ? rim : coat.Eye, at + normal * size * (_r.CatFace > 0.3f && detail < 3 ? 0.75f : 0.55f), new Vector3(0.004f), _head, Whole);
+        Tube(rings, detail switch { 3 => 8, 2 => 5, _ => 3 }, (s, _) => s == 0 ? rim : coat.Eye, at + normal * size * ((_r.CatFace > 0.3f || a.Bird) && detail < 3 ? 0.75f : 0.55f), new Vector3(0.004f), _head, Whole);
         if (detail < 3) return;
         if (coat.Eye.X + coat.Eye.Y + coat.Eye.Z > 0.12f)
         {

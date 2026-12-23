@@ -395,6 +395,57 @@ public static class Species
             InnerEarColor = "#E3AE9C", NoseColor = "#C9786C", EyeColor = "#7E9A2E", FootColor = "#F1E6D5",
             BellyHeight = 0.25f, BackStripe = 0.5f, SockHeight = 0.2f, FaceMask = 0, Bib = 0.7f, TailTip = 0.15f, Mottle = 0.3f,
         },
+        Fowl("Chicken", 0.30f, _ => { }),
+        Fowl("Rooster", 0.36f, r =>
+        {
+            r.TriangleBudget = 1200;
+            (r.Posture, r.NeckLength, r.NeckAngle, r.NeckThickness, r.HockHeight, r.ChestDepth) = (24, 0.42f, 74, 0.090f, 0.31f, 0.50f);
+            (r.Comb, r.Wattles, r.BareFace, r.TailFan, r.TailLength, r.TailAngle, r.Sickles) = (1.1f, 1.1f, 0.5f, 60, 0.40f, -48, 0.95f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor) = ("#23201F", "#A03A14", "#1D1B1C", "#D9792A", "#D98A2E");
+            (r.BreastColor, r.WingColor, r.WingBarColor, r.WingTipColor, r.TailColor) = ("#1D1B1C", "#8E3214", "#1F4A45", "#C98A4A", "#123B36");
+            (r.Hackle, r.BreastPatch, r.WingBar, r.BackStripe) = (0.75f, 0.5f, 0.7f, 1);
+        }),
+        Fowl("Duck", 0.24f, r =>
+        {
+            r.TriangleBudget = 1000;
+            Waterfowl(r);
+            (r.HeadColor, r.NeckColor, r.BreastColor, r.CoatColor, r.BackColor, r.BellyColor) = ("#0F5A36", "#5A3524", "#5A3524", "#B4AFA6", "#8A8078", "#D2CEC6");
+            (r.WingColor, r.WingBarColor, r.WingTipColor, r.TailColor, r.BeakColor, r.LegColor) = ("#8D8177", "#2B4FA8", "#5E534B", "#E6E2DA", "#D8B52F", "#E07B22");
+            (r.HeadCap, r.NeckRing, r.Hackle, r.BreastPatch, r.WingBar, r.WingTip) = (0.52f, 0.16f, 0.50f, 0.62f, 0.6f, 0.5f);
+            r.DownColor = "#E8C64A";
+        }),
+        Fowl("Goose", 0.46f, r =>
+        {
+            r.TriangleBudget = 900;
+            Waterfowl(r);
+            (r.NeckLength, r.NeckThickness, r.NeckAngle, r.HeadSize, r.HockHeight, r.Posture) = (0.66f, 0.072f, 76, 0.088f, 0.18f, 10);
+            (r.MuzzleLength, r.MuzzleThickness, r.MuzzleTaper, r.Bill, r.NeckDip) = (0.105f, 0.052f, 0.80f, 0.35f, 0.05f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.WingColor, r.WingTipColor, r.TailColor) = ("#ECE9E2", "#E2DED5", "#F2F0EB", "#F0EEE8", "#E4E0D8", "#D3CEC4", "#EDEAE4");
+            (r.BeakColor, r.LegColor, r.EyeColor, r.WingTip, r.HeadBob, r.StrideLength) = ("#E58A2B", "#E58A2B", "#2A4A6B", 0.4f, 0.25f, 0.95f);
+        }),
+        Fowl("Turkey", 0.62f, r =>
+        {
+            r.TriangleBudget = 1400;
+            (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness) = (0.62f, 0.60f, 0.66f, 26, 0.26f, 0.13f, 0.042f);
+            (r.NeckLength, r.NeckAngle, r.NeckThickness, r.NeckDip, r.HeadSize) = (0.50f, 66, 0.072f, 0.07f, 0.068f);
+            (r.Comb, r.Wattles, r.Snood, r.BareFace, r.MuzzleLength, r.MuzzleThickness) = (0, 1.3f, 0.7f, 1, 0.09f, 0.034f);
+            (r.TailFan, r.TailTent, r.TailLength, r.TailAngle, r.TailTip) = (195, 0, 0.62f, -72, 0.16f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor, r.BreastColor) = ("#3A2A22", "#4A3022", "#2C211C", "#6F93A8", "#3A2A22", "#4B2E20");
+            (r.WingColor, r.WingBarColor, r.WingTipColor, r.TailColor, r.TailTipColor, r.MuzzleColor) = ("#4A3226", "#D8C9AE", "#6B5444", "#4A2C1C", "#E6D6B8", "#7FA0B5");
+            (r.WingBar, r.WingTip, r.LegColor, r.StrideLength, r.HeadBob, r.DownColor) = (0.35f, 0.5f, "#A5786A", 0.95f, 0.8f, "#D9B56A");
+        }),
+        Fowl("Pigeon", 0.20f, r =>
+        {
+            r.TriangleBudget = 900;
+            (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness) = (0.66f, 0.56f, 0.78f, 22, 0.17f, 0.09f, 0.042f);
+            (r.NeckLength, r.NeckAngle, r.NeckThickness, r.HeadSize, r.EyeSize, r.HindSet) = (0.34f, 66, 0.115f, 0.112f, 0.027f, 0.05f);
+            (r.MuzzleLength, r.MuzzleThickness, r.Comb, r.Wattles, r.BareFace) = (0.110f, 0.034f, 0, 0, 0);
+            (r.TailFan, r.TailTent, r.TailLength, r.TailAngle, r.TailTip) = (22, 0, 0.52f, 14, 0.22f);
+            (r.WingLength, r.WingDepth, r.WingBar, r.WingTip) = (1.02f, 0.36f, 0.5f, 0.45f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor, r.BreastColor) = ("#8E99A6", "#9AA5B1", "#98A2AE", "#4E5B6B", "#3F6B5E", "#7A6A80");
+            (r.WingColor, r.WingBarColor, r.WingTipColor, r.TailColor, r.TailTipColor, r.BeakColor, r.LegColor) = ("#A3ADB8", "#2B3038", "#5E6874", "#8791A0", "#2B3038", "#3A3A3E", "#C24A44");
+            (r.HeadCap, r.Hackle, r.BreastPatch, r.EyeColor, r.DownColor) = (0.35f, 0.55f, 0.45f, "#C8501E", "#C9B25A");
+        }),
     ];
 
     private static AnimalRecipe BigCat(string name, float size, Action<AnimalRecipe> change)
@@ -484,6 +535,43 @@ public static class Species
         };
         change(r);
         return r;
+    }
+
+    /// <summary>A brown hen; every other bird starts from it.</summary>
+    private static AnimalRecipe Fowl(string name, float size, Action<AnimalRecipe> change)
+    {
+        var r = new AnimalRecipe
+        {
+            Name = name, Species = name, Body = BodyKind.Bird, Size = size, TriangleBudget = 1000,
+            BodyLength = 0.64f, ChestDepth = 0.58f, ChestWidth = 0.48f, Posture = 14,
+            LegThickness = 0.046f, ThighSize = 0.125f, HockHeight = 0.27f, HockBack = 0.10f, HindSet = 0.05f, KneeBend = 0.5f,
+            Foot = FootKind.Paw, FootSize = 0.13f,
+            NeckLength = 0.36f, NeckAngle = 68, NeckThickness = 0.095f, NeckDip = 0.03f,
+            HeadSize = 0.090f, HeadAngle = 6, MuzzleLength = 0.105f, MuzzleThickness = 0.040f, MuzzleTaper = 0.85f, EyeSize = 0.026f, EyesForward = 0,
+            Comb = 0.55f, Wattles = 0.55f, BareFace = 0.35f,
+            WingLength = 0.74f, WingDepth = 0.36f, WingTip = 0.35f,
+            TailLength = 0.46f, TailAngle = -40, TailFan = 74, TailTent = 0.8f, TailTip = 0,
+            FurShare = 0, FurSway = 0.4f,
+            CoatColor = "#A5602E", BackColor = "#8A4A22", BellyColor = "#C08A55", HeadColor = "#A85F2C", NeckColor = "#B8742F", BreastColor = "#B06A35",
+            WingColor = "#8F5026", WingTipColor = "#5A3420", TailColor = "#6A3A1E", TailTipColor = "#4A2C1E", MuzzleColor = "#C2392B", CombColor = "#C4261D",
+            BeakColor = "#D9B067", LegColor = "#D9A93F", EyeColor = "#D07A1E", HornColor = "#6B5A44", BlazeColor = "#F1EEE6",
+            BellyHeight = 0.28f, BackStripe = 0.7f, Hackle = 0.55f, BreastPatch = 0.3f, SockHeight = 0, FaceMask = 0, Bib = 0, Mottle = 0.3f,
+        };
+        change(r);
+        return r;
+    }
+
+    /// <summary>Low, level and broad, with a flat bill and webbed feet.</summary>
+    private static void Waterfowl(AnimalRecipe r)
+    {
+        (r.BodyLength, r.ChestDepth, r.ChestWidth, r.Posture) = (0.88f, 0.76f, 0.66f, 9);
+        (r.LegThickness, r.ThighSize, r.HockHeight, r.HockBack, r.HindSet, r.FootSize, r.Webbed) = (0.056f, 0.095f, 0.15f, 0.07f, 0.03f, 0.15f, 1);
+        (r.NeckLength, r.NeckAngle, r.NeckThickness, r.NeckDip, r.HeadSize, r.EyeSize) = (0.42f, 70, 0.090f, 0.04f, 0.115f, 0.026f);
+        (r.MuzzleLength, r.MuzzleThickness, r.MuzzleTaper, r.Bill, r.HeadAngle) = (0.185f, 0.060f, 0.78f, 1, 4);
+        (r.Comb, r.Wattles, r.BareFace) = (0, 0, 0);
+        (r.TailLength, r.TailAngle, r.TailFan, r.TailTent) = (0.30f, -14, 46, 0.1f);
+        (r.WingLength, r.WingDepth, r.Hackle, r.BreastPatch) = (1.00f, 0.42f, 0, 0);
+        (r.HeadBob, r.Waddle, r.StrideLength, r.EyeColor) = (0.35f, 1, 1, "#1A120D");
     }
 
     public static AnimalRecipe Get(string name) =>

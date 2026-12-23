@@ -11,7 +11,7 @@ namespace BadWildlife.App;
 public sealed class ParameterPanel : StackPanel
 {
     private const string LockIcon = "M4 6V4a4 4 0 0 1 8 0v2h1v9H3V6h1zm2 0h4V4a2 2 0 0 0-4 0v2z";
-    private static readonly string[] OpenGroups = ["Animal", "Body", "Head", "Colours"];
+    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Head", "Colours"];
 
     private readonly List<Action<AnimalRecipe>> _refresh = [];
     private bool _updating;
@@ -23,7 +23,9 @@ public sealed class ParameterPanel : StackPanel
             var rows = new StackPanel();
             if (group.Key == "Animal") rows.Children.Add(SeedRow(session));
             foreach (var p in group) rows.Children.Add(Row(session, p));
-            Section(group.Key, rows);
+            var section = Section(group.Key, rows);
+            var sliders = group.ToList();
+            _refresh.Add(r => section.IsVisible = sliders.Any(p => p.Fits(r))); // no udders for pigeons
         }
         var colors = new StackPanel();
         foreach (var row in ColorRows(session)) colors.Children.Add(row);
@@ -36,10 +38,15 @@ public sealed class ParameterPanel : StackPanel
         };
     }
 
-    private void Section(string title, Control content) => Children.Add(new Expander
+    private Expander Section(string title, Control content)
     {
-        Header = title, Content = content, IsExpanded = OpenGroups.Contains(title), HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(8, 6),
-    });
+        var section = new Expander
+        {
+            Header = title, Content = content, IsExpanded = OpenGroups.Contains(title), HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(0, 0, 0, 4), Padding = new Thickness(8, 6),
+        };
+        Children.Add(section);
+        return section;
+    }
 
     private Grid Row(EditorSession session, AnimalParameter p)
     {
@@ -57,6 +64,7 @@ public sealed class ParameterPanel : StackPanel
         var row = Layout(p.Label, slider, box, p.Jitter > 0 ? Lock(session, p.Key, p.Label) : null);
         _refresh.Add(r =>
         {
+            row.IsVisible = p.Fits(r);
             float value = p.Get(r), t = Math.Clamp((value - p.Min) / (p.Max - p.Min), 0, 1);
             slider.Value = curved ? MathF.Sqrt(t) : t;
             box.Value = Math.Clamp(Math.Round((decimal)value, decimals), (decimal)p.Min, (decimal)p.Max);
@@ -82,32 +90,44 @@ public sealed class ParameterPanel : StackPanel
 
     private IEnumerable<Control> ColorRows(EditorSession session)
     {
+        const BodyKind beast = BodyKind.Beast, bird = BodyKind.Bird;
         yield return Row("Coat", r => r.CoatColor, (r, c) => r.CoatColor = c);
         yield return Row("Back", r => r.BackColor, (r, c) => r.BackColor = c);
         yield return Row("Belly", r => r.BellyColor, (r, c) => r.BellyColor = c);
         yield return Row("Legs", r => r.LegColor, (r, c) => r.LegColor = c);
-        yield return Row("Muzzle", r => r.MuzzleColor, (r, c) => r.MuzzleColor = c);
+        yield return Row("Muzzle, bare face", r => r.MuzzleColor, (r, c) => r.MuzzleColor = c);
+        yield return Row("Head", r => r.HeadColor, (r, c) => r.HeadColor = c, bird);
+        yield return Row("Neck", r => r.NeckColor, (r, c) => r.NeckColor = c, bird);
+        yield return Row("Breast", r => r.BreastColor, (r, c) => r.BreastColor = c, bird);
+        yield return Row("Wings", r => r.WingColor, (r, c) => r.WingColor = c, bird);
+        yield return Row("Wing bar", r => r.WingBarColor, (r, c) => r.WingBarColor = c, bird);
+        yield return Row("Wing tips", r => r.WingTipColor, (r, c) => r.WingTipColor = c, bird);
+        yield return Row("Tail", r => r.TailColor, (r, c) => r.TailColor = c, bird);
+        yield return Row("Beak", r => r.BeakColor, (r, c) => r.BeakColor = c, bird);
+        yield return Row("Comb, wattles", r => r.CombColor, (r, c) => r.CombColor = c, bird);
+        yield return Row("Chick's down", r => r.DownColor, (r, c) => r.DownColor = c, bird);
         yield return Row("Tail tip", r => r.TailTipColor, (r, c) => r.TailTipColor = c);
-        yield return Row("Inner ear, udder", r => r.InnerEarColor, (r, c) => r.InnerEarColor = c);
-        yield return Row("Nose", r => r.NoseColor, (r, c) => r.NoseColor = c);
+        yield return Row("Inner ear, udder", r => r.InnerEarColor, (r, c) => r.InnerEarColor = c, beast);
+        yield return Row("Nose", r => r.NoseColor, (r, c) => r.NoseColor = c, beast);
         yield return Row("Eyes", r => r.EyeColor, (r, c) => r.EyeColor = c);
         yield return Row("Horn, claws", r => r.HornColor, (r, c) => r.HornColor = c);
-        yield return Row("Long hair", r => r.HairColor, (r, c) => r.HairColor = c);
-        yield return Row("Wool", r => r.WoolColor, (r, c) => r.WoolColor = c);
+        yield return Row("Long hair", r => r.HairColor, (r, c) => r.HairColor = c, beast);
+        yield return Row("Wool", r => r.WoolColor, (r, c) => r.WoolColor = c, beast);
         yield return Row("Stripes", r => r.StripeColor, (r, c) => r.StripeColor = c);
         yield return Row("Patches", r => r.PatchColor, (r, c) => r.PatchColor = c);
-        yield return Row("Blaze", r => r.BlazeColor, (r, c) => r.BlazeColor = c);
-        yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c);
+        yield return Row("Blaze, neck ring", r => r.BlazeColor, (r, c) => r.BlazeColor = c);
+        yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c, beast);
 
-        Control Row(string label, Func<AnimalRecipe, string> get, Action<AnimalRecipe, string> set)
+        Control Row(string label, Func<AnimalRecipe, string> get, Action<AnimalRecipe, string> set, BodyKind? only = null)
         {
             var picker = new ColorPicker { IsAlphaEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
             picker.ColorChanged += (_, e) =>
             {
                 if (!_updating) session.Edit("color." + label, r => set(r, $"#{e.NewColor.R:X2}{e.NewColor.G:X2}{e.NewColor.B:X2}"));
             };
-            _refresh.Add(r => picker.Color = Color.Parse(get(r)));
-            return Layout(label, picker, null, null);
+            var row = Layout(label, picker, null, null);
+            _refresh.Add(r => { picker.Color = Color.Parse(get(r)); row.IsVisible = only is null || only == r.Body; });
+            return row;
         }
     }
 

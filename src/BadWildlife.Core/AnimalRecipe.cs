@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 namespace BadWildlife.Core;
 
 public enum AnimalStyle { Stylized, LowPoly }
+/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers.</summary>
+public enum BodyKind { Beast, Bird }
 public enum FootKind { Hoof, Paw }
 /// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together.</summary>
 public enum GaitKind { Stride, Hop }
@@ -17,6 +19,7 @@ public sealed class AnimalRecipe
     public string Name { get; set; } = "Animal";
     public string Species { get; set; } = "";
     public ulong Seed { get; set; } = 1;
+    public BodyKind Body { get; set; }
     public AnimalStyle Style { get; set; }
     public int TriangleBudget { get; set; } = 1600;
     /// <summary>How much the seed changes the preset: 0 gives identical twins.</summary>
@@ -176,7 +179,53 @@ public sealed class AnimalRecipe
     /// <summary>Degrees they bend upwards on their way to the tip, like a cow's.</summary>
     public float HornLift { get; set; }
 
+    // Birds
+    /// <summary>How far the breast is raised, in degrees.</summary>
+    public float Posture { get; set; } = 10;
+    /// <summary>From a pointed beak to a duck's flat bill.</summary>
+    public float Bill { get; set; }
+    public float Comb { get; set; }
+    public float Wattles { get; set; }
+    /// <summary>The flap of skin over a turkey's beak.</summary>
+    public float Snood { get; set; }
+    public float WingLength { get; set; } = 0.75f;
+    public float WingDepth { get; set; } = 0.35f;
+    /// <summary>Angle between the outermost tail feathers.</summary>
+    public float TailFan { get; set; } = 40;
+    /// <summary>0 spreads the tail flat, 1 folds it into a hen's upright tent.</summary>
+    public float TailTent { get; set; }
+    /// <summary>Length of a rooster's arching tail feathers.</summary>
+    public float Sickles { get; set; }
+    public float Webbed { get; set; }
+    /// <summary>How far the head's colour reaches down the neck.</summary>
+    public float HeadCap { get; set; }
+    public float NeckRing { get; set; }
+    /// <summary>How far the neck's colour spreads over the shoulders.</summary>
+    public float Hackle { get; set; }
+    public float BreastPatch { get; set; }
+    /// <summary>Bare skin: a patch around the eye, or at 1 the whole head and upper neck.</summary>
+    public float BareFace { get; set; }
+    public float WingTip { get; set; } = 0.4f;
+    /// <summary>A bright bar across the wing.</summary>
+    public float WingBar { get; set; }
+    /// <summary>The head stays put while the body walks on, then catches up.</summary>
+    public float HeadBob { get; set; } = 1;
+    public float Waddle { get; set; } = 0.3f;
+    public string HeadColor { get; set; } = "#8A5A36";
+    public string NeckColor { get; set; } = "#8A5A36";
+    public string BreastColor { get; set; } = "#8A5A36";
+    public string WingColor { get; set; } = "#7A4C2C";
+    public string WingTipColor { get; set; } = "#2B211E";
+    public string WingBarColor { get; set; } = "#EFE9DD";
+    public string TailColor { get; set; } = "#2B211E";
+    public string BeakColor { get; set; } = "#D9A441";
+    public string CombColor { get; set; } = "#C22A22";
+    /// <summary>What the young wear instead of feathers.</summary>
+    public string DownColor { get; set; } = "#F2CF5B";
+
     // Movement
+    /// <summary>Hoppers and birds do not trot.</summary>
+    public bool Trots => Body == BodyKind.Beast && Gait == GaitKind.Stride;
     public GaitKind Gait { get; set; }
     /// <summary>Longer or shorter steps; the speed follows.</summary>
     public float StrideLength { get; set; } = 1;

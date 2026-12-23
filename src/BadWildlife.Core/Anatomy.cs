@@ -37,11 +37,17 @@ public sealed class Anatomy
             return (Nose - HeadForward * tip * 0.95f - HeadUp * tip * 0.38f + Vector3.UnitX * tip * 0.52f, tip * 0.80f);
         }
     }
+    /// <summary>A bird's egg-shaped body: its middle, and the directions to the breast and to the back.</summary>
+    public (Vector3 Center, Vector3 Ahead, Vector3 Above) Trunk { get; }
     public Vector3 TailRoot { get; }
     public Vector3 TailDirection { get; }
 
-    public const int TailBones = 4;
+    public bool Bird => Recipe.Body == BodyKind.Bird;
+    /// <summary>A bird's tail is stiff and hangs on one bone.</summary>
+    public int TailBones => Bird ? 1 : 4;
     public int this[string name] => _index[name];
+    /// <summary>-1 if this kind of animal has no such bone.</summary>
+    public int Find(string name) => _index.GetValueOrDefault(name, -1);
     private readonly Dictionary<string, int> _index = [];
 
     public Anatomy(AnimalRecipe r)
@@ -52,13 +58,17 @@ public sealed class Anatomy
         HipZ = -r.BodyLength / 2;
 
         int root = Add("Root", -1, Vector3.Zero);
-        int hips = Add("Hips", root, new(0, r.HipHeight - r.WaistDepth * 0.32f, HipZ));
-        int spine = Add("Spine", hips, new(0, (1 + r.HipHeight) / 2 - (r.ChestDepth + r.WaistDepth) * 0.15f + r.Arch, HipZ + r.BodyLength * 0.36f));
-        int chest = Add("Chest", spine, new(0, 1 - r.ChestDepth * 0.32f + r.Arch * 0.5f, HipZ + r.BodyLength * 0.68f));
+        var trunk = new Vector3(0, 1 - r.ChestDepth / 2, 0);
+        float raised = Radians(r.Posture);
+        Vector3 ahead = new(0, MathF.Sin(raised), MathF.Cos(raised)), above = new(0, ahead.Z, -ahead.Y);
+        Trunk = (trunk, ahead, above);
+        int hips = Bird ? Add("Hips", root, trunk) : Add("Hips", root, new(0, r.HipHeight - r.WaistDepth * 0.32f, HipZ));
+        int spine = Bird ? hips : Add("Spine", hips, new(0, (1 + r.HipHeight) / 2 - (r.ChestDepth + r.WaistDepth) * 0.15f + r.Arch, HipZ + r.BodyLength * 0.36f));
+        int chest = Bird ? hips : Add("Chest", spine, new(0, 1 - r.ChestDepth * 0.32f + r.Arch * 0.5f, HipZ + r.BodyLength * 0.68f));
 
         float neckAngle = Radians(r.NeckAngle), headAngle = Radians(r.HeadAngle);
         var neckDirection = new Vector3(0, MathF.Sin(neckAngle), MathF.Cos(neckAngle));
-        var neckBase = new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
+        var neckBase = Bird ? trunk + ahead * r.BodyLength * 0.34f + above * r.ChestDepth * 0.14f : new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
         int neck = Add("Neck", chest, neckBase);
         int neck2 = Add("Neck2", neck, neckBase + neckDirection * r.NeckLength * 0.52f - new Vector3(0, neckDirection.Z, -neckDirection.Y) * r.NeckDip);
         var headJoint = neckBase + neckDirection * r.NeckLength;
@@ -66,18 +76,33 @@ public sealed class Anatomy
         HeadForward = new Vector3(0, -MathF.Sin(headAngle), MathF.Cos(headAngle));
         HeadUp = new Vector3(0, MathF.Cos(headAngle), MathF.Sin(headAngle));
         Skull = headJoint + HeadForward * r.HeadSize * 0.4f + HeadUp * r.HeadSize * 0.1f;
-        Nose = Skull + HeadForward * (r.HeadSize * 0.7f + r.MuzzleLength) - HeadUp * r.HeadSize * 0.3f;
+        Nose = Bird ? Skull + HeadForward * (r.HeadSize * 0.8f + r.MuzzleLength) - HeadUp * (r.HeadSize * 0.12f + r.MuzzleLength * 0.12f) : Skull + HeadForward * (r.HeadSize * 0.7f + r.MuzzleLength) - HeadUp * r.HeadSize * 0.3f;
         var (back, top) = MathF.SinCos(r.EarSet * 1.2f);
-        for (int side = 1; side >= -1; side -= 2)
+        for (int side = 1; side >= -1 && !Bird; side -= 2)
             Add(Side("Ear", side), head, Skull + HeadUp * r.HeadSize * (0.66f * top - 0.12f * back) - HeadForward * r.HeadSize * (0.12f * top + 0.66f * back) + Vector3.UnitX * side * r.HeadSize * 0.52f);
 
         float droop = Radians(r.TailAngle);
         TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop));
-        TailRoot = new Vector3(0, r.HipHeight - r.WaistDepth * 0.27f, HipZ - r.WaistDepth * 0.38f);
+        TailRoot = Bird ? trunk - ahead * r.BodyLength * 0.46f + above * r.ChestDepth * 0.10f : new Vector3(0, r.HipHeight - r.WaistDepth * 0.27f, HipZ - r.WaistDepth * 0.38f);
         int previous = hips;
         for (int i = 0; i < TailBones; i++) previous = Add($"Tail{i + 1}", previous, TailPoint(i / (float)TailBones));
 
         var legs = new List<Leg>();
+        if (Bird)
+        {
+            for (int side = 1; side >= -1; side -= 2)
+            {
+                Add(Side("Wing", side), hips, Flip(trunk + ahead * r.BodyLength * 0.24f + above * r.ChestDepth * 0.22f + Vector3.UnitX * r.ChestWidth * 0.40f, side));
+                float x = r.ChestWidth * 0.25f, low = r.LegThickness * 0.55f;
+                var hip = new Vector3(x, trunk.Y - r.ChestDepth * 0.08f, -r.BodyLength * 0.05f);
+                var foot = new Vector3(x, low, r.HindSet);
+                var ankle = new Vector3(x, r.HockHeight, foot.Z - r.HockBack);
+                AddLeg("Hind", side, hips, hip, Bend(hip, ankle, 0.45f, r.KneeBend, 1), ankle, foot, new Vector3(0, -low, r.FootSize * 1.35f));
+            }
+            FurBones = new Dictionary<int, int>();
+            (Bones, Legs) = (bones, legs);
+            return;
+        }
         float ball = r.Foot == FootKind.Hoof ? r.FootSize * 1.9f : r.FootSize * 0.62f;
         var toe = r.Foot == FootKind.Hoof ? new Vector3(0, -ball, r.FootSize * 1.0f) : new Vector3(0, -ball, r.FootSize * 1.5f);
         foreach (int side in new[] { 1, -1 })
@@ -88,13 +113,13 @@ public sealed class Anatomy
             var wrist = new Vector3(x * 0.92f, r.WristHeight, ShoulderZ + 0.01f);
             var elbow = Bend(shoulder, wrist, 0.44f, r.ElbowBend, -1);
             var foot = new Vector3(x * 0.92f, ball, wrist.Z + 0.005f);
-            AddLeg("Front", side, Add(Side("Shoulder", side), chest, Flip(blade, side)), shoulder, elbow, wrist, foot);
+            AddLeg("Front", side, Add(Side("Shoulder", side), chest, Flip(blade, side)), shoulder, elbow, wrist, foot, toe);
 
             x = r.HipWidth * 0.5f * 0.56f;
             var hip = new Vector3(x, r.HipHeight - r.WaistDepth * 0.42f, HipZ);
             foot = new Vector3(x, ball, HipZ + r.HindSet + r.HockBack * 0.6f);
             var hock = new Vector3(x, r.HockHeight, foot.Z - r.HockBack);
-            AddLeg("Hind", side, hips, hip, Bend(hip, hock, 0.47f, r.KneeBend, 1), hock, foot);
+            AddLeg("Hind", side, hips, hip, Bend(hip, hock, 0.47f, r.KneeBend, 1), hock, foot, toe);
         }
 
         var fur = new Dictionary<int, int>();
@@ -111,7 +136,7 @@ public sealed class Anatomy
         Bones = bones;
         Legs = legs;
 
-        void AddLeg(string name, int side, int parent, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        void AddLeg(string name, int side, int parent, Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 toe)
         {
             int upper = Add(Side(name + "Upper", side), parent, Flip(a, side));
             int lower = Add(Side(name + "Lower", side), upper, Flip(b, side));

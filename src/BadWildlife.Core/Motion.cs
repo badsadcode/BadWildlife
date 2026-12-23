@@ -13,7 +13,7 @@ public sealed class Pose(int bones)
 /// <param name="Speed">Metres per second the animal must travel for its feet to stay planted. The clip itself stays in place.</param>
 public sealed record Clip(string Name, float Duration, float Speed, IReadOnlyList<Pose> Frames, bool Loops = true);
 
-public static class Motion
+public static partial class Motion
 {
     private const float FramesPerSecond = 30;
     /// <summary>Standing around is slow, and those clips are long; fewer keys keep the files small.</summary>
@@ -52,6 +52,7 @@ public static class Motion
 
     public static IReadOnlyList<Clip> Build(Anatomy a, AnimalMesh body)
     {
+        if (a.Bird) return BuildBird(a, body);
         bool hop = a.Recipe.Gait == GaitKind.Hop;
         // Walk: lateral sequence, hind foot leading the front foot of the same side by a quarter.
         // Run: gallop, hind pair then front pair, with a gathered flight in between.
@@ -275,6 +276,8 @@ public static class Motion
     {
         public float Lift, Sway, Pitch, Yaw, Flex, Head, Look, NeckReach, TailLift, TailSwing, TailWave, EarBack, EarFlick;
         /// <summary>Extra bends of the neck and head, on top of what they do to stay level.</summary>
+        /// <summary>Leaning to the right.</summary>
+        public float Roll;
         public float Stoop, NeckBend, Neck2Bend, HeadBend, NeckSwing;
     }
 
@@ -295,20 +298,23 @@ public static class Motion
         int hips = a["Hips"];
         pose.Translations[hips] += new Vector3(body.Sway, body.Lift, 0);
         local[hips] = Turn(body.Pitch - body.Flex * 0.9f, body.Yaw);
-        local[a["Spine"]] = Turn(body.Flex * 0.9f, -body.Yaw);
-        local[a["Chest"]] = Turn(body.Flex * 0.7f + body.Stoop, -body.Yaw);
+        if (body.Roll != 0) local[hips] *= Quaternion.CreateFromAxisAngle(Vector3.UnitZ, body.Roll);
+        Bend("Spine", Turn(body.Flex * 0.9f, -body.Yaw));
+        Bend("Chest", Turn(body.Flex * 0.7f + body.Stoop, -body.Yaw));
         float trunk = body.Pitch + body.Flex * 0.7f;
         local[a["Neck"]] = Turn(-trunk * 0.5f + body.NeckReach + body.Head * 0.4f + body.NeckBend, body.Yaw * 0.5f + body.Look * 0.35f + body.NeckSwing);
         local[a["Neck2"]] = Turn(-trunk * 0.3f + body.NeckReach * 0.5f + body.Neck2Bend, body.Look * 0.35f);
         local[a["Head"]] = Turn(-trunk * 0.2f - body.NeckReach * 1.5f + body.Head * 0.6f + body.HeadBend, body.Yaw * 0.5f + body.Look * 0.4f);
-        local[a["EarL"]] = Turn(-body.EarBack - body.EarFlick, 0);
-        local[a["EarR"]] = Turn(-body.EarBack, 0);
-        for (int i = 1; i <= Anatomy.TailBones; i++)
+        Bend("EarL", Turn(-body.EarBack - body.EarFlick, 0));
+        Bend("EarR", Turn(-body.EarBack, 0));
+        for (int i = 1; i <= a.TailBones; i++)
             local[a[$"Tail{i}"]] = Turn((i == 1 ? body.TailLift * MathF.Max(0, a.Recipe.TailAngle) / 90 - body.Pitch + body.Flex * 0.9f : 0) + body.TailWave * (i == 1 ? 0.6f : 1), body.TailSwing * (0.5f + 0.35f * i));
 
         for (int i = 0; i < n; i++) Place(i);
         for (int i = 0; i < a.Legs.Count; i++) PlaceLeg(a.Legs[i], feet[i]);
         return pose;
+
+        void Bend(string bone, Quaternion turn) { if (a.Find(bone) is >= 0 and var i) local[i] = turn; }
 
         void Place(int i)
         {

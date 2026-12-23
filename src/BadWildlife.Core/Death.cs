@@ -31,7 +31,7 @@ internal sealed class Death
         int hips = _a["Hips"];
         var speed = new (float Start, float Length)[_a.Bones.Count];
         for (int b = 0; b < speed.Length; b++)
-            speed[b] = Under(b, _a["Neck"]) ? (0.30f, 0.42f) : Under(b, _a["Tail1"]) ? (0.34f, 0.44f) : Under(b, _a["Chest"]) ? (0.22f, 0.44f) : (0.27f, 0.44f);
+            speed[b] = Under(b, _a["Neck"]) ? (0.30f, 0.42f) : Under(b, _a["Tail1"]) ? (0.34f, 0.44f) : Under(b, _a.Find("Chest")) ? (0.22f, 0.44f) : (0.27f, 0.44f);
 
         return t =>
         {
@@ -63,8 +63,11 @@ internal sealed class Death
         for (int i = 1; i < _a.Bones.Count; i++) pose.Translations[i] = _a[i] - _a[_a.Bones[i].Parent];
         int hips = _a["Hips"];
         pose.Rotations[hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -1.52f);
-        pose.Rotations[_a["Spine"]] = Pitch(0.05f);
-        pose.Rotations[_a["Chest"]] = Pitch(0.07f);
+        if (!_a.Bird)
+        {
+            pose.Rotations[_a["Spine"]] = Pitch(0.05f);
+            pose.Rotations[_a["Chest"]] = Pitch(0.07f);
+        }
         foreach (var leg in _a.Legs)
         {
             // Limp legs: slightly bent, and the upper one of each pair a bit ahead of the lower.
@@ -75,7 +78,7 @@ internal sealed class Death
             pose.Rotations[leg.Foot] = Pitch(0.35f);
         }
 
-        int[] trunk = [_a["Hips"], _a["Spine"], _a["Chest"]];
+        int[] trunk = [_a["Hips"], _a.Find("Spine"), _a.Find("Chest")];
         var body = Points(b => trunk.Contains(b));
         pose.Translations[hips] = new Vector3(_a[hips].Y * 0.42f, _a[hips].Y, _a[hips].Z);
         pose.Translations[hips].Y -= Lowest(pose, body);
@@ -84,8 +87,10 @@ internal sealed class Death
         foreach (var leg in _a.Legs) Sink(pose, [leg.Upper], leg.Lower, -Vector3.UnitY, -0.35f, leg.Left ? 0.30f : 0.45f);
         Sink(pose, [_a["Neck"], _a["Neck2"]], _a["Head"], Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]), -0.9f, 0.7f);
         Sink(pose, [_a["Head"]], _a["Head"], _a.HeadForward, -0.3f, 0.5f);
-        foreach (string ear in (ReadOnlySpan<string>)["EarL", "EarR"]) Sink(pose, [_a[ear]], _a[ear], _a.Recipe.EarSplay > 110 ? -_a.HeadUp : _a.HeadUp, -1.4f, 0.3f); // hanging ears fold the other way
-        Sink(pose, [_a["Tail1"], _a["Tail2"]], _a["Tail2"], _a.TailDirection, -0.5f, 0.6f);
+        foreach (string ear in _a.Bird ? [] : new[] { "EarL", "EarR" }) Sink(pose, [_a[ear]], _a[ear], _a.Recipe.EarSplay > 110 ? -_a.HeadUp : _a.HeadUp, -1.4f, 0.3f); // hanging ears fold the other way
+        // A spread fan would stand in the ground; it turns until it lies flat.
+        if (_a.Bird) Sink(pose, [_a["Tail1"]], _a["Tail1"], Vector3.UnitZ, 1.45f, 0);
+        if (!_a.Bird) Sink(pose, [_a["Tail1"], _a["Tail2"]], _a["Tail2"], _a.TailDirection, -0.5f, 0.6f);
         return pose;
     }
 
@@ -115,10 +120,11 @@ internal sealed class Death
         }
     }
 
-    private bool IsEar(int bone) => bone == _a["EarL"] || bone == _a["EarR"];
+    private bool IsEar(int bone) => bone == _a.Find("EarL") || bone == _a.Find("EarR");
 
     private bool Under(int bone, int ancestor)
     {
+        if (ancestor < 0) return false;
         while (bone > ancestor) bone = _a.Bones[bone].Parent; // parents always come first
         return bone == ancestor;
     }

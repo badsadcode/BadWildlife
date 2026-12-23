@@ -72,7 +72,7 @@ static void Sheet(Dictionary<string, string> o)
         Console.WriteLine($"{species.Species,-8} {clock.ElapsedMilliseconds,4} ms  triangles {string.Join(" / ", animal.Lods.Select(l => l.TriangleCount)),-18} vertices {string.Join(" / ", animal.Lods.Select(l => l.VertexCount)),-18} up to {string.Join(" / ", animal.Lods.Select(l => $"{l.MaxDistance:0} m"))}  {string.Join(", ", animal.Clips.Select(c => $"{c.Name} {c.Duration:0.00}s {c.Speed:0.0}m/s"))}");
         var mesh = animal.Lods[0];
         string view = o.GetValueOrDefault("view", "styles").ToLowerInvariant();
-        if (view == "trot" && shown.Count > 1 && recipe.Gait != GaitKind.Stride) continue; // hoppers never trot
+        if (view == "trot" && shown.Count > 1 && !recipe.Trots) continue;
         rows.Add(view switch
         {
             "styles" => [.. Enum.GetValues<AnimalStyle>().SelectMany(s =>

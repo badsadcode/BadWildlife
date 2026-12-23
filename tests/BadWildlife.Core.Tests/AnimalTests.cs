@@ -443,7 +443,7 @@ public class AnimalTests
     public void MovementsLoopWithoutJumps(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
-        string[] trot = animal.Individual.Gait == GaitKind.Stride ? ["Trot"] : [];
+        string[] trot = animal.Individual.Trots ? ["Trot"] : [];
         Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", "Death"], animal.Clips.Select(c => c.Name));
         if (trot.Length > 0) Assert.InRange(Clip(animal, "Trot").Speed, Clip(animal, "Walk").Speed * 1.3f, Clip(animal, "Run").Speed * 0.8f);
         Assert.True(Clip(animal, "Run").Speed > Clip(animal, "Walk").Speed * 2);
@@ -524,6 +524,70 @@ public class AnimalTests
                 float far = clip.Frames.Max(f => Vector3.Distance(f.Translations[fur], a[fur] - a[parent]));
                 Assert.InRange(far, hair * 0.02f, hair * 0.46f);
             }
+    }
+
+    // ---------------------------------------------------------------- birds
+
+    public static TheoryData<string> Birds => [.. Species.All.Where(s => s.Body == BodyKind.Bird).Select(s => s.Species)];
+
+    [Theory, MemberData(nameof(Birds))]
+    public void BirdsHaveTwoLegsTwoWingsAndASmallSkeleton(string species)
+    {
+        var a = Animal.Generate(Species.Get(species)).Anatomy;
+        Assert.Equal(2, a.Legs.Count);
+        Assert.Equal(a["WingR"], a.Opposite(a["WingL"]));
+        Assert.Equal(-1, a.Find("EarL"));
+        Assert.True(a.Bones.Count <= 16);
+    }
+
+    /// <summary>A walking hen's head hangs still over the ground for more than half of each step.</summary>
+    [Fact]
+    public void AWalkingHensHeadHoldsStill()
+    {
+        var hen = Animal.Generate(Species.Get("Chicken"));
+        var walk = Clip(hen, "Walk");
+        float size = hen.Individual.Size, step = walk.Duration / 60;
+        int still = Enumerable.Range(0, 60).Count(i => MathF.Abs(Head(i + 1).Z - Head(i).Z + walk.Speed * step) < 0.25f * walk.Speed * step);
+        Assert.InRange(still, 25, 45);
+        Assert.InRange(Enumerable.Range(0, 60).Max(i => Head(i).Y) - Enumerable.Range(0, 60).Min(i => Head(i).Y), 0, 0.03f * size);
+
+        Vector3 Head(int i) => Vector3.Transform(hen.Anatomy.Skull * size, Motion.Palette(hen, walk, i * step)[hen.Anatomy["Head"]]);
+    }
+
+    [Fact]
+    public void ChicksWearDownAndNoComb()
+    {
+        var recipe = Species.Get("Rooster");
+        recipe.Youth = 1;
+        var chick = Animal.Generate(recipe);
+        Assert.Equal(recipe.DownColor, chick.Individual.CoatColor);
+        Assert.Equal(0, chick.Individual.Comb + chick.Individual.Wattles + chick.Individual.Sickles);
+        Assert.True(chick.Individual.Size < recipe.Size / 2);
+    }
+
+    /// <summary>Beak, comb and toes stand clear of the body, so inside-out ones would show.</summary>
+    [Theory, MemberData(nameof(Birds))]
+    public void PartsOfBirdsAreNotInsideOut(string species)
+    {
+        var recipe = Species.Get(species);
+        recipe.Style = AnimalStyle.LowPoly;
+        var mesh = Animal.Generate(recipe).Lods[0].Mesh;
+        var groups = Enumerable.Range(0, mesh.TriangleCount).Select(i => (A: mesh.Vertices[mesh.Indices[i * 3]], B: mesh.Vertices[mesh.Indices[i * 3 + 1]], C: mesh.Vertices[mesh.Indices[i * 3 + 2]]))
+            .Where(t => Vector3.Max(t.A.Position, Vector3.Max(t.B.Position, t.C.Position)).Y < recipe.Size * 0.05f).ToList();
+        Assert.NotEmpty(groups);
+        // Upward faces of the feet must lie above downward ones.
+        float up = groups.Where(t => t.A.Normal.Y > 0.7f).Average(t => t.A.Position.Y), down = groups.Where(t => t.A.Normal.Y < -0.7f).Select(t => t.A.Position.Y).DefaultIfEmpty(0).Average();
+        Assert.True(up > down);
+    }
+
+    [Fact]
+    public void SlidersOnlyShowUpWhereTheyDoSomething()
+    {
+        AnimalRecipe hen = Species.Get("Chicken"), cow = Species.Get("Cow");
+        AnimalParameter Of(string key) => AnimalParameters.All.First(p => p.Key == key);
+        Assert.True(Of("Udder").Fits(cow) && !Of("Udder").Fits(hen));
+        Assert.True(Of("Comb").Fits(hen) && !Of("Comb").Fits(cow));
+        Assert.True(Of("NeckLength").Fits(hen) && Of("NeckLength").Fits(cow));
     }
 
     // ---------------------------------------------------------------- files

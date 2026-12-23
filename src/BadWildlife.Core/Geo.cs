@@ -43,6 +43,13 @@ public static class Geo
         static float ToLinear(uint c) => SrgbToLinear(c / 255f);
     }
 
+    /// <summary>Mixes two hex colours as they look, not as light.</summary>
+    public static string MixHex(string a, string b, float share)
+    {
+        Vector3 x = Color(a), y = Color(b);
+        return "#" + string.Concat(Enumerable.Range(0, 3).Select(i => ((int)MathF.Round((LinearToSrgb(x[i]) * (1 - share) + LinearToSrgb(y[i]) * share) * 255)).ToString("X2", CultureInfo.InvariantCulture)));
+    }
+
     public static float SrgbToLinear(float c) => c <= 0.04045f ? c / 12.92f : MathF.Pow((c + 0.055f) / 1.055f, 2.4f);
     public static float LinearToSrgb(float c) =>
         Math.Clamp(c <= 0.0031308f ? c * 12.92f : 1.055f * MathF.Pow(c, 1 / 2.4f) - 0.055f, 0, 1);

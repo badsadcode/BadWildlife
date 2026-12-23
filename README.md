@@ -2,19 +2,20 @@
 
 Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad ideas receive suspiciously serious engineering.
 
-![Thirty-two animals in both styles](docs/images/animals.png)
+![Thirty-eight animals in both styles](docs/images/animals.png)
 
 - **Woods and mountains:** deer, reindeer, moose, bison, ibex, boar, fox, wolf, lynx, bear, polar bear, rabbit
 - **Hot places:** lion, lioness, tiger, zebra, giraffe, rhino
 - **Farm:** horse, donkey, cow, bull, buffalo, sheep, ram, goat, pig, camel, llama, alpaca, dog, cat
+- **Farm birds:** chicken, rooster, duck, goose, turkey, pigeon; `Youth` makes the chicks
 
 Each has:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
-- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur
-- looping idle, walk, trot, run, eat and look-around, and a death that plays once
+- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, birds 900 to 1,400)
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur; birds need only 16
+- looping idle, walk, trot (not birds or rabbits), run, eat and look-around, and a death that plays once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -24,7 +25,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [twelve wild ones](docs/images/wild.png), [the cats up close](docs/images/cats.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
+More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [twelve wild ones](docs/images/wild.png), [the cats up close](docs/images/cats.png), [the birds](docs/images/birds.png), [birds in motion](docs/images/birds_moving.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -62,6 +63,18 @@ They all stay sharp without a texture: their outlines are cut into the mesh, and
 
 **Antler shovels** flattens a stag's antlers into a moose's, and **Nose horn** grows a rhino's pair. **Mane colour** gives neck, breast and cheeks the hair colour; with long, dense neck fur that is a lion.
 
+## Birds
+
+A bird is a different body: two legs, folded wings, a beak and a short stiff tail. The app shows only the sliders that do something for the animal you picked.
+
+- **Comb**, **Wattles** and **Snood** dress a rooster or a turkey. **Bare face** is a red patch around the eye, or at 1 a bald head and neck.
+- The **Muzzle** sliders shape the beak. **Flat bill** and **Webbed feet** make waterfowl.
+- **Tail spread** opens the tail into a turkey's fan, **Tail folded up** gives a hen's tent, and **Sickle feathers** arch over a rooster's.
+- **Head colour**, **Neck ring**, **Neck colour**, **Breast colour** and **Wing bar** paint a mallard or a pigeon.
+- **Head bob** holds the head still over the ground while the body walks on; **Waddle** rolls it from foot to foot.
+
+Birds wear no fur, so they have one material and no texture. They do not fly: the wings lift a little when they run, shuffle and fall.
+
 ## Other parts
 
 - **Curl** bends a tail upwards; past 360 it is a pig's corkscrew.
@@ -72,7 +85,7 @@ They all stay sharp without a texture: their outlines are cut into the mesh, and
 - **Tip brush** puts a lynx's tufts on the ears.
 - **Beard**, **Standing mane**, **Shoulder cross** and **Eye rings** do what they say.
 
-They work on every animal. A bearded cat is your own responsibility.
+They work on every four-legged animal. A bearded cat is your own responsibility.
 
 ## Command line
 
@@ -90,7 +103,7 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`. Rabbits hop and have no trot. Godot reads the ending and loops them; `Death` plays once and should hold its last frame.
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`. Rabbits and birds have no trot. Godot reads the ending and loops them; `Death` plays once and should hold its last frame.
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
@@ -99,7 +112,9 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 `AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` (ears, eyes, antlers, hooves…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
-A new four-legged animal is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs).
+`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared.
+
+A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs).
 
 ## Tests
 
@@ -107,4 +122,4 @@ A new four-legged animal is a new preset in [Species.cs](src/BadWildlife.Core/Sp
 dotnet test -c Release
 ```
 
-They take about five minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, swinging fur and the exported files.
+They take six to twelve minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, swinging fur and the exported files.

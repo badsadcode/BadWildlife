@@ -30,11 +30,11 @@ internal static class Sway
         int hips = a["Hips"];
         var tailPoint = a.TailRoot + a.TailDirection * r.TailLength * 0.5f - a[hips];
         var root = world.Select(w => Vector3.Transform(tailPoint, w[hips])).ToArray();
-        for (int i = 1; i <= Anatomy.TailBones; i++)
+        for (int i = 1; i <= a.TailBones; i++)
         {
             var lag = Trail(root, natural * (1.25f - 0.17f * i));
             float share = r.FurSway * (0.4f + 0.4f * i) / 4 / MathF.Max(r.TailLength, 0.25f);
-            float limit = TailLimit / Anatomy.TailBones;
+            float limit = TailLimit / a.TailBones;
             for (int f = 0; f < count; f++)
             {
                 float pitch = Soft((lag[f].Z * a.TailDirection.Y - lag[f].Y * a.TailDirection.Z) * share, limit), yaw = Soft(-lag[f].X * share, limit);
