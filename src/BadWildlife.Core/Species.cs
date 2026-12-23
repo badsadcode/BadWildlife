@@ -133,7 +133,35 @@ public static class Species
             InnerEarColor = "#D9A596", NoseColor = "#4A2F2B", HornColor = "#DCCFB2", FootColor = "#2B2522",
             BellyHeight = 0.12f, BackStripe = 0, SockHeight = 0.42f, FaceMask = 0, MuzzleBand = 0.20f, Blaze = 0.6f, Bib = 0, TailTip = 0.35f, Mottle = 0.1f, Patches = 0.45f, PatchSize = 0.34f,
         },
+        Sheep("Sheep", 0.70f, r => { }),
+        Sheep("Ram", 0.78f, r =>
+        {
+            (r.HornLength, r.HornThickness, r.HornSplay, r.HornTilt, r.HornCurl) = (0.92f, 0.062f, 27, 30, 385);
+            (r.NeckThickness, r.ChestWidth, r.HeadSize, r.EarTilt) = (0.15f, 0.40f, 0.135f, 20);
+        }),
     ];
+
+    private static AnimalRecipe Sheep(string name, float size, Action<AnimalRecipe> change)
+    {
+        var r = new AnimalRecipe
+        {
+            Name = name, Species = name, Size = size, TriangleBudget = 2000,
+            BodyLength = 0.88f, ChestDepth = 0.48f, ChestWidth = 0.36f, WaistDepth = 0.46f, HipHeight = 1.0f, HipWidth = 0.36f,
+            LegThickness = 0.042f, ThighSize = 0.14f, WristHeight = 0.26f, HockHeight = 0.33f, HockBack = 0.06f, HindSet = -0.05f, KneeBend = 0.30f, ElbowBend = 0.2f,
+            Foot = FootKind.Hoof, FootSize = 0.048f,
+            NeckLength = 0.42f, NeckAngle = 42, NeckThickness = 0.125f,
+            HeadSize = 0.125f, HeadAngle = 38, MuzzleLength = 0.20f, MuzzleThickness = 0.074f, MuzzleTaper = 0.82f, Brow = 0.1f, Cheeks = 0.3f, Nostrils = 1, EyeSize = 0.026f, EyesForward = 0.15f,
+            EarLength = 0.19f, EarWidth = 0.052f, EarSplay = 98, EarTilt = 30, EarSet = 0.2f, EarRoundness = 0.5f,
+            TailLength = 0.20f, TailThickness = 0.055f, TailAngle = 82, TailBrush = 0.5f,
+            SpineFlex = 0.4f, StrideLength = 0.95f,
+            FurShare = 0, Wool = 0.085f, WoolLumps = 0.13f,
+            CoatColor = "#2B2523", BackColor = "#2B2523", BellyColor = "#2B2523", LegColor = "#2B2523", MuzzleColor = "#1F1A19",
+            InnerEarColor = "#6B4F48", NoseColor = "#0E0B0A", EyeColor = "#2E1D0E", HornColor = "#B9A17A", FootColor = "#171312",
+            BellyHeight = 0, BackStripe = 0, SockHeight = 0, FaceMask = 0, Bib = 0, Mottle = 0.12f,
+        };
+        change(r);
+        return r;
+    }
 
     public static AnimalRecipe Get(string name) =>
         All.FirstOrDefault(s => s.Species.Equals(name, StringComparison.OrdinalIgnoreCase))?.Clone()

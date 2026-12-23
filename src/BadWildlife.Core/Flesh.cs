@@ -98,6 +98,18 @@ public static class Flesh
                 f.Add(Part.Foot, heel, fs * 0.5f, new(foot.X, fs * 0.46f, leg.Toe.Z - fs * 0.46f), fs * 0.46f, 1.35f, 0.03f, leg.Foot, leg.Foot);
             }
         }
+        if (r.Wool > 0.004f)
+        {
+            // A thin edge at the head and none below the elbows and knees.
+            var upper = a.Legs.Select(l => l.Upper).ToHashSet();
+            f.Fleece(r.Wool, r.WoolLumps, (part, from, to) => part switch
+            {
+                Part.Torso => (1, 1),
+                Part.Neck => (1, to == head ? 0.35f : 1),
+                Part.Leg when upper.Contains(from) => (0.9f, 0.45f),
+                _ => (0, 0),
+            });
+        }
         return f;
     }
 }

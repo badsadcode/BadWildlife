@@ -86,6 +86,8 @@ public static class AnimalParameters
         new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f),
         new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f),
         new("FurSway", "Bounce, with tail", "Fur", 0, 2, 0.01f, 0.2f),
+        new("Wool", "Wool", "Fur", 0, 0.25f, 0.005f, 0.3f),
+        new("WoolLumps", "Wool lumps", "Fur", 0.06f, 0.3f, 0.005f, 0.1f),
         new("ManeLength", "Long mane", "Fur", 0, 0.7f, 0.01f, 0.25f),
         new("TailHair", "Long tail hair", "Fur", 0, 1, 0.01f, 0.2f),
         new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f),
@@ -166,6 +168,7 @@ public static class AnimalParameters
             r.AntlerSize *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
             r.HornLength *= MathF.Max(0, 1 - y * 1.6f);
+            r.Wool *= Lerp(1, 0.4f);
             r.Udder *= MathF.Max(0, 1 - y * 2);
         }
         return r;

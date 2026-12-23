@@ -93,6 +93,7 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Eyes", r => r.EyeColor, (r, c) => r.EyeColor = c);
         yield return Row("Horn, claws", r => r.HornColor, (r, c) => r.HornColor = c);
         yield return Row("Long hair", r => r.HairColor, (r, c) => r.HairColor = c);
+        yield return Row("Wool", r => r.WoolColor, (r, c) => r.WoolColor = c);
         yield return Row("Patches", r => r.PatchColor, (r, c) => r.PatchColor = c);
         yield return Row("Blaze", r => r.BlazeColor, (r, c) => r.BlazeColor = c);
         yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c);

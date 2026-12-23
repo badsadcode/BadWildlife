@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 
 namespace BadWildlife.Core;
 
-public enum Part { Torso, Neck, Head, Muzzle, Leg, Foot, Udder }
+public enum Part { Torso, Neck, Head, Muzzle, Leg, Foot, Udder, Wool }
 
 /// <summary>
 /// The animal's flesh as a signed distance field: rounded cones melted together. Only the left half (x ≥ 0) is described;
@@ -18,6 +18,8 @@ public sealed class Field
         float LengthSquared, float Slope, float A2, float InverseLengthSquared, float Scale);
 
     private readonly List<Cone> _cones = [];
+    /// <summary>Depth and size of the lumps in the wool; no wool if 0.</summary>
+    private float _lumpDepth, _lumpSize;
     public int BoneCount { get; }
     public Vector3 Min { get; private set; } = new(float.MaxValue);
     public Vector3 Max { get; private set; } = new(float.MinValue);
@@ -38,12 +40,56 @@ public sealed class Field
     public void Ball(Part part, Vector3 center, float radius, float flat, float blend, int bone) =>
         Add(part, center, radius, center + Vector3.UnitZ * 1e-4f, radius, flat, blend, bone, bone);
 
+    /// <summary>Wraps the flesh that <paramref name="covers"/> picks (by part and bones) in a lumpy fleece. Call it last.</summary>
+    /// <param name="covers">Share of the thickness at both ends of a shape; 0 for a bare one.</param>
+    public void Fleece(float thickness, float lumpSize, Func<Part, int, int, (float A, float B)> covers)
+    {
+        (_lumpDepth, _lumpSize) = (MathF.Min(thickness * 0.8f, lumpSize * 0.35f), lumpSize);
+        foreach (var c in _cones.ToArray())
+        {
+            var (a, b) = covers(c.Part, c.BoneA, c.BoneB);
+            if (a <= 0) continue;
+            float ra = c.RadiusA + thickness * a, rb = c.RadiusB + thickness * b;
+            // As thick at the sides as on top, although the shape is flattened.
+            float flat = ((c.RadiusA + c.RadiusB) * c.Flat + thickness * (a + b)) / (ra + rb);
+            Vector3 from = c.A with { X = c.A.X * c.Flat }, to = c.A + c.Axis;
+            Add(Part.Wool, from, ra, to with { X = to.X * c.Flat }, rb, flat, 0.05f, c.BoneA, c.BoneB);
+        }
+    }
+
+    /// <summary>How far a point lies in the creases of the wool: 0 on top of a lump, 1 between lumps.</summary>
+    public float Crease(Vector3 p)
+    {
+        // Round lumps around one random point per grid cell.
+        p = p with { X = MathF.Abs(p.X) } / _lumpSize;
+        int x0 = (int)MathF.Floor(p.X), y0 = (int)MathF.Floor(p.Y), z0 = (int)MathF.Floor(p.Z);
+        float nearest = 1;
+        for (int z = z0 - 1; z <= z0 + 1; z++)
+            for (int y = y0 - 1; y <= y0 + 1; y++)
+                for (int x = x0 - 1; x <= x0 + 1; x++)
+                {
+                    uint h = (uint)(x * 73856093 ^ y * 19349663 ^ z * 83492791);
+                    h = (h ^ h >> 15) * 0x2C1B3C6D;
+                    h = (h ^ h >> 12) * 0x297A2D39;
+                    h ^= h >> 15;
+                    var point = new Vector3(x + 0.15f + 0.7f * (h & 1023) / 1023f, y + 0.15f + 0.7f * (h >> 10 & 1023) / 1023f, z + 0.15f + 0.7f * (h >> 20 & 1023) / 1023f);
+                    nearest = MathF.Min(nearest, Vector3.DistanceSquared(p, point));
+                }
+        return nearest;
+    }
+
     public float Distance(Vector3 p)
     {
         float d = 1e6f;
+        float crease = -1;
         foreach (ref readonly var c in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_cones))
         {
             float e = Distance(c, p);
+            if (c.Part == Part.Wool)
+            {
+                // Farther away the shallowest answer is good enough, and much quicker.
+                if (MathF.Abs(e) < 0.08f) e += _lumpDepth * (crease < 0 ? crease = Crease(p) : crease);
+            }
             float h = MathF.Max(c.Blend - MathF.Abs(d - e), 0) / c.Blend;
             d = MathF.Min(d, e) - h * h * c.Blend * 0.25f;
         }

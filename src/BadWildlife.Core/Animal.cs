@@ -148,6 +148,8 @@ public sealed class Animal
             var n = field.Normal(p);
             field.Describe(p, unused, part);
             float shade = coat.Mottle(p) * Shade(field, p, n);
+            float wool = part[(int)Part.Wool];
+            if (wool > 0.3f) shade *= 1 - 0.45f * wool * Coat.Smooth(0.15f, 0.6f, field.Crease(p));
             var color = coat.Pattern(p, n, part) * shade;
             left[i] = right[i] = builder.Add(new(p, n, color, joints, weights));
             if (rim) continue;

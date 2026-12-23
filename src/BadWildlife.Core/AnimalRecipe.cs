@@ -115,6 +115,12 @@ public sealed class AnimalRecipe
     /// <summary>Shaggy all over, except face and lower legs.</summary>
     public float BodyFur { get; set; }
 
+    // Wool is part of the body's shape, not hair on top of it.
+    /// <summary>Thickness of a fleece on body, neck and upper legs.</summary>
+    public float Wool { get; set; }
+    /// <summary>Size of its lumps.</summary>
+    public float WoolLumps { get; set; } = 0.13f;
+
     // Long hair: locks that hang down. They share the fur's triangles.
     /// <summary>A mane that falls over one side of the neck, with a forelock.</summary>
     public float ManeLength { get; set; }
@@ -165,6 +171,7 @@ public sealed class AnimalRecipe
     public string HairColor { get; set; } = "#1E1715";
     public string BlazeColor { get; set; } = "#EDE6DA";
     public string PatchColor { get; set; } = "#EFE9DD";
+    public string WoolColor { get; set; } = "#E4DAC6";
     public string FootColor { get; set; } = "#2A2320";
     /// <summary>How far up the sides the belly colour reaches.</summary>
     public float BellyHeight { get; set; } = 0.25f;

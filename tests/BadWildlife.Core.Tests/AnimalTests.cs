@@ -97,6 +97,7 @@ public class AnimalTests
     public void FurStaysInsideItsShareAndDisappearsFarAway(string species)
     {
         var recipe = Species.Get(species);
+        if (recipe.FurShare == 0) { Assert.All(Animal.Generate(recipe).Lods, l => Assert.Null(l.Fur)); return; }
         foreach (var style in Enum.GetValues<AnimalStyle>())
         {
             recipe.Style = style;
@@ -116,6 +117,7 @@ public class AnimalTests
     public void TuftsStayRootedWhileRunning(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
+        if (animal.Individual.FurShare == 0) { Assert.Null(animal.Lods[0].Fur); return; } // wool is part of the body
         var run = Clip(animal, "Run");
         for (int f = 0; f < 4; f++)
         {
@@ -183,6 +185,26 @@ public class AnimalTests
         recipe.Youth = 0;
         recipe.HornLength = 0;
         Assert.NotEqual(horned.Lods[0].Bounds(), Animal.Preview(recipe).Lods[0].Bounds());
+    }
+
+    /// <summary>A fleece makes the body bigger but leaves face and lower legs bare, and costs no extra triangles or draw call.</summary>
+    [Fact]
+    public void WoolCoversTheBodyButNotTheFace()
+    {
+        var recipe = Species.Get("Sheep");
+        recipe.Individuality = 0;
+        var woolly = Animal.Preview(recipe);
+        recipe.Wool = 0;
+        var shorn = Animal.Preview(recipe);
+        Assert.Null(woolly.Lods[0].Fur);
+        Assert.True(woolly.Lods[0].TriangleCount <= recipe.TriangleBudget);
+        float size = recipe.Size;
+        float nose = woolly.Anatomy.Nose.Z * size - 0.02f, hips = woolly.Anatomy.HipZ * size;
+        Assert.InRange(Width(woolly, p => MathF.Abs(p.Z - hips) < 0.1f && p.Y > size * 0.6f) / Width(shorn, p => MathF.Abs(p.Z - hips) < 0.1f && p.Y > size * 0.6f), 1.1f, 1.9f);
+        Assert.InRange(Width(woolly, p => p.Z > nose) / Width(shorn, p => p.Z > nose), 0.8f, 1.2f);
+        Assert.InRange(Width(woolly, p => p.Y < size * 0.2f) / Width(shorn, p => p.Y < size * 0.2f), 0.9f, 1.1f);
+
+        static float Width(Animal animal, Func<Vector3, bool> where) => animal.Lods[0].Mesh.Vertices.Where(v => where(v.Position)).Max(v => v.Position.X);
     }
 
     [Theory]

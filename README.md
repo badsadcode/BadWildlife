@@ -2,9 +2,9 @@
 
 Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad ideas receive suspiciously serious engineering.
 
-![Eight animals in both styles](docs/images/animals.png)
+![Ten animals in both styles](docs/images/animals.png)
 
-Deer, fox, wolf, bear, boar, rabbit, horse and cow, each with:
+Deer, fox, wolf, bear, boar, rabbit, horse, cow, sheep and ram, each with:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
@@ -20,7 +20,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
+More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -41,6 +41,10 @@ Tufts are flat cards rooted in the skin. They take their colour and light from t
 Tufts cover skin well where they are dense. A small share spread over a whole body looks moth-eaten: prefer one or two regions.
 
 **Bounce, with tail** sets how much hair and tail lag behind and swing back; 0 keeps them stiff and leaves the extra bones out. The swing is baked into the clips, so it works in any engine without a script or shader. It answers the clip, not the game: a sudden turn or a gust of wind does nothing.
+
+## Wool
+
+**Wool** thickens the body, neck and upper legs into a lumpy fleece. It is part of the body's shape, so it needs no texture, no second material and no extra triangles, and it is there at every level of detail. **Wool lumps** sets the size of the lumps; small ones need a bigger budget to show. With wool at 0 you get a shorn sheep.
 
 ## Horns and patches
 
