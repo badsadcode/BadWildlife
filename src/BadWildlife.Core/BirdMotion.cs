@@ -13,6 +13,9 @@ public static partial class Motion
         public float HeadPitch, HeadYaw, HeadRoll;
         /// <summary>0 folded, 1 held well away from the body.</summary>
         public float Wings;
+        /// <summary>1 opens the wings out to the sides, at <see cref="Beat"/> above level.</summary>
+        public float Spread, Beat;
+        public float Jaw;
         public float TailLift, TailSwing;
     }
 
@@ -20,7 +23,7 @@ public static partial class Motion
     {
         var walk = new Gait { Beat = [0f, 0.5f], HindGround = 0.62f, Stride = 1.05f, Froude = 0.10f, Lift = 0.13f, Crouch = 0.03f, Bounce = 0.018f, BouncePhase = 0.31f };
         var run = new Gait { Beat = [0f, 0.5f], HindGround = 0.40f, Stride = 2.0f, Froude = 1.0f, Lift = 0.17f, Crouch = 0.09f, Bounce = 0.045f, BouncePhase = 0.45f, Aerial = true };
-        return [BirdIdle(a), BirdMove(a, "Walk", walk), BirdMove(a, "Run", run), BirdEat(a), BirdLook(a), BirdDie(a, body)];
+        return [BirdIdle(a), BirdMove(a, "Walk", walk), BirdMove(a, "Run", run), BirdEat(a), BirdLook(a), BirdFlap(a), .. a.Recipe.Crows ? [BirdCrow(a)] : Array.Empty<Clip>(), BirdDie(a, body)];
     }
 
     private static Clip BirdMove(Anatomy a, string name, Gait g)
@@ -131,6 +134,60 @@ public static partial class Motion
         });
     }
 
+    /// <summary>Rears up on its toes and beats its wings a few times without leaving the ground, then folds them and shakes its tail.</summary>
+    private static Clip BirdFlap(Anatomy a)
+    {
+        const int Beats = 5;
+        const float Rise = 0.45f, Settle = 1.0f;
+        float beat = 1 / Math.Clamp(2.9f * MathF.Pow(a.Recipe.Size, -0.25f), 2.5f, 4.2f), duration = Rise + Beats * beat + Settle; // big wings beat slower
+        return Sample(a, "Flap", duration, 0, t =>
+        {
+            float now = t * duration, count = (now - Rise) / beat, after = (now - Rise - Beats * beat) / Settle;
+            float up = Ease(now / Rise) * (1 - Ease(after / 0.45f)), spread = Ease((now - Rise * 0.45f) / (Rise * 0.55f)) * (1 - Ease(after / 0.35f));
+            float stroke = MathF.Cos(MathF.Tau * Math.Clamp(count, 0, Beats));
+            var body = new Body { Pitch = -0.30f * up, Lift = (0.05f * up - 0.02f * stroke * spread) * LegLength(a) - 0.10f * Bump(t, 0.05f, 0.05f) * LegLength(a) };
+            return Perch(a, body, new Bird
+            {
+                Head = Carried(a, body) + new Vector3(0, 0.04f, 0.10f) * a.Recipe.NeckLength * up,
+                HeadPitch = -0.06f * up,
+                Spread = spread,
+                Beat = 0.30f + 0.66f * stroke,
+                TailLift = 0.20f * up,
+                TailSwing = Hold(after, 0.40f, 0.95f, 0.12f) * MathF.Sin(after * MathF.Tau * 4) * 0.25f,
+            }, Tiptoe(up));
+        }, lively: true);
+    }
+
+    /// <summary>Two beats of the wings, then cock-a-doodle-doo with the neck stretched and the beak open.</summary>
+    private static Clip BirdCrow(Anatomy a) => Sample(a, "Crow", 4, 0, t =>
+    {
+        float neck = a.Recipe.NeckLength, leg = LegLength(a);
+        float flourish = Hold(t, 0.04f, 0.29f, 0.065f), stand = Hold(t, 0.06f, 0.86f, 0.10f), stretch = Hold(t, 0.27f, 0.82f, 0.07f);
+        float cock = Hold(t, 0.34f, 0.39f, 0.02f), doodle = Hold(t, 0.41f, 0.45f, 0.02f) * 0.7f + Hold(t, 0.47f, 0.53f, 0.02f) * 0.85f, doo = Hold(t, 0.55f, 0.77f, 0.03f);
+        float call = MathF.Max(cock, MathF.Max(doodle, doo));
+        var body = new Body { Pitch = -0.26f * stand + 0.10f * doo, Lift = 0.03f * stand * leg };
+        return Perch(a, body, new Bird
+        {
+            Head = Carried(a, body) + new Vector3(0, 0.16f * stretch + 0.06f * call, 0.06f * stretch + 0.10f * call + 0.24f * doo) * neck,
+            HeadPitch = -0.12f * stretch - 0.62f * call + MathF.Sin(t * MathF.Tau * 36) * 0.03f * doo,
+            Jaw = call,
+            Spread = flourish,
+            Beat = 0.30f + 0.62f * MathF.Cos(MathF.Tau * (t - 0.09f) / 0.075f),
+            Wings = 0.12f * stretch,
+            TailLift = 0.10f * stand - 0.12f * doo,
+            TailSwing = Hold(t, 0.86f, 0.98f, 0.03f) * MathF.Sin(t * MathF.Tau * 16) * 0.2f,
+        }, Tiptoe(0.6f * stand));
+    }, lively: true);
+
+    /// <summary>Where the trunk takes the head if the neck stays as it is.</summary>
+    private static Vector3 Carried(Anatomy a, in Body body)
+    {
+        var arm = a[a["Head"]] - a[a["Hips"]];
+        return new Vector3(body.Sway, body.Lift, 0) + Vector3.Transform(arm, Turn(body.Pitch, body.Yaw)) - arm;
+    }
+
+    private static Foot[] Tiptoe(float up) => [new(default, 0.30f * up, 0), new(default, 0.30f * up, 0)];
+
     private static Clip BirdDie(Anatomy a, AnimalMesh body)
     {
         var death = new Death(a, body);
@@ -170,7 +227,28 @@ public static partial class Motion
 
         pose.Rotations[a["Tail1"]] = Turn(bird.TailLift, bird.TailSwing);
         foreach (int sign in (ReadOnlySpan<int>)[1, -1])
-            pose.Rotations[a[sign > 0 ? "WingL" : "WingR"]] = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -0.75f * sign * bird.Wings) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.1f * sign * bird.Wings);
+        {
+            var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -0.75f * sign * bird.Wings) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.1f * sign * bird.Wings);
+            if (bird.Spread > 0) turn = Quaternion.Slerp(turn, Open(a, bird.Beat, sign), bird.Spread);
+            pose.Rotations[a[sign > 0 ? "WingL" : "WingR"]] = turn;
+        }
+        if (a.Find("Jaw") is >= 0 and var jaw) pose.Rotations[jaw] = Turn(0.80f * bird.Jaw, 0);
         return pose;
+    }
+
+    /// <summary>Turns the folded wing, which points back along the flank, straight out: its outside becomes the top, its lower edge the front.</summary>
+    private static Quaternion Open(Anatomy a, float beat, int sign)
+    {
+        var (_, ahead, above) = a.Trunk;
+        var (sin, cos) = MathF.SinCos(beat);
+        var along = Vector3.Normalize(new Vector3(cos, sin, 0) - ahead * 0.18f);
+        // The front edge leads: down in the downstroke, up in the upstroke.
+        var top = Geo.SafeNormalize(new Vector3(-sin, cos, 0) + ahead * 0.12f - along * Vector3.Dot(new Vector3(-sin, cos, 0) + ahead * 0.12f, along), Vector3.UnitY);
+        var edge = Vector3.Cross(-along, top);
+        // Rows of a matrix are where the axes go: first from the folded wing's axes to the world's, then to the open wing's.
+        var folded = new Matrix4x4(1, 0, 0, 0, 0, above.Y, above.Z, 0, 0, ahead.Y, ahead.Z, 0, 0, 0, 0, 1);
+        var open = new Matrix4x4(top.X, top.Y, top.Z, 0, edge.X, edge.Y, edge.Z, 0, -along.X, -along.Y, -along.Z, 0, 0, 0, 0, 1);
+        var q = Quaternion.Normalize(Quaternion.CreateFromRotationMatrix(Matrix4x4.Transpose(folded) * open));
+        return sign > 0 ? q : new Quaternion(q.X, -q.Y, -q.Z, q.W);
     }
 }

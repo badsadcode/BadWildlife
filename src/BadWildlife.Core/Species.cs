@@ -569,7 +569,7 @@ public static class Species
         (r.NeckLength, r.NeckAngle, r.NeckThickness, r.NeckDip, r.HeadSize, r.EyeSize) = (0.42f, 70, 0.090f, 0.04f, 0.115f, 0.026f);
         (r.MuzzleLength, r.MuzzleThickness, r.MuzzleTaper, r.Bill, r.HeadAngle) = (0.185f, 0.060f, 0.78f, 1, 4);
         (r.Comb, r.Wattles, r.BareFace) = (0, 0, 0);
-        (r.TailLength, r.TailAngle, r.TailFan, r.TailTent) = (0.30f, -14, 46, 0.1f);
+        (r.TailLength, r.TailAngle, r.TailFan, r.TailTent) = (0.44f, -16, 62, 0.35f);
         (r.WingLength, r.WingDepth, r.Hackle, r.BreastPatch) = (1.00f, 0.42f, 0, 0);
         (r.HeadBob, r.Waddle, r.StrideLength, r.EyeColor) = (0.35f, 1, 1, "#1A120D");
     }

@@ -29,6 +29,14 @@ internal sealed partial class Features
         float thick = _r.MuzzleThickness, bill = _r.Bill, wide = thick * _r.MuzzleTaper;
         var root = a.Nose - forward * (_r.MuzzleLength + _r.HeadSize * 0.15f);
         float length = Vector3.Distance(root, a.Nose);
+        if (a.Find("Jaw") is >= 0 and var jaw && detail >= 1)
+        {
+            // Two halves that open; the lower one is shorter and tucked under the upper.
+            int around = detail switch { 3 => 5, 2 => 4, _ => 3 };
+            Tube([At(0, 1, 0.72f, 0.28f), At(0.5f, 0.80f, 0.62f, 0.30f)], around, (_, _) => coat.Beak, a.Nose, coat.Beak * 0.8f, _head, Whole);
+            Tube([At(0, 0.85f, 0.45f, -0.42f) with { Joints = (uint)jaw }], around, (_, _) => coat.Beak * 0.8f, root + forward * length * 0.86f - up * thick * 0.22f, coat.Beak * 0.75f, (uint)jaw, Whole);
+            return;
+        }
         var rings = new List<Ring> { At(0, 1, 1, 0) };
         if (detail >= 1) rings.Add(At(0.5f, Mix(0.80f, 1.15f), Mix(0.80f, 0.42f), Mix(0.10f, -0.05f)));
         if (detail >= 2 && bill > 0.3f || detail == 0 && bill > 0.5f) rings.Add(At(0.86f, Mix(0.4f, 1.25f), Mix(0.45f, 0.24f), 0));
@@ -61,11 +69,12 @@ internal sealed partial class Features
 
     private void Wattle()
     {
+        uint bone = a.Find("Jaw") is >= 0 and var jaw ? (uint)jaw : _head; // they hang from the jaw
         float hs = _r.HeadSize, size = hs * 0.95f * _r.Wattles;
         var at = a.Skull + a.HeadForward * hs * 0.72f - a.HeadUp * hs * 0.42f + Vector3.UnitX * hs * 0.24f;
         var down = -Vector3.UnitY;
-        var list = new List<Ring> { new(at, Vector3.UnitX * hs * 0.12f, Vector3.UnitZ * size * 0.25f, _head, Whole), new(at + down * size * 0.75f, Vector3.UnitX * hs * 0.15f, Vector3.UnitZ * size * 0.38f, _head, Whole) };
-        Tube(list, 4, (_, _) => coat.Comb, at + down * size * 1.15f, coat.Comb, _head, Whole);
+        var list = new List<Ring> { new(at, Vector3.UnitX * hs * 0.12f, Vector3.UnitZ * size * 0.25f, bone, Whole), new(at + down * size * 0.75f, Vector3.UnitX * hs * 0.15f, Vector3.UnitZ * size * 0.38f, bone, Whole) };
+        Tube(list, 4, (_, _) => coat.Comb, at + down * size * 1.15f, coat.Comb, bone, Whole);
     }
 
     /// <summary>Hangs over the beak and down one side of it.</summary>

@@ -17,7 +17,8 @@ namespace BadWildlife.App;
 public sealed partial class MainWindow : Window
 {
     private static readonly FilePickerFileType RecipeType = new("BadWildlife recipe") { Patterns = ["*.wildlife.json"] };
-    private static readonly string[] ClipNames = ["Rest", "Idle", "Walk", "Trot", "Run", "Eat", "Look", "Death"];
+    /// <summary>The buttons are the list of clips, so that a button cannot play another one's.</summary>
+    private readonly string[] _clipNames;
     private static readonly float[] Speeds = [0, 0.25f, 1];
 
     private readonly EditorSession _session = new();
@@ -31,6 +32,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _clipNames = [.. ClipList.Items.OfType<ListBoxItem>().Select(i => (string)i.Content!)];
         BuildTiles();
         BudgetBox.Minimum = AnimalParameters.MinimumBudget;
         BudgetBox.Maximum = AnimalParameters.MaximumBudget;
@@ -49,7 +51,7 @@ public sealed partial class MainWindow : Window
             RefreshSpecies();
             Shuffle();
         };
-        ClipList.SelectionChanged += (_, _) => { Viewport.Playing = ClipNames[Math.Max(ClipList.SelectedIndex, 0)]; ShowStats(); };
+        ClipList.SelectionChanged += (_, _) => { Viewport.Playing = _clipNames[Math.Max(ClipList.SelectedIndex, 0)]; ShowStats(); };
         ClipList.SelectedIndex = 2;
         SpeedList.SelectionChanged += (_, _) => Viewport.Speed = Speeds[Math.Max(SpeedList.SelectedIndex, 0)];
         SpeedList.SelectedIndex = 2;
@@ -190,10 +192,10 @@ public sealed partial class MainWindow : Window
     private void ShowStats()
     {
         if (_session.Animal is not { } animal) return;
-        // Not every animal has every clip: rabbits hop and never trot.
-        for (int i = 1; i < ClipNames.Length; i++)
-            if (ClipList.ContainerFromIndex(i) is { } item) item.IsVisible = animal.Clips.Any(c => c.Name == ClipNames[i]);
-        if (Viewport.Playing == "Trot" && animal.Clips.All(c => c.Name != "Trot")) { ClipList.SelectedIndex = Array.IndexOf(ClipNames, "Walk"); return; }
+        // Not every animal has every clip: rabbits hop and never trot, only roosters crow.
+        for (int i = 1; i < _clipNames.Length; i++)
+            if (ClipList.ContainerFromIndex(i) is { } item) item.IsVisible = animal.Clips.Any(c => c.Name == _clipNames[i]);
+        if (Viewport.Playing != "Rest" && animal.Clips.All(c => c.Name != Viewport.Playing)) { ClipList.SelectedIndex = Array.IndexOf(_clipNames, "Walk"); return; }
         var parts = new List<string>();
         if (LodList.SelectedIndex == 3) parts.AddRange(animal.Lods.Select(l => $"{l.Label}: {l.TriangleCount:N0} triangles, {Range(l)}"));
         else

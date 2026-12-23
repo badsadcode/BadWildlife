@@ -230,6 +230,8 @@ public sealed class AnimalRecipe
     // Movement
     /// <summary>Hoppers and birds do not trot.</summary>
     public bool Trots => Body == BodyKind.Beast && Gait == GaitKind.Stride;
+    /// <summary>Whatever is dressed as a grown rooster crows, and has a beak that opens.</summary>
+    public bool Crows => Body == BodyKind.Bird && Sickles > 0.3f && Comb > 0.3f;
     public GaitKind Gait { get; set; }
     /// <summary>Longer or shorter steps; the speed follows.</summary>
     public float StrideLength { get; set; } = 1;

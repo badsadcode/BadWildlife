@@ -255,9 +255,9 @@ public static partial class Motion
         }, new Foot[4])), loops: false);
     }
 
-    private static Clip Sample(Anatomy a, string name, float duration, float speed, Func<float, Pose> pose, bool loops = true)
+    private static Clip Sample(Anatomy a, string name, float duration, float speed, Func<float, Pose> pose, bool loops = true, bool lively = false)
     {
-        int count = Math.Max(24, (int)MathF.Ceiling(duration * (loops && speed == 0 ? CalmFramesPerSecond : FramesPerSecond)));
+        int count = Math.Max(24, (int)MathF.Ceiling(duration * (loops && speed == 0 && !lively ? CalmFramesPerSecond : FramesPerSecond)));
         var frames = Enumerable.Range(0, loops ? count : count + 1).Select(i => pose(i / (float)count)).ToList();
         Sway.Apply(a, frames, duration, speed, loops);
         foreach (var frame in frames)

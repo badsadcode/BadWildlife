@@ -77,6 +77,7 @@ public sealed class Anatomy
         HeadUp = new Vector3(0, MathF.Cos(headAngle), MathF.Sin(headAngle));
         Skull = headJoint + HeadForward * r.HeadSize * 0.4f + HeadUp * r.HeadSize * 0.1f;
         Nose = Bird ? Skull + HeadForward * (r.HeadSize * 0.8f + r.MuzzleLength) - HeadUp * (r.HeadSize * 0.12f + r.MuzzleLength * 0.12f) : Skull + HeadForward * (r.HeadSize * 0.7f + r.MuzzleLength) - HeadUp * r.HeadSize * 0.3f;
+        if (r.Crows) Add("Jaw", head, Skull + HeadForward * r.HeadSize * 0.55f - HeadUp * r.HeadSize * 0.12f);
         var (back, top) = MathF.SinCos(r.EarSet * 1.2f);
         for (int side = 1; side >= -1 && !Bird; side -= 2)
             Add(Side("Ear", side), head, Skull + HeadUp * r.HeadSize * (0.66f * top - 0.12f * back) - HeadForward * r.HeadSize * (0.12f * top + 0.66f * back) + Vector3.UnitX * side * r.HeadSize * 0.52f);

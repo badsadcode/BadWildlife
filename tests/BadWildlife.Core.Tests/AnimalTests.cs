@@ -444,7 +444,7 @@ public class AnimalTests
     {
         var animal = Animal.Generate(Species.Get(species));
         string[] trot = animal.Individual.Trots ? ["Trot"] : [];
-        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", "Death"], animal.Clips.Select(c => c.Name));
+        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", .. animal.Anatomy.Bird ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
         if (trot.Length > 0) Assert.InRange(Clip(animal, "Trot").Speed, Clip(animal, "Walk").Speed * 1.3f, Clip(animal, "Run").Speed * 0.8f);
         Assert.True(Clip(animal, "Run").Speed > Clip(animal, "Walk").Speed * 2);
         foreach (var clip in animal.Clips)
@@ -537,7 +537,7 @@ public class AnimalTests
         Assert.Equal(2, a.Legs.Count);
         Assert.Equal(a["WingR"], a.Opposite(a["WingL"]));
         Assert.Equal(-1, a.Find("EarL"));
-        Assert.True(a.Bones.Count <= 16);
+        Assert.True(a.Bones.Count <= (a.Recipe.Crows ? 17 : 16));
     }
 
     /// <summary>A walking hen's head hangs still over the ground for more than half of each step.</summary>
@@ -588,6 +588,47 @@ public class AnimalTests
         Assert.True(Of("Udder").Fits(cow) && !Of("Udder").Fits(hen));
         Assert.True(Of("Comb").Fits(hen) && !Of("Comb").Fits(cow));
         Assert.True(Of("NeckLength").Fits(hen) && Of("NeckLength").Fits(cow));
+    }
+
+    // ---------------------------------------------------------------- flapping and crowing
+
+    [Theory, InlineData("Chicken"), InlineData("Rooster"), InlineData("Duck"), InlineData("Goose"), InlineData("Turkey"), InlineData("Pigeon")]
+    public void FlappingOpensBothWingsAndKeepsTheFeetDown(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        var flap = Clip(animal, "Flap");
+        var mesh = animal.Lods[0].Mesh;
+        float size = animal.Individual.Size, widest = 0;
+        int wing = animal.Anatomy["WingL"];
+        int tip = Enumerable.Range(0, mesh.Vertices.Length).Where(i => mesh.Vertices[i].Joint(0) == wing).MinBy(i => mesh.Vertices[i].Position.Z);
+        float rest = mesh.Vertices[tip].Position.X, high = float.MinValue, low = float.MaxValue;
+        for (int i = 0; i <= 120; i++)
+        {
+            var posed = mesh.Skinned(Motion.Palette(animal, flap, flap.Duration * i / 120));
+            var (min, max) = posed.Bounds();
+            Assert.InRange(min.Y, -0.02f * size, 0.02f * size);
+            Assert.Equal(-min.X, max.X, 0.03f * size);
+            widest = MathF.Max(widest, posed.Vertices[tip].Position.X);
+            high = MathF.Max(high, posed.Vertices[tip].Position.Y);
+            low = MathF.Min(low, posed.Vertices[tip].Position.Y);
+        }
+        Assert.True(widest > rest + animal.Individual.WingLength * size * 0.5f, $"{rest / size:0.00} to {widest / size:0.00}");
+        Assert.True(high - low > animal.Individual.WingLength * size * 0.7f);
+    }
+
+    [Fact]
+    public void OnlyGrownRoostersCrowAndTheyOpenTheirBeaks()
+    {
+        Assert.Equal(["Rooster"], Species.All.Where(s => s.Crows).Select(s => s.Species));
+        var animal = Animal.Generate(Species.Get("Rooster"));
+        var crow = Clip(animal, "Crow");
+        int jaw = animal.Anatomy["Jaw"];
+        float widest = crow.Frames.Max(f => 2 * MathF.Acos(MathF.Min(1, MathF.Abs(f.Rotations[jaw].W))));
+        Assert.InRange(widest, 0.5f, 1);
+        Assert.All(animal.Clips.Where(c => c.Name != "Crow"), c => Assert.All(c.Frames, f => Assert.True(MathF.Abs(f.Rotations[jaw].W) > 0.9999f)));
+        var chick = Species.Get("Rooster");
+        chick.Youth = 0.9f;
+        Assert.DoesNotContain(Animal.Generate(chick).Clips, c => c.Name == "Crow");
     }
 
     // ---------------------------------------------------------------- varieties

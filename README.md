@@ -14,8 +14,8 @@ Each has:
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, birds 900 to 1,400)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur; birds need only 16
-- looping idle, walk, trot (not birds or rabbits), run, eat and look-around, and a death that plays once
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur; birds need only 16, and a rooster one more for his beak
+- looping idle, walk, trot (not birds or rabbits), run, eat and look-around, a wing flap for birds, a crow for roosters, and a death that plays once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -25,7 +25,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [twelve wild ones](docs/images/wild.png), [the cats up close](docs/images/cats.png), [the birds](docs/images/birds.png), [birds in motion](docs/images/birds_moving.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
+More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [twelve wild ones](docs/images/wild.png), [the cats up close](docs/images/cats.png), [the birds](docs/images/birds.png), [birds in motion](docs/images/birds_moving.png), [flapping](docs/images/flap.png), [crowing](docs/images/crow.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -81,7 +81,11 @@ Hens come in seven **varieties**: brown, white, black, speckled, Light Sussex, b
 
 **Speckles** are small two-triangle kites lying on body and wings, so they stay sharp without a texture. The farthest level of detail has none.
 
-Birds wear no fur, so they have one material and no texture. They do not fly: the wings lift a little when they run, shuffle and fall.
+Birds wear no fur, so they have one material and no texture.
+
+In `Flap` a bird rears up on its toes, beats its open wings five times and folds them again, all on the spot; there is no flying yet. The folded wing itself swings out, so opening it costs no triangles and no extra bones. Whatever has both a comb and sickle feathers is a rooster: it also gets `Crow`, and a beak that opens. Chicks flap but do not crow.
+
+![Wing flaps](docs/images/flap.png)
 
 ## Other parts
 
@@ -112,7 +116,7 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`. Rabbits and birds have no trot. Godot reads the ending and loops them; `Death` plays once and should hold its last frame.
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`; birds add `Flap-loop`, and roosters `Crow-loop`. Rabbits and birds have no trot. Godot reads the ending and loops them; `Death` plays once and should hold its last frame.
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
