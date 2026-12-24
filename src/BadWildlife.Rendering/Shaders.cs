@@ -3,7 +3,7 @@ namespace BadWildlife.Rendering;
 /// <summary>Shared by desktop GL 3.3 and GLES 3.0; the renderer adds the version header.</summary>
 internal static class Shaders
 {
-    public const int MaxBones = 48;
+    public const int MaxBones = BadWildlife.Core.Anatomy.MaxBones;
 
     private const string Sky = "const vec3 HORIZON = vec3(0.265, 0.290, 0.305);\n";
 

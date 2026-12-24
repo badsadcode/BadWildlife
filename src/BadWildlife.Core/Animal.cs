@@ -94,13 +94,15 @@ public sealed class Animal
             int full = anatomy.Bird ? 650 : 1000;
             float extras = anatomy.Bird ? 0.66f : 0.42f;
             int detail = budget >= full ? 3 : budget >= full * 0.42f ? 2 : budget >= full * 0.18f ? 1 : 0;
+            int trim = 0;
             while (true)
             {
                 builder = new MeshBuilder();
-                features = new Features(anatomy, field, coat, builder, detail, budget < 130);
+                features = new Features(anatomy, field, coat, builder, detail, budget < 130, trim);
                 features.Build();
                 if (detail == 0 || builder.TriangleCount <= budget * extras) break;
-                detail--;
+                if (trim < 2 && trim < detail && Features.Ornate(r)) { trim++; continue; }
+                (detail, trim) = (detail - 1, 0);
             }
             int speckles = meshes.Count < 2 ? Speckles.Plan(r, budget) : 0; // too small to see farther away
             simplifier.Reduce((budget - furBudget - speckles * 2 - builder.TriangleCount) / 2);

@@ -15,7 +15,7 @@ Each has:
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, birds 900 to 1,400)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur; birds need only 23, and a rooster 24
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail; birds need only 23, and a rooster 24
 - looping idle, walk, trot (not birds or rabbits), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds, a crow for roosters, and a death that plays once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
@@ -136,6 +136,21 @@ Birds with wings shorter than 0.6, such as chicks, do not fly. Whatever has both
 
 They work on every four-legged animal. A bearded cat is your own responsibility.
 
+## Fantasy creatures
+
+Every slider here starts at "nothing", so the real animals stay real until you touch one. All of it works on any four-legged animal; horn pairs, horn ridges and the head, feet and claw sizes also work on birds.
+
+- **Horns** (Weapons): up to three **pairs**, set forward or back on the skull, with wound **ridges**. **Middle horn** makes a unicorn. **Fangs** grow into sabre teeth.
+- **Back**: **Spikes, plates** in one or two rows. **Spike to plate** flattens them, **Up the neck** and **Down the tail** set how far they reach. **Sail** stretches a skin along the back.
+- **Tail**: up to nine **Tails**, each with its own four bones, so nine tails add 32 bones. A **Club**, **Spikes at the end** and an **Arrowhead** go on every one of them.
+- **Proportions**: **Front leg length** and **Hind leg length** (Legs) carry the body higher or lower without changing its size, and the animal grows by what the legs gain. **Whole head** scales the head with all that is on it; **Oversized paws** and **Oversized claws** do what they say.
+
+Spikes, sail, club and arrowhead share one colour. They come out of the same triangle budget, and on a tight one they lose detail before the animal does; a many-tailed or furry creature looks better with 3,000.
+
+![Six creatures in Godot](docs/images/fantasy.png)
+
+Their recipes are in [examples](examples): open one in the app with **Open recipe**, or use `export --recipe examples/Kitsune.wildlife.json`.
+
 ## Breeds
 
 Horses, dogs, cats and cows come in coats and breeds. A breed changes the build as well as the colours: size, legs, ears, muzzle, tail and hair. Choose one under **Colours**, **Variety**, or with `--variety`. Move any of its sliders and the animal becomes your own.
@@ -177,7 +192,7 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 ## How it works
 
-`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` (ears, eyes, antlers, hooves…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
+`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` and `Ornaments` (ears, eyes, antlers, hooves, spikes…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
 `BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared.
 
@@ -189,4 +204,4 @@ A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife
 dotnet test -c Release
 ```
 
-They take six to twelve minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, swinging fur and the exported files.
+They take six to fifteen minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, swinging fur and the exported files.

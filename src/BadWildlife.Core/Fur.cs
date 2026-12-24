@@ -83,24 +83,27 @@ internal sealed class Fur
         static int Joint(MeshBuilder.Point p, int k) => (int)(p.Joints >> (k * 8) & 255);
     }
 
-    public void AddTail(Func<float, (uint, Vector4)> weights)
+    public void AddTail(Func<float, TailChain, (uint, Vector4)> weights)
     {
         if (_r.TailFur <= 0.02f) return;
         const int steps = 26, around = 14;
         var rng = new Rng(Rng.Key(_r.Seed, 8000));
+        foreach (var tail in _a.Tails)
         for (int i = 0; i < steps; i++)
             for (int k = 0; k < around; k++)
             {
                 float t = (i + rng.Value()) / steps, angle = (k + rng.Value()) / around * MathF.PI - MathF.PI / 2; // left half
-                var axis = Vector3.Normalize(_a.TailPoint(t + 0.05f) - _a.TailPoint(t - 0.05f));
-                var up = Vector3.Cross(axis, Vector3.UnitX);
-                var n = Vector3.UnitX * MathF.Cos(angle) + up * MathF.Sin(angle);
+                if (tail.Mirrored) angle *= 2; // its twin is the other half
+                var axis = Vector3.Normalize(_a.TailPoint(t + 0.05f, tail) - _a.TailPoint(t - 0.05f, tail));
+                var right = tail.Central ? Vector3.UnitX : Vector3.Transform(Vector3.UnitX, tail.Turn);
+                var up = Vector3.Cross(axis, right);
+                var n = right * MathF.Cos(angle) + up * MathF.Sin(angle);
                 float radius = _a.TailRadius(t);
-                var (joints, shares) = weights(t);
+                var (joints, shares) = weights(t, tail);
                 float weight = _r.TailFur * Coat.Smooth(_r.TailFurStart - 0.05f, _r.TailFurStart + 0.25f * (1 - _r.TailFurStart), t);
                 var color = _coat.Tail(t, n.Y);
-                _roots.Add(new Root(_a.TailPoint(t) + n * radius * 0.82f, n, axis, color, color, joints, shares, weight, false));
-                _area += radius * MathF.PI / around * _r.TailLength / steps * weight;
+                _roots.Add(new Root(_a.TailPoint(t, tail) + n * radius * 0.82f, n, axis, color, color, joints, shares, weight, false));
+                _area += radius * (tail.Mirrored ? 2 : 1) * MathF.PI / around * _r.TailLength / steps * weight;
             }
     }
 
@@ -144,7 +147,7 @@ internal sealed class Fur
     private static Vector3 Along(Vector3 flow, Vector3 n) => Geo.SafeNormalize(flow - n * Vector3.Dot(flow, n), Geo.Frame(n).N);
 
     /// <summary>Grows tufts on both sides. <paramref name="triangles"/> comes from <see cref="Plan"/>.</summary>
-    public AnimalMesh? Build(int triangles, Func<int, int> opposite, Func<float, (uint, Vector4)> tailWeights)
+    public AnimalMesh? Build(int triangles, Func<int, int> opposite, Func<float, TailChain, (uint, Vector4)> tailWeights)
     {
         int wanted = (triangles - _locks * _hair.TrianglesPerLock) / (2 * TrianglesPerTuft);
         List<Root> chosen = wanted == 0 || _roots.Count == 0 ? [] : Spread(wanted);

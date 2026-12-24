@@ -15,6 +15,7 @@ public sealed class Coat
     public Vector3 Nose { get; }
     public Vector3 Eye { get; }
     public Vector3 Horn { get; }
+    public Vector3 Spike { get; }
     public Vector3 Foot { get; }
     public Vector3 Speckle => _stripe;
     public Vector3 Beak { get; }
@@ -54,6 +55,7 @@ public sealed class Coat
         (InnerEar, Nose, Eye, Horn, Foot) = (Geo.Color(_r.InnerEarColor), Geo.Color(_r.NoseColor), Geo.Color(_r.EyeColor), Geo.Color(_r.HornColor), Geo.Color(_r.FootColor));
         (Hair, _blaze, _patch, _wool) = (Geo.Color(_r.HairColor), Geo.Color(_r.BlazeColor), Geo.Color(_r.PatchColor), Geo.Color(_r.WoolColor));
         _stripe = Geo.Color(_r.StripeColor);
+        Spike = Geo.Color(_r.SpikeColor);
         (_mane, _maneMiddle) = (Geo.Color(_r.ManeColor), Geo.Color(_r.ManeMiddleColor));
         _neckLength = Vector3.Distance(_a[_a["Head"]], _a[_a["Neck"]]);
         var along = Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);

@@ -261,6 +261,15 @@ public static partial class Motion
         int count = Math.Max(24, (int)MathF.Ceiling(duration * (loops && speed == 0 && !lively ? CalmFramesPerSecond : rate)));
         var frames = Enumerable.Range(0, loops ? count : count + 1).Select(i => pose(i / (float)count)).ToList();
         Sway.Apply(a, frames, duration, speed, loops);
+        // Tails beside the middle one do what it does, each a moment earlier or later.
+        if (loops)
+            foreach (var (bones, turn, phase) in a.SideTails)
+                for (int f = 0; f < count; f++)
+                    for (int i = 0; i < bones.Length; i++)
+                    {
+                        int from = i == 0 ? f : (int)MathF.Round(f + phase * count + count) % count;
+                        frames[f].Rotations[bones[i]] = turn * frames[from].Rotations[a[$"Tail{i + 1}"]] * Quaternion.Conjugate(turn);
+                    }
         foreach (var frame in frames)
             for (int b = 0; b < a.Bones.Count; b++) frame.Rotations[b] = Quaternion.Normalize(frame.Rotations[b]);
         if (loops) frames.Add(frames[0]);
@@ -310,6 +319,9 @@ public static partial class Motion
         Bend("EarR", Turn(-body.EarBack, 0));
         for (int i = 1; i <= a.TailBones; i++)
             local[a[$"Tail{i}"]] = Turn((i == 1 ? body.TailLift * MathF.Max(0, a.Recipe.TailAngle) / 90 - body.Pitch + body.Flex * 0.9f : 0) + body.TailWave * (i == 1 ? 0.6f : 1), body.TailSwing * (0.5f + 0.35f * i));
+
+        foreach (var (bones, turn, _) in a.SideTails)
+            for (int i = 0; i < bones.Length; i++) local[bones[i]] = turn * local[a[$"Tail{i + 1}"]] * Quaternion.Conjugate(turn);
 
         for (int i = 0; i < n; i++) Place(i);
         for (int i = 0; i < a.Legs.Count; i++) PlaceLeg(a.Legs[i], feet[i]);

@@ -985,6 +985,132 @@ public class AnimalTests
         }
     }
 
+    // ---------------------------------------------------------------- creatures that never were
+
+    public static TheoryData<string> Creatures() => [.. Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "examples"), "*.json").Select(f => Path.GetFileName(f).Split('.')[0])];
+    private static AnimalRecipe Creature(string name) => AnimalRecipe.FromJson(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "examples", name + ".wildlife.json")));
+
+    [Theory, MemberData(nameof(Creatures))]
+    public void ExampleCreaturesFitTheirBudgetAndStayAboveTheGround(string name)
+    {
+        var recipe = Creature(name);
+        for (int size = 0; size < 3; size++, recipe.TriangleBudget /= 2)
+        {
+            var animal = Animal.Generate(recipe);
+            Assert.InRange(animal.Lods[0].TriangleCount, 100, recipe.TriangleBudget);
+            foreach (var lod in animal.Lods) CheckLevel(lod, animal.Anatomy.Bones.Count);
+            if (size > 0) continue;
+            foreach (var clip in animal.Clips)
+                for (int i = 0; i <= 8; i++)
+                    Assert.True(animal.Lods[0].Mesh.Skinned(Motion.Palette(animal, clip, clip.Duration * i / 8)).Bounds().Min.Y > -0.07f * animal.Individual.Size, $"{clip.Name} at {i}/8");
+        }
+    }
+
+    [Theory]
+    [InlineData("Sail", 0.4f, 0f)]
+    [InlineData("SpikeSize", 0.3f, 0f)]
+    [InlineData("SpikeSize", 0.3f, 1f)]
+    public void BackOrnamentsFaceOutwards(string property, float size, float plate)
+    {
+        var recipe = Species.Get("Pig");
+        (recipe.Style, recipe.SpikeColor, recipe.SpikePlate, recipe.Individuality) = (AnimalStyle.LowPoly, "#00FF00", plate, 0);
+        typeof(AnimalRecipe).GetProperty(property)!.SetValue(recipe, size);
+        var mesh = Animal.Generate(recipe).Lods[0].Mesh;
+        var green = mesh.Vertices.Where(v => v.Color.Y > 0.3f && v.Color.X < 0.2f * v.Color.Y).ToList();
+        Assert.True(green.Count > 20);
+        Assert.True(green.Where(v => v.Normal.X > 0.7f).Average(v => v.Position.X) > green.Where(v => v.Normal.X < -0.7f).Average(v => v.Position.X));
+    }
+
+    [Theory]
+    [InlineData("HornPairs", 3f, "Goat")]
+    [InlineData("HornSet", 0.6f, "Goat")]
+    [InlineData("HornTwist", 1f, "Goat")]
+    [InlineData("MiddleHorn", 0.4f, "Horse")]
+    [InlineData("Fangs", 0.2f, "Lynx")]
+    [InlineData("SpikeSize", 0.2f, "Boar")]
+    [InlineData("Sail", 0.3f, "Boar")]
+    [InlineData("Tails", 9f, "Fox")]
+    [InlineData("TailClub", 0.1f, "Wolf")]
+    [InlineData("TailSpikes", 0.2f, "Wolf")]
+    [InlineData("TailFin", 0.3f, "Wolf")]
+    [InlineData("FrontLegs", 1.5f, "Horse")]
+    [InlineData("HindLegs", 0.6f, "Horse")]
+    [InlineData("HeadScale", 1.7f, "Dog")]
+    [InlineData("FootScale", 2f, "Bear")]
+    [InlineData("ClawScale", 3f, "Bear")]
+    public void EveryFantasySliderChangesTheAnimalAndDefaultsToNothing(string property, float value, string species)
+    {
+        var recipe = Species.Get(species);
+        var slider = AnimalParameters.All.Single(p => p.Key == property);
+        float plain = slider.Get(recipe);
+        Assert.Equal(plain, slider.Get(new AnimalRecipe()));
+        var before = Animal.Preview(recipe).Lods[0].Mesh.Vertices.Select(v => v.Position).ToArray();
+        slider.Set(recipe, value);
+        Assert.NotEqual(before, Animal.Preview(recipe).Lods[0].Mesh.Vertices.Select(v => v.Position).ToArray());
+        slider.Set(recipe, plain);
+        Assert.Equal(before, Animal.Preview(recipe).Lods[0].Mesh.Vertices.Select(v => v.Position).ToArray());
+    }
+
+    [Fact]
+    public void LongerLegsLeaveTheBodyItsSize()
+    {
+        var recipe = Species.Get("Horse");
+        recipe.Individuality = 0;
+        var plain = AnimalParameters.Individual(recipe);
+        (recipe.FrontLegs, recipe.HindLegs) = (1.5f, 1.5f);
+        var tall = AnimalParameters.Individual(recipe);
+        Assert.Equal(plain.BodyLength * plain.Size, tall.BodyLength * tall.Size, 0.001f);
+        Assert.Equal(plain.HeadSize * plain.Size, tall.HeadSize * tall.Size, 0.001f);
+        Assert.Equal(1.5f * (1 - plain.ChestDepth) * plain.Size, (1 - tall.ChestDepth) * tall.Size, 0.001f);
+        Assert.Equal(1.5f * (plain.HipHeight - plain.WaistDepth) * plain.Size, (tall.HipHeight - tall.WaistDepth) * tall.Size, 0.001f);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(5)]
+    [InlineData(9)]
+    public void EveryTailHasItsOwnBonesATwinAndMoves(int tails)
+    {
+        var recipe = Species.Get("Fox");
+        (recipe.Tails, recipe.TriangleBudget) = (tails, 3000);
+        var animal = Animal.Generate(recipe);
+        var a = animal.Anatomy;
+        Assert.Equal(tails, a.Tails.Sum(t => t.Mirrored ? 2 : 1));
+        var used = animal.Lods[0].Mesh.Vertices.SelectMany(v => Enumerable.Range(0, 4).Where(k => v.Weights[k] > 0.5f).Select(v.Joint)).ToHashSet();
+        var walk = animal.Clips.First(c => c.Name == "Walk");
+        foreach (var tail in a.Tails)
+        {
+            Assert.Contains(tail.Bones[^1], used);
+            Assert.Contains(walk.Frames, f => MathF.Abs(Quaternion.Dot(f.Rotations[tail.Bones[1]], walk.Frames[0].Rotations[tail.Bones[1]])) < 0.9999f);
+            if (!tail.Mirrored) continue;
+            int twin = a.Opposite(tail.Bones[^1]);
+            Assert.NotEqual(tail.Bones[^1], twin);
+            Assert.Contains(twin, used);
+        }
+    }
+
+    [Fact]
+    public void NineTailsStillFitTheViewersBones()
+    {
+        foreach (var species in Species.All)
+        {
+            var recipe = species.Clone();
+            (recipe.Tails, recipe.TriangleBudget, recipe.FurSway) = (9, 600, 1);
+            Assert.InRange(Animal.Preview(recipe).Anatomy.Bones.Count, 1, Anatomy.MaxBones);
+        }
+    }
+
+    [Fact]
+    public void YoungstersHaveSmallerWeapons()
+    {
+        var recipe = Species.Get("Lynx");
+        (recipe.Fangs, recipe.SpikeSize, recipe.Individuality) = (0.2f, 0.2f, 0);
+        var old = AnimalParameters.Individual(recipe);
+        recipe.Youth = 1;
+        var young = AnimalParameters.Individual(recipe);
+        Assert.True(young.Fangs < old.Fangs * 0.5f && young.SpikeSize < old.SpikeSize * 0.5f);
+    }
+
     [Theory, MemberData(nameof(Birds))]
     public void EveryBirdHasVarietiesAndTheFirstIsItsPreset(string species)
     {

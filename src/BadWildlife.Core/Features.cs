@@ -7,7 +7,7 @@ namespace BadWildlife.Core;
 /// Each is a small closed shape stuck into the body.
 /// </summary>
 /// <param name="scant">So few triangles that a bird keeps only what its outline needs.</param>
-internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBuilder mesh, int detail, bool scant = false)
+internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBuilder mesh, int detail, bool scant = false, int trim = 0)
 {
     /// <param name="Right">Half-width axis; <paramref name="Up"/> is the half-height axis. Right × Up points along the tube.</param>
     private readonly record struct Ring(Vector3 Center, Vector3 Right, Vector3 Up, uint Joints, Vector4 Weights);
@@ -20,11 +20,16 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
     public void Build()
     {
         if (a.Bird) { BuildBird(); return; }
-        Tail();
+        if (a.Tails[0].Central) Tail(a.Tails[0]);
+        if (_r.SpikeSize > 0.01f) Spikes();
+        if (_r.Sail > 0.01f) Sail();
+        if (_r.MiddleHorn > 0.02f) MiddleHorn();
         Nose();
         if (_r.Beard > 0.01f && detail >= 1) Beard();
         if (_r.NoseHorn > 0.02f) NoseHorns();
         var left = mesh.Mark;
+        foreach (var tail in a.Tails.Where(t => t.Mirrored)) Tail(tail);
+        if (_r.Fangs > 0.01f && detail >= 1) Fangs();
         Ear();
         if (detail >= 1) Eye();
         if (_r.AntlerSize > 0.05f) Antler();
@@ -41,8 +46,9 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
 
     public int Opposite(int bone) => a.Opposite(bone);
 
-    private void Tail()
+    private void Tail(TailChain tail)
     {
+        int detail = Math.Min(this.Detail, a.Tails.Count > 1 ? _ornament : MaxDetail);
         int sides = detail switch { 3 => 8, 2 => 6, 1 => 4, _ => 3 }, rings = detail switch { 3 => 6, 2 => 4, 1 => 2, _ => 1 };
         if (_r.TailLength < 0.2f) rings = Math.Max(1, rings - 2);
         if (_r.TailThickness < 0.025f) sides = Math.Max(3, sides - 3);
@@ -54,24 +60,28 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         for (int i = 0; i <= rings; i++)
         {
             float t = i == 0 ? 0 : At(i);
-            var center = i == 0 ? a.TailRoot + new Vector3(0, -_r.TailThickness * 0.4f, MathF.Min(0.12f, _r.TailThickness * 1.5f)) : a.TailPoint(t);
-            var axis = Vector3.Normalize(a.TailPoint(t + 0.05f) - a.TailPoint(t - 0.05f));
+            var center = i == 0 ? a.TailRoot + new Vector3(0, -_r.TailThickness * 0.4f, MathF.Min(0.12f, _r.TailThickness * 1.5f)) : a.TailPoint(t, tail);
+            var axis = Vector3.Normalize(a.TailPoint(t + 0.05f, tail) - a.TailPoint(t - 0.05f, tail));
+            var right = tail.Central ? Vector3.UnitX : Vector3.Transform(Vector3.UnitX, tail.Turn);
             float radius = a.TailRadius(t);
-            var (joints, weights) = TailWeights(t);
-            list.Add(new Ring(center, Vector3.UnitX * radius, Vector3.Cross(axis, Vector3.UnitX) * radius, joints, weights));
+            var (joints, weights) = TailWeights(t, tail);
+            list.Add(new Ring(center, right * radius, Vector3.Cross(axis, right) * radius, joints, weights));
         }
-        var (tipJoints, tipWeights) = TailWeights(1);
-        Tube(list, sides, (s, k) => coat.Tail(At(s), -MathF.Sin(k * MathF.Tau / sides), banded ? s / 2 : -1), a.TailPoint(1), coat.Tail(1, 0, banded ? coat.TailBands - 1 : -1), tipJoints, tipWeights);
+        var (tipJoints, tipWeights) = TailWeights(1, tail);
+        Tube(list, sides, (s, k) => coat.Tail(At(s), -MathF.Sin(k * MathF.Tau / sides), banded ? s / 2 : -1), a.TailPoint(1, tail), coat.Tail(1, 0, banded ? coat.TailBands - 1 : -1), tipJoints, tipWeights);
+        TailEnd(tail);
 
         float At(int ring) => banded ? ((ring + 1) / 2 + (ring % 2 == 0 ? 0.03f : -0.03f)) / coat.TailBands : ring / (rings + 0.6f);
     }
 
-    public (uint, Vector4) TailWeights(float t)
+    private int Detail => detail;
+
+    public (uint, Vector4) TailWeights(float t, TailChain tail)
     {
         float u = Math.Clamp(t * a.TailBones - 0.5f, -1, a.TailBones - 1);
         int low = (int)MathF.Floor(u);
         float share = u - low;
-        uint first = low < 0 ? (uint)a["Hips"] : (uint)a[$"Tail{low + 1}"], second = (uint)a[$"Tail{Math.Min(low + 2, a.TailBones)}"];
+        uint first = low < 0 ? (uint)a["Hips"] : (uint)tail.Bones[low], second = (uint)tail.Bones[Math.Min(low + 1, a.TailBones - 1)];
         if (share > 0.99f) return (second, Whole);
         return share < 0.01f || first == second ? (first, Whole) : (first | second << 8, new Vector4(1 - share, share, 0, 0));
     }
@@ -301,38 +311,60 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
     private void Horn()
     {
         const float degree = MathF.PI / 180;
-        float size = _r.HeadSize, bend = MathF.Max(MathF.Abs(_r.HornCurl), MathF.Abs(_r.HornLift));
+        float size = _r.HeadSize;
         var (back, top) = MathF.SinCos(_r.HornTilt * degree);
         var (out_, up) = MathF.SinCos(_r.HornSplay * degree);
         var direction = (a.HeadUp * top - a.HeadForward * back) * up + Vector3.UnitX * out_;
         var at = a.Skull + a.HeadUp * size * (0.72f - 0.22f * out_) + Vector3.UnitX * size * (0.34f + 0.22f * out_) - a.HeadForward * size * 0.30f;
-        at -= direction * _r.HornThickness * 0.8f;
+        for (int pair = 0; pair < _r.HornPairs; pair++)
+        {
+            // Further back means around the skull, and leaning with it.
+            var (from, towards, grown) = (at, direction, MathF.Pow(0.78f, pair));
+            if (pair > 0 || _r.HornSet != 0)
+            {
+                float around = _r.HornSet * 0.9f + pair * 0.62f;
+                var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitX, -around);
+                var offset = Vector3.Transform(at - a.Skull, turn) + Vector3.UnitX * size * 0.10f * pair;
+                from = Surface(a.Skull, Vector3.Normalize(offset));
+                towards = Vector3.Normalize(Vector3.Transform(direction, Quaternion.CreateFromAxisAngle(Vector3.UnitX, -around * 0.6f)) + Vector3.UnitX * 0.22f * pair);
+            }
+            HornShape(from - towards * _r.HornThickness * 0.8f, towards, _r.HornLength * grown, _r.HornCurl, _r.HornLift, _r.HornKnob, pair == 0 ? 1 : grown);
+        }
+    }
+
+    private void HornShape(Vector3 at, Vector3 direction, float length, float curl, float lift, float knob, float thick = 1)
+    {
+        const float degree = MathF.PI / 180;
+        float bend = MathF.Max(MathF.Abs(curl), MathF.Abs(lift)), thickness = _r.HornThickness * thick, twist = _r.HornTwist > 0.02f && _ornament >= 2 ? _r.HornTwist : 0;
         int rings = detail switch { 3 => 3 + (int)(bend / 40), 2 => 2 + (int)(bend / 60), 1 => 2 + (int)(bend / 120), _ => 1 };
         int sides = detail switch { 3 => 6, 2 => 4, _ => 3 };
+        if (twist > 0) (rings, sides) = (rings + (_ornament >= 3 ? 4 : 1), 6);
         const int small = 8;
-        var turn = Quaternion.CreateFromAxisAngle(a.HeadForward, _r.HornLift * degree / (rings * small)) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -_r.HornCurl * degree / (rings * small));
+        var turn = Quaternion.CreateFromAxisAngle(a.HeadForward, lift * degree / (rings * small)) * Quaternion.CreateFromAxisAngle(Vector3.UnitX, -curl * degree / (rings * small));
         var right = Geo.Frame(direction).N;
         var list = new List<Ring>();
         for (int i = 0; i < rings; i++)
         {
-            float t = i / (float)rings, radius = _r.HornThickness * (1 - 0.75f * MathF.Pow(t, 1.3f) * (1 - _r.HornKnob) + 0.35f * _r.HornKnob * t * t);
+            float t = i / (float)rings, radius = thickness * (1 - 0.75f * MathF.Pow(t, 1.3f) * (1 - knob) + 0.35f * knob * t * t);
             right = Vector3.Normalize(right - direction * Vector3.Dot(right, direction)); // carried along, so the horn does not twist
+            if (twist > 0 && i > 0) right = Vector3.Transform(right, Quaternion.CreateFromAxisAngle(direction, 0.62f));
             list.Add(new Ring(at, right * radius, Vector3.Cross(direction, right) * radius, _head, Whole));
             for (int k = 0; k < small; k++)
             {
-                at += direction * _r.HornLength / (rings * small);
+                at += direction * length / (rings * small);
                 direction = Vector3.Normalize(Vector3.Transform(direction, turn));
             }
         }
         var dark = coat.Horn * 0.25f;
-        if (_r.HornKnob > 0.3f) // rounded off: one more ring just before the end, and a flat top
+        if (knob > 0.3f) // rounded off: one more ring just before the end, and a flat top
         {
             var last = list[^1];
             list.Add(last with { Center = at });
             rings++;
-            at += direction * _r.HornThickness * 0.5f;
+            at += direction * thickness * 0.5f;
         }
-        Tube(list, sides, (s, _) => _r.HornKnob > 0.3f && s >= rings - 2 ? dark : Vector3.Lerp(coat.Horn, dark, MathF.Pow(s / (float)rings, 2.5f)), at, dark, _head, Whole);
+        Tube(list, sides, (s, k) => (knob > 0.3f && s >= rings - 2 ? dark : Vector3.Lerp(coat.Horn, dark, MathF.Pow(s / (float)rings, 2.5f))) * (k % 2 == 1 ? 1 - 0.45f * twist : 1), at, dark, _head, Whole,
+            around: twist > 0 ? k => k % 2 == 1 ? 1 - 0.35f * twist : 1 : null);
     }
 
     private void Antler()
@@ -407,7 +439,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
     }
 
     /// <summary>Joins rings and closes the far end in a point. The near end is open: it is always buried in the body.</summary>
-    private void Tube(IReadOnlyList<Ring> rings, int sides, Func<int, int, Vector3> color, Vector3 tip, Vector3 tipColor, uint tipJoints, Vector4 tipWeights, Func<float, float>? squash = null)
+    private void Tube(IReadOnlyList<Ring> rings, int sides, Func<int, int, Vector3> color, Vector3 tip, Vector3 tipColor, uint tipJoints, Vector4 tipWeights, Func<float, float>? squash = null, Func<int, float>? around = null)
     {
         var mark = mesh.Mark;
         for (int s = 0; s < rings.Count; s++)
@@ -415,6 +447,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
             {
                 var ring = rings[s];
                 var (sin, cos) = MathF.SinCos(k * MathF.Tau / sides);
+                if (around is not null) (sin, cos) = (sin * around(k), cos * around(k));
                 mesh.Add(new(ring.Center + ring.Right * cos + ring.Up * sin * (squash?.Invoke(sin) ?? 1), default, color(s, k), ring.Joints, ring.Weights));
             }
         int end = mesh.Add(new(tip, default, tipColor, tipJoints, tipWeights));

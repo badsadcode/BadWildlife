@@ -55,6 +55,10 @@ public static class AnimalParameters
         new("HindSet", "Hind foot position", "Legs", -0.3f, 0.3f, 0.01f, 0.05f),
         new("KneeBend", "Knee bend", "Legs", 0.1f, 0.8f, 0.01f, 0.1f),
         new("ElbowBend", "Elbow bend", "Legs", 0.1f, 0.6f, 0.01f, 0.1f, BodyKind.Beast),
+        new("FrontLegs", "Front leg length", "Legs", 0.4f, 2, 0.01f, 0, BodyKind.Beast),
+        new("HindLegs", "Hind leg length", "Legs", 0.4f, 2, 0.01f, 0, BodyKind.Beast),
+        new("FootScale", "Oversized paws", "Legs", 0.5f, 2.5f, 0.01f, 0),
+        new("ClawScale", "Oversized claws", "Legs", 0.5f, 3, 0.01f, 0),
         new("FootSize", "Foot size", "Legs", 0.02f, 0.15f, 0.001f, 0.15f),
         new("Claws", "Claws", "Legs", 0, 0.12f, 0.005f, 0.2f, BodyKind.Beast),
 
@@ -65,6 +69,7 @@ public static class AnimalParameters
         new("Ruff", "Neck fur", "Neck", 0, 1, 0.01f, 0.5f, BodyKind.Beast),
         new("Mane", "Bristle ridge", "Neck", 0, 0.2f, 0.005f, 0.5f, BodyKind.Beast),
 
+        new("HeadScale", "Whole head", "Head", 0.5f, 2.5f, 0.01f, 0),
         new("HeadSize", "Skull", "Head", 0.05f, 0.35f, 0.005f, 0.1f),
         new("HeadAngle", "Angle", "Head", -20, 80, 1, 0.2f),
         new("MuzzleLength", "Muzzle length", "Head", 0.03f, 0.6f, 0.005f, 0.15f),
@@ -93,6 +98,21 @@ public static class AnimalParameters
         new("TailAngle", "Droop", "Tail", -60, 100, 1, 0.15f),
         new("TailCurl", "Curl", "Tail", -180, 720, 1, 0.2f, BodyKind.Beast),
         new("TailBrush", "Brush", "Tail", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+
+        new("Tails", "Tails", "Tail", 1, 9, 1, 0, BodyKind.Beast),
+        new("TailSplay", "Spread of tails", "Tail", 5, 70, 1, 0.1f, BodyKind.Beast),
+        new("TailClub", "Club", "Tail", 0, 0.3f, 0.005f, 0.2f, BodyKind.Beast),
+        new("TailSpikes", "Spikes at the end", "Tail", 0, 0.5f, 0.005f, 0.2f, BodyKind.Beast),
+        new("TailFin", "Arrowhead", "Tail", 0, 0.6f, 0.01f, 0.2f, BodyKind.Beast),
+
+        new("SpikeSize", "Spikes, plates", "Back", 0, 0.6f, 0.005f, 0.2f, BodyKind.Beast),
+        new("SpikeCount", "Number", "Back", 3, 24, 1, 0, BodyKind.Beast),
+        new("SpikeRows", "Rows", "Back", 1, 2, 1, 0, BodyKind.Beast),
+        new("SpikePlate", "Spike to plate", "Back", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
+        new("Sail", "Sail", "Back", 0, 0.8f, 0.01f, 0.2f, BodyKind.Beast),
+        new("SpikeLean", "Lean back", "Back", -30, 70, 1, 0.1f, BodyKind.Beast),
+        new("SpikeNeck", "Up the neck", "Back", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
+        new("SpikeTail", "Down the tail", "Back", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
 
         new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0, BodyKind.Beast),
         new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f, BodyKind.Beast),
@@ -132,6 +152,13 @@ public static class AnimalParameters
         new("HornKnob", "Horn knobs", "Weapons", 0, 1, 0.01f, 0.1f),
         new("HornCurl", "Horns curl back", "Weapons", -180, 540, 1, 0.2f),
         new("HornLift", "Horns bend up", "Weapons", -90, 180, 1, 0.2f),
+
+        new("HornPairs", "Horn pairs", "Weapons", 1, 3, 1, 0),
+        new("HornSet", "Horns set back", "Weapons", -1, 1, 0.01f, 0.1f),
+        new("HornTwist", "Horn ridges", "Weapons", 0, 1, 0.01f, 0.1f),
+        new("MiddleHorn", "Middle horn", "Weapons", 0, 1.5f, 0.01f, 0.2f, BodyKind.Beast),
+        new("MiddleHornTilt", "Points ahead", "Weapons", -30, 100, 1, 0.1f, BodyKind.Beast),
+        new("Fangs", "Fangs", "Weapons", 0, 0.4f, 0.005f, 0.2f, BodyKind.Beast),
 
         new("Posture", "Breast up", "Bird", -20, 60, 1, 0.15f, BodyKind.Bird),
         new("Bill", "Flat bill", "Bird", 0, 1, 0.01f, 0.05f, BodyKind.Bird),
@@ -246,13 +273,45 @@ public static class AnimalParameters
             r.LionMane *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
             r.HornLength *= MathF.Max(0, 1 - y * 1.6f);
+            r.MiddleHorn *= Lerp(1, 0.25f); r.Fangs *= Lerp(1, 0.25f); r.SpikeSize *= Lerp(1, 0.35f); r.Sail *= Lerp(1, 0.4f); r.TailClub *= Lerp(1, 0.5f); r.TailSpikes *= Lerp(1, 0.3f);
             r.Wool *= Lerp(1, 0.4f);
             r.Beard *= MathF.Max(0, 1 - y * 1.6f);
             r.CamelHump *= Lerp(1, 0.35f);
             r.Udder *= MathF.Max(0, 1 - y * 2);
         }
+        Proportions(r);
         return r;
         float Lerp(float a, float b) => a + (b - a) * y;
+    }
+
+    private static readonly System.Reflection.PropertyInfo[] HeadLengths = Lengths("HeadSize MuzzleLength MuzzleThickness EyeSize EarLength EarWidth Beard AntlerSize TuskSize NoseHorn HornLength HornThickness MiddleHorn Fangs");
+    private static readonly System.Reflection.PropertyInfo[] OtherLengths = Lengths("BodyLength ChestDepth ChestWidth WaistDepth HipWidth Hump Arch CamelHump LegThickness ThighSize HindSet FootSize Claws NeckLength NeckThickness NeckDip Mane TailLength TailThickness TailClub TailSpikes TailFin FurLength Wool WoolLumps ManeLength LionMane SpikeSize Sail PatchSize StripeSize SpotSize");
+    private static System.Reflection.PropertyInfo[] Lengths(string names) => [.. names.Split(' ').Select(n => typeof(AnimalRecipe).GetProperty(n)!)];
+
+    /// <summary>
+    /// Works the proportion sliders into the other numbers. All of those are in shoulder heights, so longer front legs mean a
+    /// taller animal of which everything else is a smaller part.
+    /// </summary>
+    private static void Proportions(AnimalRecipe r)
+    {
+        if (r.HeadScale != 1) Scale(HeadLengths, r.HeadScale);
+        r.FootSize *= r.FootScale;
+        r.Claws *= r.ClawScale;
+        r.HeadScale = r.FootScale = r.ClawScale = 1;
+        if (r.Body == BodyKind.Beast && (r.FrontLegs != 1 || r.HindLegs != 1))
+        {
+            float front = r.FrontLegs, hind = r.HindLegs, tall = 1 + (front - 1) * (1 - r.ChestDepth);
+            r.HipHeight = (r.HipHeight + (hind - 1) * (r.HipHeight - r.WaistDepth)) / tall;
+            r.WristHeight *= front / tall;
+            r.HockHeight *= hind / tall;
+            r.HockBack *= hind / tall;
+            Scale(HeadLengths, 1 / tall);
+            Scale(OtherLengths, 1 / tall);
+            r.Size *= tall;
+        }
+        r.FrontLegs = r.HindLegs = 1;
+
+        void Scale(System.Reflection.PropertyInfo[] lengths, float by) { foreach (var p in lengths) p.SetValue(r, (float)p.GetValue(r)! * by); }
     }
 
     /// <summary>A ball of down on big feet, with stubs for wings and no tail to speak of.</summary>

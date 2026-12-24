@@ -9,6 +9,13 @@ public sealed record Bone(string Name, int Parent, Vector3 Position);
 /// <param name="Upper">Shoulder or hip joint. The chain is Upper, Lower, Shank, Foot.</param>
 public sealed record Leg(string Name, bool Front, bool Left, int Upper, int Lower, int Shank, int Foot, Vector3 Toe);
 
+/// <summary>One of the animal's tails: its bones from root to tip, and how it is turned away from the one the recipe describes.</summary>
+/// <param name="Mirrored">On the left, with a twin on the right.</param>
+public sealed record TailChain(int[] Bones, Quaternion Turn, bool Mirrored)
+{
+    public bool Central => !Mirrored;
+}
+
 /// <summary>
 /// Where every joint sits, in units of shoulder height: x is the animal's left, y is up, z is forwards, the ground is y = 0.
 /// Flesh, ears, coat and movement are all placed relative to this, so it is the only file that knows proportions.
@@ -41,6 +48,14 @@ public sealed class Anatomy
     public (Vector3 Center, Vector3 Ahead, Vector3 Above) Trunk { get; }
     public Vector3 TailRoot { get; }
     public Vector3 TailDirection { get; }
+
+    /// <summary>No animal has more, so a viewer's shader can count on it.</summary>
+    public const int MaxBones = 80;
+
+    /// <summary>Tails in the middle and on the left. With an even number none is in the middle; those bones then only lead the others.</summary>
+    public IReadOnlyList<TailChain> Tails { get; }
+    /// <summary>Tails beside the middle one on both sides, by how far out they are.</summary>
+    internal IReadOnlyList<(int[] Bones, Quaternion Turn, float Phase)> SideTails { get; }
 
     public bool Bird => Recipe.Body == BodyKind.Bird;
     /// <summary>A bird's tail is stiff and hangs on one bone.</summary>
@@ -85,8 +100,31 @@ public sealed class Anatomy
         float droop = Radians(r.TailAngle);
         TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop));
         TailRoot = Bird ? trunk - ahead * r.BodyLength * 0.46f + above * r.ChestDepth * 0.10f : new Vector3(0, r.HipHeight - r.WaistDepth * 0.27f, HipZ - r.WaistDepth * 0.38f);
+        // A tail with something heavy at its end is carried clear of the ground.
+        float end = MathF.Max(MathF.Max(r.TailClub * 1.8f, r.TailSpikes * 0.6f), r.TailFin * 0.9f);
+        for (; !Bird && end > 0.01f && droop > -1 && Enumerable.Range(1, 8).Min(i => TailPoint(i / 8f).Y) < end + 0.08f; TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop))) droop -= 0.03f;
         int previous = hips;
         for (int i = 0; i < TailBones; i++) previous = Add($"Tail{i + 1}", previous, TailPoint(i / (float)TailBones));
+        int count = Bird ? 1 : r.Tails;
+        var tails = new List<TailChain>();
+        var beside = new List<(int[], Quaternion, float)>();
+        if (count % 2 == 1) tails.Add(new([.. Enumerable.Range(1, TailBones).Select(i => _index[$"Tail{i}"])], Quaternion.Identity, false));
+        var fan = Vector3.Cross(TailDirection, Vector3.UnitX); // spreads them out like a hand
+        if (fan.Y + fan.Z < 0) fan = -fan;
+        float step = Radians(MathF.Min(r.TailSplay, 200f / count));
+        for (int pair = 0; pair < count / 2; pair++)
+            for (int side = 1; side >= -1; side -= 2)
+            {
+                float angle = step * (pair + (count % 2 == 1 ? 1 : 0.5f));
+                var turn = Quaternion.CreateFromAxisAngle(fan, angle);
+                if (Vector3.Transform(TailDirection, turn).X * side < 0) turn = Quaternion.Conjugate(turn);
+                var chain = new int[TailBones];
+                int last = hips;
+                for (int i = 0; i < TailBones; i++) chain[i] = last = Add(Side($"Tail{(char)('A' + pair)}{i + 1}", side), last, TailRoot + Vector3.Transform(TailPoint(i / (float)TailBones) - TailRoot, turn));
+                beside.Add((chain, turn, side * (pair + 1) * 0.07f));
+                if (side > 0) tails.Add(new(chain, turn, true));
+            }
+        (Tails, SideTails) = (tails, beside);
 
         var legs = new List<Leg>();
         if (Bird)
@@ -179,6 +217,8 @@ public sealed class Anatomy
         var aside = Recipe.TailFur > 0.02f ? default : Vector3.UnitX * MathF.Max(0, MathF.Abs(bend) / MathF.Tau - 0.6f) * 0.14f * t;
         return TailRoot + (TailDirection * along + up * (rise + t * t * 0.16f) + aside) * Recipe.TailLength;
     }
+
+    public Vector3 TailPoint(float t, TailChain tail) => tail.Central ? TailPoint(t) : TailRoot + Vector3.Transform(TailPoint(t) - TailRoot, tail.Turn);
 
     public float TailRadius(float t)
     {

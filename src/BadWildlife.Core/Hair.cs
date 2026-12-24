@@ -22,7 +22,7 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
 
     private readonly record struct Knot(Vector3 Position, Vector3 Normal, uint Joints, Vector4 Weights);
 
-    public void Grow(int locks, Func<float, (uint, Vector4)> tailWeights, List<Vertex> vertices, List<int> indices)
+    public void Grow(int locks, Func<float, TailChain, (uint, Vector4)> tailWeights, List<Vertex> vertices, List<int> indices)
     {
         if (_r.LionMane > 0.02f)
         {
@@ -177,8 +177,13 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
         Strip(knots, width, loose, rng, vertices, indices);
     }
 
-    private void Tail(int i, int count, Rng rng, Func<float, (uint, Vector4)> weights, List<Vertex> vertices, List<int> indices)
+    private void Tail(int i, int count, Rng rng, Func<float, TailChain, (uint, Vector4)> weights, List<Vertex> vertices, List<int> indices)
     {
+        // Several tails take turns; those on the right are the twins of those on the left.
+        int which = i % a.Tails.Sum(t => t.Mirrored ? 2 : 1), index = 0;
+        while (which >= (a.Tails[index].Mirrored ? 2 : 1)) which -= a.Tails[index++].Mirrored ? 2 : 1;
+        var tail = a.Tails[index];
+        bool twin = which == 1;
         // The golden angle never lines up, so locks cover the tail evenly from every side.
         float start = 0.50f * MathF.Pow((i + rng.Value()) / count, 0.9f), angle = i * 2.39996f + rng.Signed() * 0.3f;
         float reach = (0.50f + 0.14f * rng.Value()) * (0.6f + 0.4f * _r.TailHair);
@@ -187,11 +192,18 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
         for (int k = 0; k <= Segments; k++)
         {
             float t = start + reach * Steps[k];
-            var axis = Vector3.Normalize(a.TailPoint(t + 0.05f) - a.TailPoint(t - 0.05f));
-            var n = Vector3.UnitX * MathF.Cos(angle) + Vector3.Normalize(Vector3.Cross(axis, Vector3.UnitX)) * MathF.Sin(angle);
+            var axis = Vector3.Normalize(a.TailPoint(t + 0.05f, tail) - a.TailPoint(t - 0.05f, tail));
+            var right = tail.Central ? Vector3.UnitX : Vector3.Transform(Vector3.UnitX, tail.Turn);
+            var n = right * MathF.Cos(angle) + Vector3.Normalize(Vector3.Cross(axis, right)) * MathF.Sin(angle);
             float radius = a.TailRadius(MathF.Min(t, 1)) * (k == 0 ? 0.8f : 1 + (flare - 1) * MathF.Sin(MathF.PI * Steps[k] * 0.8f));
-            var (joints, share) = weights(MathF.Min(t, 1));
-            knots[k] = new Knot(a.TailPoint(t) + n * radius, n, joints, share);
+            var (joints, share) = weights(MathF.Min(t, 1), tail);
+            var p = a.TailPoint(t, tail) + n * radius;
+            if (twin)
+            {
+                (p.X, n.X) = (-p.X, -n.X);
+                joints = (uint)opposite((int)(joints & 255)) | (uint)opposite((int)(joints >> 8 & 255)) << 8;
+            }
+            knots[k] = new Knot(p, n, joints, share);
         }
         Strip(knots, MathF.Max(0.03f, _r.TailThickness * MathF.Tau * 2.4f / MathF.Sqrt(count)), null, rng, vertices, indices);
     }

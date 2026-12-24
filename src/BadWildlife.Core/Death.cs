@@ -31,7 +31,7 @@ internal sealed class Death
         int hips = _a["Hips"];
         var speed = new (float Start, float Length)[_a.Bones.Count];
         for (int b = 0; b < speed.Length; b++)
-            speed[b] = Under(b, _a["Neck"]) ? (0.30f, 0.42f) : Under(b, _a["Tail1"]) ? (0.34f, 0.44f) : Under(b, _a.Find("Chest")) ? (0.22f, 0.44f) : (0.27f, 0.44f);
+            speed[b] = Under(b, _a["Neck"]) ? (0.30f, 0.42f) : Under(b, _a["Tail1"]) || _a.SideTails.Any(s => s.Bones.Contains(b)) ? (0.34f, 0.44f) : Under(b, _a.Find("Chest")) ? (0.22f, 0.44f) : (0.27f, 0.44f);
 
         return t =>
         {
@@ -90,7 +90,16 @@ internal sealed class Death
         foreach (string ear in _a.Bird ? [] : new[] { "EarL", "EarR" }) Sink(pose, [_a[ear]], _a[ear], _a.Recipe.EarSplay > 110 ? -_a.HeadUp : _a.HeadUp, -1.4f, 0.3f); // hanging ears fold the other way
         // A spread fan would stand in the ground; it turns until it lies flat.
         if (_a.Bird) Sink(pose, [_a["Tail1"]], _a["Tail1"], Vector3.UnitZ, 1.45f, 0);
-        if (!_a.Bird) Sink(pose, [_a["Tail1"], _a["Tail2"]], _a["Tail2"], _a.TailDirection, -0.5f, 0.6f);
+        if (!_a.Bird) Sink(pose, [_a["Tail1"], _a["Tail2"]], _a["Tail2"], _a.TailDirection, _a.Recipe.TailClub + _a.Recipe.TailSpikes + _a.Recipe.TailFin > 0.01f ? -1 : -0.5f, 0.6f);
+        foreach (var (bones, turn, phase) in _a.SideTails)
+        {
+            // The fan stood upright once the animal lay on its side; the tails fall down and spread over the ground.
+            var spread = Quaternion.CreateFromAxisAngle(Vector3.UnitX, phase * 3);
+            pose.Rotations[bones[0]] = spread * pose.Rotations[bones[0]];
+            var direction = Vector3.Normalize(Vector3.Transform(Vector3.Transform(_a.TailDirection, turn), spread));
+            float level = MathF.Acos(Math.Clamp(direction.X, -1, 1)) - MathF.PI / 2; // the animal's left is down
+            Sink(pose, [bones[0]], bones[0], direction, level - 0.6f, level + 0.6f);
+        }
         return pose;
     }
 

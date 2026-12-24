@@ -200,6 +200,52 @@ public sealed class AnimalRecipe
     /// <summary>Degrees they bend upwards on their way to the tip, like a cow's.</summary>
     public float HornLift { get; set; }
 
+    /// <summary>Up to three pairs; each further pair is smaller and sits behind the last.</summary>
+    public int HornPairs { get; set; } = 1;
+    /// <summary>Moves horns around the skull: -1 towards the eyes, 1 towards the neck.</summary>
+    public float HornSet { get; set; }
+    /// <summary>Winds ridges around the horns.</summary>
+    public float HornTwist { get; set; }
+    /// <summary>Length of a single horn on the forehead. It has the other horns' thickness and twist.</summary>
+    public float MiddleHorn { get; set; }
+    /// <summary>0 stands straight up, 90 points ahead.</summary>
+    public float MiddleHornTilt { get; set; } = 10;
+    /// <summary>Length of the upper eye teeth.</summary>
+    public float Fangs { get; set; }
+
+    // Back and tail end, all in the spikes' colour
+    /// <summary>Height of the tallest spike along the back.</summary>
+    public float SpikeSize { get; set; }
+    /// <summary>Spikes per row.</summary>
+    public int SpikeCount { get; set; } = 10;
+    public int SpikeRows { get; set; } = 1;
+    /// <summary>0 for round spikes, 1 for broad flat plates.</summary>
+    public float SpikePlate { get; set; }
+    /// <summary>Degrees that spikes and sail lean back.</summary>
+    public float SpikeLean { get; set; } = 25;
+    /// <summary>How far spikes and sail reach up the neck, and down the tail.</summary>
+    public float SpikeNeck { get; set; } = 0.6f;
+    public float SpikeTail { get; set; } = 0.4f;
+    /// <summary>Height of a skin stretched along the back.</summary>
+    public float Sail { get; set; }
+    public string SpikeColor { get; set; } = "#6E5A48";
+    public int Tails { get; set; } = 1;
+    /// <summary>Degrees between two neighbouring tails.</summary>
+    public float TailSplay { get; set; } = 28;
+    public float TailClub { get; set; }
+    public float TailSpikes { get; set; }
+    /// <summary>A flat arrowhead at the end of the tail.</summary>
+    public float TailFin { get; set; }
+
+    // Proportions, applied to everything above by AnimalParameters.Proportions
+    /// <summary>Length of the front legs compared to the preset. The body keeps its size and is carried higher or lower.</summary>
+    public float FrontLegs { get; set; } = 1;
+    public float HindLegs { get; set; } = 1;
+    /// <summary>Size of the head with all that is on it.</summary>
+    public float HeadScale { get; set; } = 1;
+    public float FootScale { get; set; } = 1;
+    public float ClawScale { get; set; } = 1;
+
     // Birds
     /// <summary>How far the breast is raised, in degrees.</summary>
     public float Posture { get; set; } = 10;
