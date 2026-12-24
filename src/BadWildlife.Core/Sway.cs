@@ -33,7 +33,7 @@ internal static class Sway
         for (int i = 1; i <= a.TailBones; i++)
         {
             var lag = Trail(root, natural * (1.25f - 0.17f * i));
-            float share = r.FurSway * (0.4f + 0.4f * i) / 4 / MathF.Max(r.TailLength, 0.25f);
+            float share = r.FurSway * (0.4f + 0.4f * i) / 4 / MathF.Max(r.TailLength, a.Bat ? 0.8f : 0.25f); // a bat's is held by the skin
             float limit = TailLimit / a.TailBones;
             for (int f = 0; f < count; f++)
             {

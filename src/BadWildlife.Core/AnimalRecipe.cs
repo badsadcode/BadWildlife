@@ -5,7 +5,7 @@ namespace BadWildlife.Core;
 
 public enum AnimalStyle { Stylized, LowPoly }
 /// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back. Snake: spine and nothing else.</summary>
-public enum BodyKind { Beast, Bird, Reptile, Snake }
+public enum BodyKind { Beast, Bird, Reptile, Snake, Frog, Bat }
 /// <summary>Pad: an elephant's round sole with toenails.</summary>
 public enum FootKind { Hoof, Paw, Pad }
 /// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together. Amble: a walk at any speed, like an elephant's. Creep: a chameleon's hesitant rocking.</summary>
@@ -412,6 +412,30 @@ public sealed class AnimalRecipe
     public float MarkEdge { get; set; }
     public string EdgeColor { get; set; } = "#E8DDB0";
 
+    // Frogs only, besides much that reptiles have
+    /// <summary>How steeply the back rises from the hips to the shoulders, in degrees.</summary>
+    public float SitUp { get; set; } = 25;
+    /// <summary>From the shoulder to the wrist.</summary>
+    public float Arms { get; set; } = 0.7f;
+    /// <summary>A toad's bumps, and the glands behind its eyes.</summary>
+    public float Warts { get; set; }
+    /// <summary>Size of the bubble under the throat of a croaking frog.</summary>
+    public float VocalSac { get; set; }
+    /// <summary>Dark bands across the folded legs, and a dark wedge from the eye to the shoulder; both in the stripe colour.</summary>
+    public float LegBars { get; set; }
+    public float EyeMask { get; set; }
+    public float Flank { get; set; }
+    public string FlankColor { get; set; } = "#3A6FA8";
+
+    // Bats only; their wings use the sliders of other wings too
+    /// <summary>Length of the longest finger, compared to a forearm of 1.5.</summary>
+    public float Fingers { get; set; } = 2.45f;
+    /// <summary>How far the skin between the legs reaches, with the tail in it if there is one.</summary>
+    public float TailSkin { get; set; }
+    public float NoseLeaf { get; set; }
+    /// <summary>The little spear in front of the ear hole.</summary>
+    public float Tragus { get; set; }
+
     // Movement
     /// <summary>Whatever has a trunk raises it and trumpets.</summary>
     public bool Trumpets => Trunked && TrunkLength > 0.25f;
@@ -421,7 +445,7 @@ public sealed class AnimalRecipe
     /// <summary>Whatever is dressed as a grown rooster crows, and has a beak that opens.</summary>
     public bool Crows => Body == BodyKind.Bird && Sickles > 0.3f && Comb > 0.3f;
     /// <summary>Has wings long enough to carry it, or to look like it. Chicks do not.</summary>
-    public bool Flies => Body == BodyKind.Bird ? WingLength >= 0.6f : Wings >= 0.9f;
+    public bool Flies => Body == BodyKind.Bird ? WingLength >= 0.6f : Wings >= (Body == BodyKind.Bat ? 0.72f : 0.9f);
     public GaitKind Gait { get; set; }
     /// <summary>Longer or shorter steps; the speed follows.</summary>
     public float StrideLength { get; set; } = 1;

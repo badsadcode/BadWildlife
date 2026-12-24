@@ -14,13 +14,15 @@ internal sealed partial class Features
         Jaws();
         if (_r.Scutes > 0.05f && detail >= 1) Scutes();
         if (a.Snake && _r.Rattle > 0.02f) Rattle();
+        if (a.Find("Sac") >= 0 && detail >= 1) VocalSac();
         var left = mesh.Mark;
         if (_r.HornLength > 0.02f) Horn();
         if (detail >= 1) Eye();
         if (detail >= 3) Nostril();
-        if (detail >= 3 && _r.EyesHigh < 0.6f && _r.EyeBulge < 0.5f && !a.Snake) EarDrum();
+        if (detail >= 3 && (a.Frog || _r.EyesHigh < 0.6f && _r.EyeBulge < 0.5f && !a.Snake)) EarDrum();
         if (_r.Teeth > 0.02f && detail >= 2) Teeth();
         if (_r.Thorns > 0.01f && detail >= 1) Thorns();
+        if (a.Frog && _r.Warts > 0.02f) Warts();
         if (_r.Fringe > 0.01f && detail >= 1) Fringe();
         if (_r.Frill > 0.02f) Frill();
         if (a.Snake && _r.Fangs > 0.005f && detail >= 2) PoisonFang();
@@ -67,17 +69,19 @@ internal sealed partial class Features
 
         // Outside: lip, cheek, chin, cheek, lip.
         var mark = mesh.Mark;
-        foreach (var (ahead, wide, deep) in stations)
+        // A frog's throat is as wide as its jaw, and would come away from it when the head nods: the jaw goes on inside.
+        var outside = a.Frog && detail >= 1 ? [(hinge - _r.HeadSize * 0.35f, stations[0].Wide * 0.93f, stations[0].Deep * 0.93f), .. stations] : stations;
+        foreach (var (ahead, wide, deep) in outside)
             foreach (var (x, y) in new[] { (0.99f, 0f), (0.82f, 0.62f), (0f, 1f), (-0.82f, 0.62f), (-0.99f, 0f) })
             {
                 var p = a.HeadPoint(x * wide, lip - gap - y * deep, ahead);
                 var n = Vector3.Normalize(Vector3.UnitX * x + a.HeadUp * (y == 0 ? 0.2f : -y));
                 mesh.Add(new(p, default, coat.Pattern(p, n, parts, inside: false) * (y == 0 ? 0.85f : 1), jaw, Whole));
             }
-        for (int s = 0; s + 1 < stations.Length; s++)
+        for (int s = 0; s + 1 < outside.Length; s++)
             for (int k = 0; k < 4; k++) Quad(mark.Points + s * 5 + k, mark.Points + s * 5 + k + 1, 5);
         var last = stations[^1];
-        int end = mark.Points + (stations.Length - 1) * 5;
+        int end = mark.Points + (outside.Length - 1) * 5;
         var chin = a.HeadPoint(0, lip - gap - last.Deep * 0.3f, last.Ahead + last.Wide * 0.45f);
         int point = mesh.Add(new(chin, default, coat.Pattern(chin, a.HeadForward, parts, inside: false) * 0.9f, jaw, Whole));
         for (int k = 0; k < 4; k++) mesh.Triangle(end + k + 1, end + k, point);
@@ -174,11 +178,11 @@ internal sealed partial class Features
     {
         float hs = _r.HeadSize;
         bool shield = _r.Dewlap > 0.1f;
-        var at = Surface(a.HeadPoint(0, hs * (shield ? -0.55f : 0.02f), -hs * (shield ? 0.55f : 0.62f)), Vector3.UnitX);
+        var at = Surface(a.HeadPoint(0, hs * (shield ? -0.55f : 0.02f), -hs * (shield ? 0.55f : a.Frog ? 0.40f : 0.62f)), Vector3.UnitX);
         var n = field.Normal(at);
         var up = Geo.SafeNormalize(a.HeadUp - n * Vector3.Dot(a.HeadUp, n), Vector3.UnitY);
-        float size = hs * (shield ? 0.24f : 0.13f);
-        var color = shield ? Vector3.Lerp(coat.Plain, Vector3.One, 0.35f) : coat.Plain * 0.35f;
+        float size = hs * (shield ? 0.24f : a.Frog ? 0.20f : 0.13f);
+        var color = shield ? Vector3.Lerp(coat.Plain, Vector3.One, 0.35f) : coat.Plain * (a.Frog ? 0.62f : 0.35f);
         Tube([new(at - n * size * 0.15f, Vector3.Cross(up, n) * size, up * size, _head, Whole)], shield ? 7 : 5, (_, _) => color * 0.8f, at + n * size * (shield ? 0.28f : 0.1f), color, _head, Whole);
     }
 
@@ -352,6 +356,8 @@ internal sealed partial class Features
         parts[(int)Part.Foot] = 1;
         var skin = coat.Pattern(knuckles, Vector3.Normalize(new Vector3(0.3f, 1, 0.2f)), parts, inside: false);
         bool pincer = _r.Toes == 2;
+        if (a.Frog && leg.Front) toes = Math.Min(toes, 4);
+        var web = new List<(Vector3, Vector3, Vector3)>();
         for (int i = 0; i < toes; i++)
         {
             float t = toes == 1 ? 0.5f : i / (toes - 1f); // from the inner toe outwards
@@ -361,6 +367,7 @@ internal sealed partial class Features
             var root = knuckles + side * fs * 0.42f * (t * 2 - 1) * 0.9f - pointing * fs * 0.1f;
             var middle = root + direction * reach * 0.5f; middle.Y = MathF.Max(knuckles.Y, thick) + thick * 0.35f;
             var end = root + direction * reach; end.Y = thick * 0.7f;
+            web.Add((root, middle, end));
             var list = new List<Ring> { Ring(root, 1.15f), Ring(middle, 0.95f) };
             if (_r.ToePads > 0.05f && detail >= 3)
             {
@@ -382,5 +389,6 @@ internal sealed partial class Features
 
             Ring Ring(Vector3 at, float by) => new(at, side * thick * by, Vector3.UnitY * thick * by * 0.9f, bone, Whole);
         }
+        if (_r.Webbed > 0.05f && !leg.Front && toes > 2) Web(web, skin, bone);
     }
 }

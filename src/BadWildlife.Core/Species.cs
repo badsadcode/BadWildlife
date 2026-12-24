@@ -589,6 +589,8 @@ public static class Species
         }),
         .. ReptileSpecies.All,
         .. SnakeSpecies.All,
+        .. FrogSpecies.All,
+        .. BatSpecies.All,
     ];
 
     /// <summary>An African elephant; the others start from it.</summary>

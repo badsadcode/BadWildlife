@@ -17,7 +17,7 @@ internal sealed class Death
         _a = a;
         _skin = [.. body.Vertices.Select(v => (v.Position / a.Recipe.Size, v))];
         _all = [.. Enumerable.Range(0, _skin.Length)];
-        _solid = Points(b => !IsEar(b));
+        _solid = a.Bat ? _all : Points(b => !IsEar(b)); // a bat's ears can be as long as its body
     }
 
     /// <summary>Seconds from the first stagger to lying still. Big animals take longer to fall.</summary>
@@ -28,10 +28,11 @@ internal sealed class Death
     {
         var lying = Lie();
         float pressed = MathF.Min(0, Lowest(lying, _solid)); // flesh that flattens under the animal's weight
+        if (_a.Bat) pressed = MathF.Max(pressed, -0.04f);
         int hips = _a["Hips"];
         var speed = new (float Start, float Length)[_a.Bones.Count];
         for (int b = 0; b < speed.Length; b++)
-            speed[b] = Under(b, _a["Neck"]) ? (0.30f, 0.42f) : Under(b, _a["Tail1"]) || _a.SideTails.Any(s => s.Bones.Contains(b)) ? (0.34f, 0.44f) : Under(b, _a.Find("Chest")) ? (0.22f, 0.44f) : (0.27f, 0.44f);
+            speed[b] = _a.Bat && IsEar(b) ? (0.12f, 0.20f) : Under(b, _a["Neck"]) ? (0.30f, 0.42f) : Under(b, _a["Tail1"]) || _a.SideTails.Any(s => s.Bones.Contains(b)) ? (0.34f, 0.44f) : Under(b, _a.Find("Chest")) ? (0.22f, 0.44f) : (0.27f, 0.44f);
 
         return t =>
         {
@@ -44,7 +45,7 @@ internal sealed class Death
                 pose.Rotations[b] = Quaternion.Slerp(pose.Rotations[b], lying.Rotations[b], b == hips ? over : Ease((t - speed[b].Start) / speed[b].Length));
             // The legs fold under the weight; stiff ones would push the body up as it rolls.
             float fold = MathF.Sin(MathF.PI * Math.Clamp((t - 0.16f) / 0.50f, 0, 1));
-            foreach (var leg in _a.Reptile ? [] : _a.Legs)
+            foreach (var leg in _a.Reptile || _a.Bat ? [] : _a.Legs)
             {
                 pose.Rotations[leg.Upper] *= Pitch(leg.Front ? 0.35f * fold : -0.45f * fold);
                 pose.Rotations[leg.Lower] *= Pitch(leg.Front ? -0.85f * fold : 0.85f * fold);
@@ -52,7 +53,7 @@ internal sealed class Death
             }
             pose.Translations[hips] = Vector3.Lerp(pose.Translations[hips], lying.Translations[hips], over);
             // Something always touches the ground: neither sinking in nor hovering.
-            pose.Translations[hips] += Vector3.UnitY * (pressed - Lowest(pose, _solid)) * Ease(t / (_a.Reptile ? 0.10f : 0.25f));
+            pose.Translations[hips] += Vector3.UnitY * (pressed - Lowest(pose, _solid)) * (_a.Bat ? 1 : Ease(t / (_a.Reptile ? 0.10f : 0.25f)));
             return pose;
         };
     }
@@ -62,6 +63,7 @@ internal sealed class Death
         var pose = new Pose(_a.Bones.Count);
         for (int i = 1; i < _a.Bones.Count; i++) pose.Translations[i] = _a[i] - _a[_a.Bones[i].Parent];
         if (_a.Reptile) return LieLikeAReptile(pose);
+        if (_a.Bat) return LieLikeABat(pose);
         int hips = _a["Hips"];
         pose.Rotations[hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -1.52f);
         if (!_a.Bird)
@@ -105,6 +107,31 @@ internal sealed class Death
             float level = MathF.Acos(Math.Clamp(direction.X, -1, 1)) - MathF.PI / 2; // the animal's left is down
             Sink(pose, [bones[0]], bones[0], direction, level - 0.6f, level + 0.6f);
         }
+        return pose;
+    }
+
+    /// <summary>On its back, wings half open on the ground and feet curled over the belly.</summary>
+    private Pose LieLikeABat(Pose pose)
+    {
+        int hips = _a["Hips"];
+        pose.Rotations[hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -3.02f);
+        var wings = BatWing.InTheAir(0.55f, -0.12f, 0);
+        BatWing.Apply(_a, pose, wings, 1);
+        BatWing.Apply(_a, pose, BatWing.InTheAir(0.42f, -0.16f, 0), -1);
+        foreach (var leg in _a.Legs)
+        {
+            float side = leg.Left ? 1 : -1;
+            pose.Rotations[leg.Upper] = Yaw(side * 0.35f) * Pitch(0.45f);
+            pose.Rotations[leg.Lower] = Pitch(-1.1f);
+            pose.Rotations[leg.Shank] = Pitch(0.6f);
+        }
+        int[] trunk = [hips, _a["Spine"], _a["Chest"]];
+        pose.Translations[hips] = _a[hips];
+        pose.Translations[hips].Y -= Lowest(pose, Points(b => trunk.Contains(b)));
+        pose.Rotations[_a["Neck"]] = Yaw(0.35f);
+        Sink(pose, [_a["Neck"], _a["Neck2"]], _a["Head"], Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]), -0.9f, 0.7f);
+        Sink(pose, [_a["Head"]], _a["Head"], _a.HeadForward, -0.3f, 0.5f);
+        foreach (string ear in new[] { "EarL", "EarR" }) Sink(pose, [_a[ear]], _a[ear], _a.HeadUp, -2.5f, 0.3f);
         return pose;
     }
 

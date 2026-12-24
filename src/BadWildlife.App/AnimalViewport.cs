@@ -30,6 +30,7 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
     private string _clip = "Walk";
     private float _speed = 1;
     private double _time, _travel;
+    private float _raised;
     private TimeSpan _lastFrame, _lastReport;
 
     public ViewMode Mode { get => _mode; set { _mode = value; RequestNextFrameRendering(); } }
@@ -42,7 +43,7 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
         set
         {
             (_clip, _time) = (value, 0);
-            if (_animal?.Anatomy.Snake == true) Frame(); // coiled up it is a third as long as on its way
+            if (_animal is not null && Folds(_animal)) Frame(); // coiled or folded up it is a third as big as on its way
             RequestNextFrameRendering();
         }
     }
@@ -62,15 +63,20 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
         bool first = _animal is null;
         _animal = animal;
         _upload = true;
-        if (first) Frame();
+        if (first || (_raised != 0) != (_clip == "Roost" && animal.Anatomy.Bat)) Frame();
         RequestNextFrameRendering();
     }
+
+    private static bool Folds(Animal animal) => animal.Anatomy.Snake || animal.Anatomy.Bat;
 
     public void Frame()
     {
         if (_animal is null) return;
-        var clip = _animal.Anatomy.Snake ? _animal.Clips.FirstOrDefault(c => c.Name == _clip) : null;
+        var clip = Folds(_animal) ? _animal.Clips.FirstOrDefault(c => c.Name == _clip) : null;
         var (min, max) = (clip is null ? _animal.Lods[0] : _animal.Lods[0].Skinned(Motion.Palette(_animal, clip, 0))).Bounds();
+        // A roosting bat hangs below its origin; here it needs room above the floor.
+        _raised = clip?.Name == "Roost" ? (max.Y - min.Y) * 0.25f - min.Y : 0;
+        (min.Y, max.Y) = (min.Y + _raised, max.Y + _raised);
         float size = Vector3.Distance(min, max) + (_lod < 0 ? AnimalRenderer.Spacing(_animal) * (_animal.Lods.Count - 1) : 0);
         _target = new Vector3(0, (min.Y + max.Y) * 0.48f, (min.Z + max.Z) / 2);
         _distance = size * 1.75f;
@@ -108,7 +114,7 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
             var back = new Vector3(MathF.Sin(_yaw) * MathF.Cos(_pitch), MathF.Sin(_pitch), MathF.Cos(_yaw) * MathF.Cos(_pitch));
             var eye = _target + back * _distance;
             eye.Y = MathF.Max(eye.Y, _distance * 0.01f);
-            _renderer.Render(new Scene(framebuffer, width, height, eye, _target, _distance, _mode, _lod, (float)(_travel % 1000)), Motion.Palette(_animal, clip, _time));
+            _renderer.Render(new Scene(framebuffer, width, height, eye, _target, _distance, _mode, _lod, (float)(_travel % 1000)), Raised(Motion.Palette(_animal, clip, _time)));
             while (_renderer.Timer.Take() is { } ms) _gpuTimes.Enqueue(ms);
             while (_gpuTimes.Count > 60) _gpuTimes.Dequeue();
             if (now - _lastReport > TimeSpan.FromMilliseconds(250))
@@ -120,6 +126,13 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
         }
         catch (Exception e) { Report(e); _renderer = null; return; }
         if (clip is not null && _speed > 0) RequestNextFrameRendering();
+    }
+
+    private System.Numerics.Matrix4x4[] Raised(System.Numerics.Matrix4x4[] palette)
+    {
+        if (_raised == 0) return palette;
+        var up = System.Numerics.Matrix4x4.CreateTranslation(0, _raised, 0);
+        return [.. palette.Select(m => m * up)];
     }
 
     private void Report(Exception e) => Dispatcher.UIThread.Post(() => Failed?.Invoke(e.Message));

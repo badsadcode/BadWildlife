@@ -62,7 +62,7 @@ public sealed partial class Anatomy
 
     public bool Bird => Recipe.Body == BodyKind.Bird;
     /// <summary>A bird's tail is stiff and hangs on one bone.</summary>
-    public int TailBones => Bird ? 1 : Snake ? SnakeTailBones : Reptile ? ReptileTailBones : 4;
+    public int TailBones => Bird ? 1 : Snake ? SnakeTailBones : Frog ? FrogTailBones : Reptile ? ReptileTailBones : 4;
     public int this[string name] => _index[name];
     /// <summary>-1 if this kind of animal has no such bone.</summary>
     public int Find(string name) => _index.GetValueOrDefault(name, -1);
@@ -109,6 +109,7 @@ public sealed partial class Anatomy
             for (int i = 0; i < FrillRibs && r.Frill > 0.02f; i++)
                 for (int side = 1; side >= -1; side -= 2) Add(Side($"Frill{i + 1}", side), head, Flip(FrillRib(i).At, side));
         }
+        if (Frog && r.VocalSac > 0.02f) Add("Sac", chest, Sac.At);
         if (r.Crows) Add("Jaw", head, Skull + HeadForward * r.HeadSize * 0.55f - HeadUp * r.HeadSize * 0.12f);
         var (back, top) = MathF.SinCos(r.EarSet * 1.2f);
         for (int side = 1; side >= -1 && !Bird && !Reptile; side -= 2)
@@ -172,14 +173,15 @@ public sealed partial class Anatomy
         }
         if (Reptile)
         {
-            if (Snake) FinishSnake(r, bones, (name, parent, at) => Add(name, parent, at)); else Limbs(r, hips, chest, AddLeg);
+            if (Snake) FinishSnake(r, bones, (name, parent, at) => Add(name, parent, at)); else if (Frog) FrogLimbs(r, hips, chest, AddLeg); else Limbs(r, hips, chest, AddLeg);
             FurBones = new Dictionary<int, int>();
             (Bones, Legs) = (bones, legs);
             return;
         }
         var (ball, tiptoe) = r.Foot switch { FootKind.Hoof => (r.FootSize * 1.9f, r.FootSize * 1.0f), FootKind.Pad => (r.FootSize * 1.0f, r.FootSize * 0.7f), _ => (r.FootSize * 0.62f, r.FootSize * 1.25f) };
         var toe = new Vector3(0, -ball, tiptoe);
-        foreach (int side in new[] { 1, -1 })
+        if (Bat) BatLegs(r, hips, AddLeg);
+        foreach (int side in Bat ? Array.Empty<int>() : [1, -1])
         {
             float x = r.ChestWidth * 0.5f * 0.62f;
             var blade = new Vector3(x * 0.7f, 1 - r.ChestDepth * 0.2f, ShoulderZ - 0.05f);
@@ -214,6 +216,16 @@ public sealed partial class Anatomy
                 int first = bones.Count;
                 foreach (var (name, parent, at) in Wings.Bones()) Add(Side(name, side), parent < 0 ? chest : first + parent, Flip(at, side));
             }
+        }
+        if (Bat)
+        {
+            Arms = new BatWing(r);
+            for (int side = 1; side >= -1; side -= 2)
+                for (int i = 0, first = bones.Count; i < BatWing.Names.Length; i++) Add(Side(BatWing.Names[i], side), BatWing.Parents[i] < 0 ? chest : first + BatWing.Parents[i], Flip(Arms.At[i], side));
+            Bones = bones;
+            var skin = BatWing.Skin.Select((_, i) => WingSkin(i, legs[0].Shank)).ToArray();
+            for (int side = 1; side >= -1; side -= 2)
+                for (int i = 0; i < skin.Length; i++) Add(Side(BatWing.Skin[i], side), chest, Flip(skin[i], side));
         }
         FurBones = fur;
         Bones = bones;

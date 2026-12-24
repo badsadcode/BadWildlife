@@ -11,14 +11,14 @@ namespace BadWildlife.App;
 public sealed class ParameterPanel : StackPanel
 {
     private const string LockIcon = "M4 6V4a4 4 0 0 1 8 0v2h1v9H3V6h1zm2 0h4V4a2 2 0 0 0-4 0v2z";
-    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Reptile", "Snake", "Head", "Colours"];
+    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Reptile", "Snake", "Frog", "Head", "Colours"];
 
     private readonly List<Action<AnimalRecipe>> _refresh = [];
     private bool _updating;
 
     public void Bind(EditorSession session)
     {
-        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group).OrderBy(g => g.Key switch { "Animal" => 0, "Body" => 1, "Reptile" or "Snake" => 2, _ => 3 }))
+        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group).OrderBy(g => g.Key switch { "Animal" => 0, "Body" => 1, "Reptile" or "Snake" or "Frog" => 2, _ => 3 }))
         {
             var rows = new StackPanel();
             if (group.Key == "Animal") { rows.Children.Add(SeedRow(session)); rows.Children.Add(AttackRow(session)); }
@@ -26,6 +26,7 @@ public sealed class ParameterPanel : StackPanel
             var section = Section(group.Key, rows);
             var sliders = group.ToList();
             _refresh.Add(r => section.IsVisible = sliders.Any(p => p.Fits(r))); // no udders for pigeons
+            if (group.Key == "Reptile") _refresh.Add(r => section.Header = r.Body switch { BodyKind.Bat => "Small legs", BodyKind.Frog => "Low body", _ => "Reptile" }); // they share a few of its sliders
         }
         var colors = new StackPanel();
         colors.Children.Add(VarietyRow(session));
@@ -147,51 +148,54 @@ public sealed class ParameterPanel : StackPanel
 
     private IEnumerable<Control> ColorRows(EditorSession session)
     {
-        const BodyKind beast = BodyKind.Beast, bird = BodyKind.Bird, reptile = BodyKind.Reptile, snake = BodyKind.Snake;
+        const BodyKind beast = BodyKind.Beast, bird = BodyKind.Bird, reptile = BodyKind.Reptile, snake = BodyKind.Snake, frog = BodyKind.Frog, bat = BodyKind.Bat;
         yield return Row("Coat", r => r.CoatColor, (r, c) => r.CoatColor = c);
         yield return Row("Back", r => r.BackColor, (r, c) => r.BackColor = c);
         yield return Row("Belly", r => r.BellyColor, (r, c) => r.BellyColor = c);
-        yield return Row("Legs", r => r.LegColor, (r, c) => r.LegColor = c, not: snake);
+        yield return Row("Legs", r => r.LegColor, (r, c) => r.LegColor = c, not: [snake]);
         yield return Row("Muzzle, bare face", r => r.MuzzleColor, (r, c) => r.MuzzleColor = c);
-        yield return Row("Head", r => r.HeadColor, (r, c) => r.HeadColor = c, bird);
-        yield return Row("Neck", r => r.NeckColor, (r, c) => r.NeckColor = c, bird);
-        yield return Row("Breast", r => r.BreastColor, (r, c) => r.BreastColor = c, bird);
-        yield return Row("Wings", r => r.WingColor, (r, c) => r.WingColor = c, bird);
-        yield return Row("Wing bar", r => r.WingBarColor, (r, c) => r.WingBarColor = c, bird);
-        yield return Row("Wing tips", r => r.WingTipColor, (r, c) => r.WingTipColor = c, bird);
-        yield return Row("Tail", r => r.TailColor, (r, c) => r.TailColor = c, bird);
-        yield return Row("Beak", r => r.BeakColor, (r, c) => r.BeakColor = c, bird);
-        yield return Row("Comb, wattles", r => r.CombColor, (r, c) => r.CombColor = c, bird);
-        yield return Row("Chick's down", r => r.DownColor, (r, c) => r.DownColor = c, bird);
-        yield return Row("Tail tip", r => r.TailTipColor, (r, c) => r.TailTipColor = c);
-        yield return Row("Inner ear, udder", r => r.InnerEarColor, (r, c) => r.InnerEarColor = c, beast);
-        yield return Row("Nose", r => r.NoseColor, (r, c) => r.NoseColor = c, beast);
+        yield return Row("Head", r => r.HeadColor, (r, c) => r.HeadColor = c, [bird]);
+        yield return Row("Neck", r => r.NeckColor, (r, c) => r.NeckColor = c, [bird]);
+        yield return Row("Breast", r => r.BreastColor, (r, c) => r.BreastColor = c, [bird]);
+        yield return Row("Wings", r => r.WingColor, (r, c) => r.WingColor = c, [bird]);
+        yield return Row("Wing bar", r => r.WingBarColor, (r, c) => r.WingBarColor = c, [bird]);
+        yield return Row("Wing tips", r => r.WingTipColor, (r, c) => r.WingTipColor = c, [bird]);
+        yield return Row("Tail", r => r.TailColor, (r, c) => r.TailColor = c, [bird]);
+        yield return Row("Beak", r => r.BeakColor, (r, c) => r.BeakColor = c, [bird]);
+        yield return Row("Comb, wattles", r => r.CombColor, (r, c) => r.CombColor = c, [bird]);
+        yield return Row("Chick's down", r => r.DownColor, (r, c) => r.DownColor = c, [bird]);
+        yield return Row("Tail tip", r => r.TailTipColor, (r, c) => r.TailTipColor = c, not: [frog, bat]);
+        yield return Row("Inner ear, udder", r => r.InnerEarColor, (r, c) => r.InnerEarColor = c, [beast, bat]);
+        yield return Row("Nose", r => r.NoseColor, (r, c) => r.NoseColor = c, [beast, bat]);
         yield return Row("Eyes", r => r.EyeColor, (r, c) => r.EyeColor = c);
         yield return Row("Horn, claws", r => r.HornColor, (r, c) => r.HornColor = c);
-        yield return Row("Long hair", r => r.HairColor, (r, c) => r.HairColor = c, beast);
-        yield return Row("Lion's mane, face", r => r.ManeColor, (r, c) => r.ManeColor = c, beast);
-        yield return Row("Lion's mane, middle", r => r.ManeMiddleColor, (r, c) => r.ManeMiddleColor = c, beast);
-        yield return Row("Wool", r => r.WoolColor, (r, c) => r.WoolColor = c, beast);
-        yield return Row("Stripes", r => r.StripeColor, (r, c) => r.StripeColor = c, beast);
-        yield return Row("Speckle, stripe", r => r.StripeColor, (r, c) => r.StripeColor = c, bird);
-        yield return Row("Stripes, spots", r => r.StripeColor, (r, c) => r.StripeColor = c, reptile);
-        yield return Row("Markings", r => r.StripeColor, (r, c) => r.StripeColor = c, snake);
-        yield return Row("Marking's edge", r => r.EdgeColor, (r, c) => r.EdgeColor = c, snake);
-        yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, reptile);
-        yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, snake);
-        yield return Row("Mouth", r => r.MouthColor, (r, c) => r.MouthColor = c, reptile);
-        yield return Row("Mouth", r => r.MouthColor, (r, c) => r.MouthColor = c, snake);
-        yield return Row("Tongue", r => r.TongueColor, (r, c) => r.TongueColor = c, reptile);
-        yield return Row("Tongue", r => r.TongueColor, (r, c) => r.TongueColor = c, snake);
-        yield return Row("Frill", r => r.FrillColor, (r, c) => r.FrillColor = c, reptile);
-        yield return Row("Patches", r => r.PatchColor, (r, c) => r.PatchColor = c);
-        yield return Row("Blaze, neck ring", r => r.BlazeColor, (r, c) => r.BlazeColor = c);
-        yield return Row("Spikes, plates, sail", r => r.SpikeColor, (r, c) => r.SpikeColor = c, beast);
-        yield return Row("Wings", r => r.WingsColor, (r, c) => r.WingsColor = c, beast);
-        yield return Row("Wing tips, fingers", r => r.WingsTipColor, (r, c) => r.WingsTipColor = c, beast);
-        yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c, beast);
+        yield return Row("Long hair", r => r.HairColor, (r, c) => r.HairColor = c, [beast, bat]);
+        yield return Row("Lion's mane, face", r => r.ManeColor, (r, c) => r.ManeColor = c, [beast]);
+        yield return Row("Lion's mane, middle", r => r.ManeMiddleColor, (r, c) => r.ManeMiddleColor = c, [beast]);
+        yield return Row("Wool", r => r.WoolColor, (r, c) => r.WoolColor = c, [beast]);
+        yield return Row("Stripes", r => r.StripeColor, (r, c) => r.StripeColor = c, [beast, bat]);
+        yield return Row("Speckle, stripe", r => r.StripeColor, (r, c) => r.StripeColor = c, [bird]);
+        yield return Row("Stripes, spots", r => r.StripeColor, (r, c) => r.StripeColor = c, [reptile, frog]);
+        yield return Row("Markings", r => r.StripeColor, (r, c) => r.StripeColor = c, [snake]);
+        yield return Row("Marking's edge", r => r.EdgeColor, (r, c) => r.EdgeColor = c, [snake]);
+        yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [reptile, frog]);
+        yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [snake]);
+        yield return Row("Mouth", r => r.MouthColor, (r, c) => r.MouthColor = c, [reptile, frog]);
+        yield return Row("Mouth", r => r.MouthColor, (r, c) => r.MouthColor = c, [snake]);
+        yield return Row("Tongue", r => r.TongueColor, (r, c) => r.TongueColor = c, [reptile, frog]);
+        yield return Row("Tongue", r => r.TongueColor, (r, c) => r.TongueColor = c, [snake]);
+        yield return Row("Frill", r => r.FrillColor, (r, c) => r.FrillColor = c, [reptile]);
+        yield return Row("Patches", r => r.PatchColor, (r, c) => r.PatchColor = c, not: [frog]);
+        yield return Row("Blaze, neck ring", r => r.BlazeColor, (r, c) => r.BlazeColor = c, not: [frog, bat]);
+        yield return Row("Spikes, plates, sail", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [beast, bat]);
+        yield return Row("Wings", r => r.WingsColor, (r, c) => r.WingsColor = c, [beast, bat]);
+        yield return Row("Wing tips, fingers", r => r.WingsTipColor, (r, c) => r.WingsTipColor = c, [beast, bat]);
+        yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c, [beast]);
+        yield return Row("Hands, feet", r => r.FootColor, (r, c) => r.FootColor = c, [frog]);
+        yield return Row("Flanks", r => r.FlankColor, (r, c) => r.FlankColor = c, [frog]);
+        yield return Row("Claws", r => r.FootColor, (r, c) => r.FootColor = c, [bat]);
 
-        Control Row(string label, Func<AnimalRecipe, string> get, Action<AnimalRecipe, string> set, BodyKind? only = null, BodyKind? not = null)
+        Control Row(string label, Func<AnimalRecipe, string> get, Action<AnimalRecipe, string> set, BodyKind[]? only = null, BodyKind[]? not = null)
         {
             var picker = new ColorPicker { IsAlphaEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
             picker.ColorChanged += (_, e) =>
@@ -199,7 +203,7 @@ public sealed class ParameterPanel : StackPanel
                 if (!_updating) session.Edit("color." + label, r => { Varieties.Write(r); set(r, $"#{e.NewColor.R:X2}{e.NewColor.G:X2}{e.NewColor.B:X2}"); });
             };
             var row = Layout(label, picker, null, null);
-            _refresh.Add(r => { picker.Color = Color.Parse(get(r)); row.IsVisible = (only is null || only == r.Body) && not != r.Body; });
+            _refresh.Add(r => { picker.Color = Color.Parse(get(r)); row.IsVisible = only?.Contains(r.Body) != false && not?.Contains(r.Body) != true; });
             return row;
         }
     }

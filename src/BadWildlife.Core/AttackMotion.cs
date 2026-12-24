@@ -21,6 +21,8 @@ public static partial class Motion
     {
         BodyKind.Bird => [AttackKind.Peck, AttackKind.Talons],
         BodyKind.Snake => [AttackKind.Strike, AttackKind.Constrict],
+        BodyKind.Frog => [AttackKind.Tongue, AttackKind.Bite],
+        BodyKind.Bat => [AttackKind.Bite],
         BodyKind.Reptile => [AttackKind.Bite, AttackKind.Snap, AttackKind.Lash, AttackKind.Tongue, .. r.Frill > 0.05f ? [AttackKind.Threat] : Array.Empty<AttackKind>()],
         _ => r.Trunked ? [AttackKind.Tusks, AttackKind.Kick] : [AttackKind.Bite, AttackKind.Swipe, AttackKind.Butt, AttackKind.Kick],
     };

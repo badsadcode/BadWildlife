@@ -10,6 +10,7 @@ internal static class ReptileFlesh
         var r = a.Recipe;
         var f = new Field(a.Bones.Count);
         if (a.Snake) { Snake(a, f); return f; }
+        if (a.Frog) return FrogFlesh.Build(a);
         int hips = a["Hips"], spine = a["Spine"], chest = a["Chest"], neck = a["Neck"], neck2 = a["Neck2"], head = a["Head"];
         float chestR = r.ChestDepth / 2, hipR = r.WaistDepth / 2, chestFlat = r.ChestWidth / r.ChestDepth, hipFlat = r.HipWidth / r.WaistDepth;
         Vector3 back = a.HipMiddle, front = a.ChestMiddle;
@@ -80,7 +81,7 @@ internal static class ReptileFlesh
     }
 
     /// <summary>The skull, a wedge down to the snout, and the upper jaw above the line of the mouth.</summary>
-    private static void Head(Anatomy a, Field f)
+    internal static void Head(Anatomy a, Field f)
     {
         var r = a.Recipe;
         int head = a["Head"];

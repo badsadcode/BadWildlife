@@ -193,6 +193,220 @@ public static class Varieties
                 (r.Spots, r.NeckRing, r.Diamonds, r.StripeSize, r.MarkEdge, r.EdgeColor, r.Swims, r.Size) = (0, 0, 0.62f, 0.26f, 0.30f, "#2A1812", false, 1.2f);
             }),
         ],
+        ["Frog"] =
+        [
+            ("Grass", _ => { }),
+            ("Leopard", r =>
+            {
+                Skin(r, "#7FA23C", "#6E9432", "#F1EDD6", "#8AA548", "#86A843", "#6E9432");
+                (r.FootColor, r.StripeColor, r.EyeMask, r.Patches, r.Spots, r.SpotSize, r.LegBars, r.Mottle) = ("#8AA548", "#2F3A1C", 0, 0, 0.62f, 0.25f, 0.5f, 0.15f);
+            }),
+            ("Pool", r =>
+            {
+                Skin(r, "#5F8A2E", "#4E7A28", "#E6E4C4", "#64883A", "#6C9636", "#4E7A28");
+                (r.FootColor, r.StripeColor, r.EyeMask, r.Patches) = ("#64883A", "#2C3A18", 0.15f, 0.20f);
+            }),
+            ("Moor", r =>
+            {
+                // For a few days in spring the males turn blue.
+                Skin(r, "#7FA6D8", "#6E96CE", "#DCE6F2", "#7FA2CE", "#8FB2DE", "#6E96CE");
+                (r.FootColor, r.StripeColor, r.Patches, r.LegBars, r.EyeColor) = ("#7FA2CE", "#4C5E86", 0, 0.2f, "#B99A3A");
+            }),
+        ],
+        ["Bullfrog"] =
+        [
+            ("Green", _ => { }),
+            ("Brown", r =>
+            {
+                Skin(r, "#7A6236", "#64502C", "#E4D8B0", "#745C34", "#7E7A3A", "#64502C");
+                (r.FootColor, r.StripeColor) = ("#745C34", "#3A2C1A");
+            }),
+            ("Albino", r =>
+            {
+                Skin(r, "#F2DC9A", "#EFD288", "#FBF3DC", "#F2DCA2", "#F4E2A8", "#EFD288");
+                (r.FootColor, r.StripeColor, r.EyeColor, r.Patches, r.LegBars, r.Mottle) = ("#F4E0B4", "#E2B95E", "#D0505A", 0.18f, 0.2f, 0.1f);
+            }),
+        ],
+        ["Toad"] =
+        [
+            ("Common", _ => { }),
+            ("Cane", r =>
+            {
+                Skin(r, "#8F7A48", "#7A673C", "#E0D2A4", "#8A7546", "#96824E", "#6A5832");
+                (r.Size, r.FootColor, r.StripeColor, r.Warts, r.Patches, r.TriangleBudget) = (0.105f, "#8A7546", "#4E3E24", 1, 0.12f, 1800);
+            }),
+            ("Green", r =>
+            {
+                Skin(r, "#D9CFB2", "#D3C8A8", "#EEE8D4", "#D2C7A8", "#D9CFB2", "#C0693E");
+                (r.FootColor, r.StripeColor, r.Patches, r.PatchSize, r.LegBars, r.Warts) = ("#D2C7A8", "#3F7A3C", 0.46f, 0.17f, 0.55f, 0.6f);
+            }),
+            ("Fire-bellied", r =>
+            {
+                Skin(r, "#5BB04A", "#4CA23E", "#E8541E", "#58A848", "#62B650", "#2E6E2A");
+                (r.Size, r.FootColor, r.StripeColor, r.BellyHeight, r.Patches, r.PatchSize, r.LegBars, r.Warts, r.Webbed) = (0.035f, "#E8541E", "#14180F", 0.42f, 0.40f, 0.15f, 0.55f, 0.45f, 0.8f);
+            }),
+        ],
+        ["Tree frog"] =
+        [
+            ("Red-eyed", _ => { }),
+            ("European", r =>
+            {
+                Skin(r, "#6CBF2E", "#5FB028", "#F2EFE0", "#6CBB34", "#74C436", "#5FB028");
+                (r.FootColor, r.EyeColor, r.Pupil, r.Flank, r.EyeMask, r.StripeColor, r.EyeSize, r.HipWidth, r.VocalSac) = ("#8CC25A", "#C9A23A", -0.7f, 0, 0.35f, "#3E2E1C", 0.105f, 0.54f, 1);
+            }),
+            ("White's", r =>
+            {
+                // Famous for being fat and pleased with itself.
+                Skin(r, "#5FB79A", "#4FA98C", "#EDF1E4", "#5FB498", "#68BEA2", "#4FA98C");
+                (r.Size, r.FootColor, r.EyeColor, r.Pupil, r.Flank, r.EyeSize, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth) = (0.055f, "#8CC8B2", "#D8C060", -0.8f, 0, 0.100f, 0.62f, 0.94f, 0.52f, 0.74f);
+                (r.ThighSize, r.LegThickness, r.HeadSize, r.HeadFlat, r.EyesHigh, r.Cheeks) = (0.155f, 0.080f, 0.330f, 1.36f, 0.6f, 0.9f);
+            }),
+            ("Glass", r =>
+            {
+                Skin(r, "#B9DE8E", "#A9D67C", "#EAF3DC", "#BFE098", "#BDE094", "#A9D67C");
+                (r.Size, r.FootColor, r.EyeColor, r.Pupil, r.Flank, r.Spots, r.SpotSize, r.StripeColor) = (0.022f, "#D6EAB8", "#E0B43A", -0.6f, 0, 0.32f, 0.22f, "#E9E56A");
+            }),
+        ],
+        ["Poison dart frog"] =
+        [
+            ("Blue", _ => { }),
+            ("Strawberry", r =>
+            {
+                Skin(r, "#D8281C", "#DC2E1E", "#C4301E", "#2A3FA0", "#DE3422", "#DC2E1E");
+                (r.FootColor, r.StripeColor, r.Spots, r.SpotSize) = ("#24368E", "#1A0E12", 0.30f, 0.24f);
+            }),
+            ("Golden", r =>
+            {
+                Skin(r, "#F2B81C", "#F5BE22", "#EBAF1C", "#F0B41C", "#F5C02A", "#F5BE22");
+                (r.FootColor, r.Spots) = ("#E8A818", 0);
+            }),
+            ("Green-and-black", r =>
+            {
+                Skin(r, "#4FC79A", "#54CFA0", "#3EB088", "#4FC79A", "#54CFA0", "#54CFA0");
+                (r.FootColor, r.Spots, r.Patches, r.PatchSize) = ("#3EB088", 0, 0.62f, 0.24f);
+            }),
+            ("Bumblebee", r =>
+            {
+                Skin(r, "#F2C61E", "#F4CA22", "#1A1610", "#F0C01C", "#F4CC2A", "#F4CA22");
+                (r.FootColor, r.Spots, r.Stripes, r.StripeSize, r.StripeWild) = ("#E8B61C", 0, 0.52f, 0.52f, 0.5f);
+            }),
+        ],
+        ["Horned frog"] =
+        [
+            ("Green", _ => { }),
+            ("Brown", r =>
+            {
+                Skin(r, "#A5794A", "#8E653C", "#EADDBE", "#A07548", "#AE8252", "#8E653C");
+                (r.FootColor, r.StripeColor, r.HornColor) = ("#B08E5C", "#4A2A1C", "#B0885A");
+            }),
+            ("Albino", r =>
+            {
+                Skin(r, "#F5D45E", "#F2CB4E", "#FBF0CE", "#F3D570", "#F6DA6E", "#F2CB4E");
+                (r.FootColor, r.StripeColor, r.EyeColor, r.HornColor) = ("#F3DDA0", "#EE9A3E", "#D65A5E", "#F6DE84");
+            }),
+        ],
+        ["Fruit bat"] =
+        [
+            ("Indian", _ => { }),
+            ("Grey-headed", r =>
+            {
+                Fur(r, "#5E554E", "#4A423D", "#7A7068", "#8E8880");
+                (r.HairColor, r.FaceMask, r.Collar) = ("#B8602A", 0.25f, 1);
+            }),
+            ("Black", r =>
+            {
+                Fur(r, "#231E1C", "#1B1716", "#2E2826", "#1E1A19");
+                (r.HairColor, r.EyeColor, r.WingsColor, r.WingsTipColor) = ("#2E2623", "#7A3A1E", "#1F1A19", "#171312");
+            }),
+            ("Golden-crowned", r =>
+            {
+                Fur(r, "#3A2C26", "#2C211D", "#4E3A30", "#2A201C");
+                (r.Size, r.HairColor, r.FaceMask) = (1.65f, "#E2B255", 0.35f);
+            }),
+            ("Egyptian", r =>
+            {
+                Fur(r, "#8A7258", "#74604A", "#B09A7E", "#7E6A54");
+                (r.Size, r.Collar, r.EyeColor, r.WingsColor, r.WingsTipColor, r.MuzzleLength, r.Ruff) = (0.60f, 0, "#4A2A18", "#4A3B34", "#3C302B", 0.31f, 0.3f);
+            }),
+        ],
+        ["Vampire bat"] =
+        [
+            ("Common", _ => { }),
+            ("White-winged", r =>
+            {
+                Fur(r, "#7A5A44", "#664A38", "#B8A48E", "#9A7262");
+                (r.WingsColor, r.WingsTipColor) = ("#B9AEA4", "#6B564C");
+            }),
+            ("Black", r =>
+            {
+                Fur(r, "#2A2322", "#201A1A", "#4A3E3A", "#5A3E3A");
+                (r.WingsColor, r.WingsTipColor, r.InnerEarColor, r.NoseColor, r.EyeColor) = ("#241C1C", "#2E2222", "#6A4642", "#7E4C48", "#B02A1E");
+            }),
+        ],
+        ["Pipistrelle"] =
+        [
+            ("Common", _ => { }),
+            ("Noctule", r =>
+            {
+                Fur(r, "#A5652E", "#985A28", "#B87C42", "#4A3024");
+                (r.Size, r.EarLength, r.EarRoundness, r.WingsWidth, r.MuzzleThickness) = (0.36f, 0.30f, 0.9f, 0.88f, 0.140f);
+            }),
+            ("Red", r =>
+            {
+                Fur(r, "#C4622A", "#B85826", "#D69A62", "#D08A58");
+                (r.Size, r.FaceMask, r.InnerEarColor, r.EarLength, r.EarRoundness, r.WingsTipColor, r.NoseColor, r.Bib) = (0.30f, 0.4f, "#B5744E", 0.28f, 0.9f, "#A85E3A", "#5A3426", 0.25f);
+            }),
+            ("Hoary", r =>
+            {
+                Fur(r, "#8C8078", "#A39A92", "#C2B6A6", "#C9A46A");
+                (r.Size, r.HairColor, r.Collar, r.FaceMask, r.EarLength, r.EarRoundness, r.InnerEarColor, r.Mottle, r.FurLength) = (0.40f, "#C8A468", 0.7f, 0.4f, 0.29f, 0.9f, "#A8865A", 0.9f, 0.13f);
+            }),
+            ("Barbastelle", r =>
+            {
+                Fur(r, "#2C2624", "#241F1E", "#4A403C", "#1C1716");
+                (r.Size, r.EarLength, r.EarWidth, r.EarSplay, r.MuzzleLength, r.InnerEarColor) = (0.27f, 0.40f, 0.200f, 22, 0.12f, "#332A28");
+            }),
+        ],
+        ["Long-eared bat"] =
+        [
+            ("Brown", _ => { }),
+            ("Grey", r =>
+            {
+                Fur(r, "#77716B", "#635D58", "#CFCBC4", "#4C4541");
+                (r.WingsColor, r.WingsTipColor, r.InnerEarColor, r.NoseColor) = ("#443D3A", "#4E4643", "#7E716A", "#2E2826");
+            }),
+            ("Spotted", r =>
+            {
+                // Black with three white spots, and pink ears.
+                Fur(r, "#1E1A1A", "#1A1616", "#EFEBE4", "#2A2422");
+                (r.Size, r.Patches, r.PatchSize, r.PatchColor, r.InnerEarColor, r.WingsColor, r.WingsTipColor) = (0.35f, 0.30f, 0.42f, "#F2EFE8", "#D99A8E", "#8A6A60", "#A07C70");
+            }),
+        ],
+        ["Horseshoe bat"] =
+        [
+            ("Greater", _ => { }),
+            ("Lesser", r =>
+            {
+                Fur(r, "#85786C", "#6F6359", "#D2CABE", "#8E7E72");
+                (r.Size, r.HeadSize, r.WingsColor, r.WingsTipColor) = (0.23f, 0.290f, "#4A403C", "#5C4F4A");
+            }),
+            ("Golden", r =>
+            {
+                Fur(r, "#E8932E", "#E08824", "#F2B45A", "#DE8E3C");
+                (r.Size, r.InnerEarColor, r.NoseColor, r.WingsColor, r.WingsTipColor) = (0.30f, "#C4743A", "#B8683A", "#4A3630", "#7A4A34");
+            }),
+        ],
+        ["White bat"] =
+        [
+            ("Honduran", _ => { }),
+            ("Ghost", r =>
+            {
+                // Australia's big pale hunter.
+                Fur(r, "#C2BDB8", "#AEA8A3", "#EDEAE6", "#D8BFB2");
+                (r.Size, r.EarLength, r.EarWidth, r.EarSplay, r.EyeSize, r.Fangs, r.NoseLeaf, r.MuzzleLength) = (0.60f, 0.72f, 0.240f, 26, 0.060f, 0.08f, 0.8f, 0.16f);
+                (r.WingsColor, r.WingsTipColor, r.InnerEarColor, r.NoseColor, r.FootColor) = ("#A8968C", "#B59E92", "#D9B0A2", "#D29C8E", "#8A766C");
+            }),
+        ],
         ["Python"] =
         [
             ("Burmese", _ => { }),
@@ -813,6 +1027,10 @@ public static class Varieties
 
     private static void Skin(AnimalRecipe r, string coat, string back, string belly, string legs, string face, string spikes) =>
         (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.SpikeColor) = (coat, back, belly, legs, face, spikes);
+
+    /// <summary>A bat's fur and face.</summary>
+    private static void Fur(AnimalRecipe r, string coat, string back, string belly, string face) =>
+        (r.CoatColor, r.BackColor, r.BellyColor, r.MuzzleColor) = (coat, back, belly, face);
 
     private static void Scales(AnimalRecipe r, string coat, string back, string belly, string face, string marks) =>
         (r.CoatColor, r.BackColor, r.BellyColor, r.MuzzleColor, r.StripeColor) = (coat, back, belly, face, marks);

@@ -21,6 +21,8 @@ public static partial class Motion
         public float Jaw;
         /// <summary>0 in the mouth, 1 as far out as it goes.</summary>
         public float Tongue, Frill;
+        /// <summary>A frog's vocal sac, 1 when full.</summary>
+        public float Sac;
         /// <summary>Tail: a wave of this size at this point of its cycle, a steady bend to the left over its whole length, and its rise.</summary>
         public float Wave, Phase, Bend, TailUp;
         /// <summary>Legs folded back along the body, 0 to 1.</summary>
@@ -349,6 +351,7 @@ public static partial class Motion
             pose.Translations[tip] += a.HeadForward * (shoots ? r.TongueLength : r.TongueLength * 0.6f) * body.Tongue;
             if (!shoots) local[root] = About(Vector3.UnitX, 0.12f * body.Tongue);
         }
+        if (body.Sac > 0) pose.Translations[a["Sac"]] += a.Sac.Out * body.Sac;
         if (r.Frill > 0.02f)
             for (int i = 0; i < Anatomy.FrillRibs; i++)
             {
@@ -411,6 +414,12 @@ public static partial class Motion
             float upper = Vector3.Distance(hip, knee), lower = Vector3.Distance(knee, heel);
             var rest = knee - (hip + heel) / 2;
             var pole = Vector3.Transform(Geo.SafeNormalize(rest, Vector3.UnitY), trunk);
+            if (a.Frog && leg.Front)
+            {
+                // A frog's hand swings back past its own elbow; the elbow then turns outwards instead of flipping over.
+                float before = Vector3.Dot(Vector3.Normalize(heel - hip), Vector3.Normalize(rest)), now = Vector3.Dot(Geo.SafeNormalize(target - start, Vector3.UnitZ), pole);
+                pole += new Vector3(side * 2.5f * MathF.Max(0, now - before), 0, 0);
+            }
             var middle = Anatomy.Elbow(start, target, upper, lower, pole);
             // The line across that plane is square to both bones, so neither can flip over.
             Vector3 hinge = Vector3.Cross(target - start, pole), resting = Vector3.Cross(heel - hip, rest);

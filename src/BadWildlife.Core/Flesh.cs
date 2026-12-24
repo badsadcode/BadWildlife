@@ -140,7 +140,8 @@ public static class Flesh
             f.Ball(Part.Leg, shank, lt * (leg.Front ? 0.86f : 0.90f), 0.9f, 0.04f, leg.Shank);
             f.Add(Part.Leg, shank, lt * 0.74f, foot, lt * 0.68f, 0.9f, 0.025f, leg.Shank, leg.Shank);
             float fs = r.FootSize;
-            if (r.Foot == FootKind.Hoof)
+            if (a.Bat) f.Add(Part.Foot, shank, lt * 0.8f, foot, MathF.Max(0.02f, fs * 0.30f), 1.4f, 0.02f, leg.Shank, leg.Foot);
+            else if (r.Foot == FootKind.Hoof)
             {
                 f.Ball(Part.Leg, foot - Vector3.UnitZ * lt * 0.1f, lt * 0.80f, 0.95f, 0.015f, leg.Foot);
                 f.Add(Part.Foot, foot, lt * 0.66f, Vector3.Lerp(foot, leg.Toe, 0.55f), fs * 0.62f, 0.95f, 0.012f, leg.Foot, leg.Foot);
@@ -152,6 +153,12 @@ public static class Flesh
                 var heel = new Vector3(foot.X, fs * 0.5f, foot.Z - fs * 0.12f);
                 f.Add(Part.Foot, heel, fs * 0.5f, new(foot.X, fs * 0.42f, foot.Z + fs * 0.42f), fs * 0.42f, 1.55f, 0.03f, leg.Foot, leg.Foot);
             }
+        }
+        if (a.Arms is { } wing)
+        {
+            // The shoulder and the furry root of the upper arm.
+            int arm = a["WingL"];
+            f.Add(Part.Torso, wing.At[0] - Vector3.UnitX * r.ChestWidth * 0.16f, r.ChestDepth * 0.27f, Vector3.Lerp(wing.At[0], wing.At[1], 0.42f), 0.085f, 1, 0.08f, chest, arm);
         }
         if (ManeShape.Wanted(r)) ManeShape.Sculpt(a, f);
         if (r.Wool > 0.004f)
