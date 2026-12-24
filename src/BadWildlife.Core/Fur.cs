@@ -41,9 +41,9 @@ internal sealed class Fur
     /// <summary>Triangles that will be used out of a budget, for both sides of the animal together.</summary>
     public int Plan(int budget)
     {
-        bool any = _r.FurLength > 0.005f && MathF.Max(MathF.Max(_r.NeckFur, _r.BackFur), MathF.Max(MathF.Max(_r.BellyFur, _r.BodyFur), MathF.Max(_r.TailFur, _r.NeckCrest))) > 0.02f;
+        bool any = _r.FurLength > 0.005f && MathF.Max(MathF.Max(_r.NeckFur, _r.BackFur), MathF.Max(MathF.Max(_r.BellyFur, _r.BodyFur), MathF.Max(MathF.Max(_r.TailFur, _r.LegFur), _r.NeckCrest))) > 0.02f;
         int total = (int)(budget * _r.FurShare);
-        _locks = Hair.Wanted(_r) ? (any ? total * 3 / 5 : total) / _hair.TrianglesPerLock : 0;
+        _locks = Hair.Wanted(_r) ? (any ? _r.LionMane > 0.02f ? total * 5 / 6 : total * 3 / 5 : total) / _hair.TrianglesPerLock : 0;
         if (_locks < 8) _locks = 0;
         int locks = _locks * _hair.TrianglesPerLock, tufts = any ? (total - locks) / (2 * TrianglesPerTuft) : 0;
         return (tufts < 6 ? 0 : tufts * 2 * TrianglesPerTuft) + locks;
@@ -127,7 +127,8 @@ internal sealed class Fur
         float belly = _r.BellyFur * torso * Coat.Smooth(-0.25f, -0.7f, n.Y);
         float upperLeg = legs * Coat.Smooth(MathF.Max(_r.HockHeight, _r.WristHeight) + 0.05f, MathF.Max(_r.HockHeight, _r.WristHeight) + 0.2f, p.Y);
         float body = _r.BodyFur * MathF.Max(MathF.Min(1, torso + neck + upperLeg), cheek);
-        return (Math.Clamp(MathF.Max(MathF.Max(weight, back), MathF.Max(belly, body)), 0, 1), crest);
+        float ankle = _r.LegFur * legs * Coat.Smooth(_r.FootSize * 1.2f, _r.FootSize * 2.0f, p.Y) * Coat.Smooth(_r.WristHeight * 0.95f, _r.WristHeight * 0.55f, p.Y);
+        return (Math.Clamp(MathF.Max(MathF.Max(MathF.Max(weight, back), ankle), MathF.Max(belly, body)), 0, 1), crest);
     }
 
     private Vector3 Flow(Vector3 n, ReadOnlySpan<float> parts)

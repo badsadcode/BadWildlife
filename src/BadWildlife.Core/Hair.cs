@@ -15,7 +15,7 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
     private readonly AnimalRecipe _r = a.Recipe;
     private readonly bool _textured = a.Recipe.Style == AnimalStyle.Stylized;
 
-    public static bool Wanted(AnimalRecipe r) => r.ManeLength > 0.02f || r.TailHair > 0.02f;
+    public static bool Wanted(AnimalRecipe r) => r.ManeLength > 0.02f || r.LionMane > 0.02f || r.TailHair > 0.02f;
 
     /// <summary>A solid lock ends in a point, which saves a triangle.</summary>
     public int TrianglesPerLock => _textured ? Segments * 2 : Segments * 2 - 1;
@@ -24,6 +24,14 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
 
     public void Grow(int locks, Func<float, (uint, Vector4)> tailWeights, List<Vertex> vertices, List<int> indices)
     {
+        if (_r.LionMane > 0.02f)
+        {
+            // With a horse's mane or tail as well, it takes half.
+            int full = _r.ManeLength > 0.02f || _r.TailHair > 0.02f ? locks / 2 : locks;
+            var own = new Rng(Rng.Key(_r.Seed, 6002));
+            foreach (var root in ManeRoots(full, own)) Layer(root, full, own, vertices, indices);
+            locks -= full;
+        }
         bool mane = _r.ManeLength > 0.02f, tail = _r.TailHair > 0.02f;
         int inTail = tail ? mane ? (int)(locks * 0.42f) : locks : 0, inMane = locks - inTail, inForelock = mane ? Math.Max(2, inMane / 9) : 0;
         inMane -= mane ? inForelock : 0;
@@ -53,6 +61,78 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
         Lay(crest - Vector3.UnitX * side * 0.018f, flow, side, length, width, clear, 0.50f + 0.25f * rng.Value(), rng, vertices, indices);
 
         Vector3 Line(float t) => Vector3.Lerp(Vector3.Lerp(poll, middle, t), Vector3.Lerp(middle, withers, t), t);
+    }
+
+    /// <summary>Evenly spread places on the lion's mane, on both sides but not as mirror images.</summary>
+    private List<Vector3> ManeRoots(int count, Rng rng)
+    {
+        Span<float> bones = stackalloc float[a.Bones.Count], parts = stackalloc float[Enum.GetValues<Part>().Length];
+        var pool = new List<Vector3>();
+        float area = 0;
+        foreach (var (x, y, z) in _skin) area += Vector3.Cross(y.Position - x.Position, z.Position - x.Position).Length();
+        foreach (var (x, y, z) in _skin)
+        {
+            int tries = (int)(Vector3.Cross(y.Position - x.Position, z.Position - x.Position).Length() / area * count * 70 + rng.Value());
+            for (int i = 0; i < tries; i++)
+            {
+                float u = rng.Value(), v = rng.Value();
+                if (u + v > 1) (u, v) = (1 - u, 1 - v);
+                var p = x.Position * (1 - u - v) + y.Position * u + z.Position * v;
+                field.Describe(p, bones, parts);
+                if (parts[(int)Part.Mane] > 0.5f && p.Z > a.ShoulderZ - _r.ChestDepth * 0.22f) pool.Add(rng.Value() < 0.5f ? p with { X = -p.X } : p);
+            }
+        }
+        var chosen = new List<Vector3>();
+        var distance = Enumerable.Repeat(float.MaxValue, pool.Count).ToArray();
+        for (int next = 0; chosen.Count < Math.Min(count, pool.Count);)
+        {
+            var root = pool[next];
+            chosen.Add(root);
+            int best = 0;
+            for (int i = 0; i < pool.Count; i++)
+            {
+                distance[i] = MathF.Min(distance[i], Vector3.DistanceSquared(pool[i], root));
+                if (distance[i] > distance[best]) best = i;
+            }
+            next = best;
+        }
+        return chosen;
+    }
+
+    /// <summary>One lock of a lion's mane. It grows the way of the clumps below it, see <see cref="ManeShape.Flow"/>.</summary>
+    private void Layer(Vector3 root, int count, Rng rng, List<Vertex> vertices, List<int> indices)
+    {
+        var q = (root - a.Skull) / _r.HeadSize;
+        float ahead = Vector3.Dot(q, a.HeadForward), below = Coat.Smooth(-0.7f, -2.0f, Vector3.Dot(q, a.HeadUp));
+        float wild = _r.ManeWild, size = 1 + wild * (1.1f * rng.Value() * rng.Value() - 0.35f); // many small locks and a few big ones
+        float length = _r.LionMane * (0.55f + 0.30f * Coat.Smooth(0.2f, -0.9f, ahead) + (0.15f + 0.6f * _r.ManeChest) * below) * (1 + 0.55f * wild * rng.Signed());
+        // Neighbours lean the same way.
+        var lean = new Vector3(MathF.Sin(root.X * 23 + root.Y * 17 + _r.Seed % 97), 0, MathF.Sin(root.Z * 21 - root.Y * 19)) * 0.28f * wild + new Vector3(rng.Signed(), rng.Signed(), rng.Signed()) * 0.16f * wild;
+        float puff = _r.HeadSize * (0.05f + 0.22f * _r.FurLift) * (0.6f + 0.8f * rng.Value());
+        puff *= 0.15f + 0.85f * Coat.Smooth(-2.2f, -1.3f, ahead); // the far edge lies flat on the back
+
+        Span<Knot> knots = stackalloc Knot[Segments + 1];
+        var p = root;
+        var n = Normal(p);
+        for (int k = 0; k <= Segments; k++)
+        {
+            if (k > 0)
+            {
+                const int small = 5;
+                for (int j = 0; j < small; j++)
+                {
+                    float gone = Steps[k - 1] + (Steps[k] - Steps[k - 1]) * (j + 1) / small;
+                    var flow = ManeShape.Flow(a, p) + lean;
+                    p += Geo.SafeNormalize(flow - n * Vector3.Dot(flow, n), -Vector3.UnitY) * (length * (Steps[k] - Steps[k - 1]) / small);
+                    n = Normal(p);
+                    float gap = Distance(p) - 0.010f - puff * Coat.Smooth(0, 0.6f, gone);
+                    // It follows the body and hangs free only from underneath.
+                    p -= n * (gap < 0 ? gap : gap * Coat.Smooth(-0.85f, -0.45f, n.Y));
+                }
+            }
+            knots[k] = new Knot(k == 0 ? p - n * 0.008f : p, n, 0, default);
+        }
+        Strip(knots, _r.HeadSize * 0.80f * MathF.Min(1.3f, MathF.Sqrt(120f / count)) * size, 0.35f + 0.3f * rng.Value(), rng, vertices, indices, (coat.Mane(root), coat.Mane(knots[Segments].Position) * 0.95f));
     }
 
     private void Forelock(int i, int count, float side, Rng rng, List<Vertex> vertices, List<int> indices)
@@ -117,13 +197,14 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
     }
 
     /// <param name="loose">Set if the lock lies on the skin: each edge then follows the skin below it, so that locks spread with a stretching neck instead of parting.</param>
-    private void Strip(ReadOnlySpan<Knot> knots, float width, float? loose, Rng rng, List<Vertex> vertices, List<int> indices)
+    private void Strip(ReadOnlySpan<Knot> knots, float width, float? loose, Rng rng, List<Vertex> vertices, List<int> indices, (Vector3 Root, Vector3 Tip)? colors = null)
     {
         int first = vertices.Count;
         int cell = (int)(rng.Next() % FurTexture.Cells);
         float left = cell % 2 * 0.5f, right = left + 0.5f, bottom = cell / 2;
         if (rng.Value() < 0.5f) (left, right) = (right, left);
-        var color = coat.Hair * (0.82f + 0.36f * rng.Value());
+        float glow = 0.82f + 0.36f * rng.Value();
+        var (rootColor, tipColor) = colors ?? (coat.Hair, coat.Hair);
         width *= 0.85f + 0.3f * rng.Value();
         for (int k = 0; k <= Segments; k++)
         {
@@ -131,7 +212,7 @@ internal sealed class Hair(Anatomy a, Field field, Coat coat, Func<int, int> opp
             var direction = knots[Math.Min(k + 1, Segments)].Position - knots[Math.Max(k - 1, 0)].Position;
             var across = Geo.SafeNormalize(Vector3.Cross(direction, knots[k].Normal), Vector3.UnitZ);
             float v = bottom + (0.5f - bottom) * Steps[k];
-            var c = Vector3.Clamp(color * (0.85f + 0.25f * Steps[k]) * (_textured ? 1 / FurTexture.Brightness : 1), default, Vector3.One);
+            var c = Vector3.Clamp(Vector3.Lerp(rootColor, tipColor, Steps[k]) * glow * (0.85f + 0.25f * Steps[k]) * (_textured ? 1 / FurTexture.Brightness : 1), default, Vector3.One);
             var light = Vector3.Normalize(knots[k].Normal + Vector3.UnitY * 0.25f);
             if (!_textured && k == Segments) { Add(0, 0); break; }
             float half = width / 2 * (_textured ? 1 : 1 - 0.45f * Steps[k]);

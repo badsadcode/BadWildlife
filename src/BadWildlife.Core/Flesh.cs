@@ -109,9 +109,9 @@ public static class Flesh
             if (leg.Front)
             {
                 int blade = a["ShoulderL"];
-                float muscle = MathF.Max(lt * 2.0f, r.ChestDepth * 0.20f);
+                float muscle = MathF.Max(lt * 2.0f, r.ChestDepth * 0.20f) * (1 + 0.6f * r.Shoulders);
                 f.Add(Part.Torso, a[blade], muscle * 0.8f, upper, muscle, 0.55f, 0.06f, blade, leg.Upper);
-                f.Add(Part.Leg, upper, muscle * 0.92f, lower, lt * 1.55f, 0.72f, 0.05f, leg.Upper, leg.Lower);
+                f.Add(Part.Leg, upper, muscle * 0.92f, lower, lt * (1.55f + 0.5f * r.Shoulders), 0.72f, 0.05f, leg.Upper, leg.Lower);
                 f.Add(Part.Leg, lower, lt * 1.42f, shank, lt * 0.78f, 0.85f, 0.035f, leg.Lower, leg.Lower);
             }
             else
@@ -135,6 +135,7 @@ public static class Flesh
                 f.Add(Part.Foot, heel, fs * 0.5f, new(foot.X, fs * 0.46f, leg.Toe.Z - fs * 0.46f), fs * 0.46f, 1.35f, 0.03f, leg.Foot, leg.Foot);
             }
         }
+        if (ManeShape.Wanted(r)) ManeShape.Sculpt(a, f);
         if (r.Wool > 0.004f)
         {
             // A thin edge at the head and none below the elbows and knees.

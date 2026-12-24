@@ -97,16 +97,16 @@ public sealed class ParameterPanel : StackPanel
         return Layout("Seed", next, box, Lock(session, "Seed", "Seed"));
     }
 
-    /// <summary>Which colour variety a species with several comes in.</summary>
+    /// <summary>Which variety or breed a species with several comes in.</summary>
     private Grid VarietyRow(EditorSession session)
     {
-        const string own = "Own colours", seed = "Picked by the seed";
+        const string own = "Own look", seed = "Picked by the seed";
         var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         Avalonia.Automation.AutomationProperties.SetName(box, "Variety");
         box.SelectionChanged += (_, _) =>
         {
             if (_updating || box.SelectedItem is not string pick) return;
-            session.Edit("Variety", r => { if (pick == own) Varieties.Write(r); else r.Variety = pick == seed ? Varieties.BySeed : pick; });
+            session.Edit("Variety", r => { if (pick == own) Varieties.Write(r); else Varieties.Choose(r, pick == seed ? Varieties.BySeed : pick); });
         };
         var row = Layout("Variety", box, null, null);
         _refresh.Add(_ =>
@@ -145,6 +145,8 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Eyes", r => r.EyeColor, (r, c) => r.EyeColor = c);
         yield return Row("Horn, claws", r => r.HornColor, (r, c) => r.HornColor = c);
         yield return Row("Long hair", r => r.HairColor, (r, c) => r.HairColor = c, beast);
+        yield return Row("Lion's mane, face", r => r.ManeColor, (r, c) => r.ManeColor = c, beast);
+        yield return Row("Lion's mane, middle", r => r.ManeMiddleColor, (r, c) => r.ManeMiddleColor = c, beast);
         yield return Row("Wool", r => r.WoolColor, (r, c) => r.WoolColor = c, beast);
         yield return Row("Stripes", r => r.StripeColor, (r, c) => r.StripeColor = c, beast);
         yield return Row("Speckle, stripe", r => r.StripeColor, (r, c) => r.StripeColor = c, bird);

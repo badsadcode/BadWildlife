@@ -137,7 +137,7 @@ public sealed class Anatomy
         if (r.FurSway > 0.01f && r.FurShare > 0 && r.SwingingHair > 0.005f)
         {
             bool tufts = r.FurLength > 0.005f;
-            bool front = tufts && MathF.Max(MathF.Max(r.NeckFur, r.NeckCrest), MathF.Max(r.BackFur, r.BodyFur)) > 0.02f || r.ManeLength > 0.02f, rear = tufts && MathF.Max(r.BellyFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f;
+            bool front = tufts && MathF.Max(MathF.Max(r.NeckFur, r.NeckCrest), MathF.Max(r.BackFur, r.BodyFur)) > 0.02f || MathF.Max(r.ManeLength, r.LionMane) > 0.02f, rear = tufts && MathF.Max(r.BellyFur, MathF.Max(r.BackFur, r.BodyFur)) > 0.02f;
             if (rear) { Hair(hips, bones[hips].Position); Hair(spine, bones[spine].Position); }
             if (front || rear) Hair(chest, new(0, 1 - r.ChestDepth * 0.55f, ShoulderZ));
             if (front) { Hair(neck, (neckBase + bones[neck2].Position) / 2); Hair(neck2, (bones[neck2].Position + headJoint) / 2); Hair(head, Skull); }

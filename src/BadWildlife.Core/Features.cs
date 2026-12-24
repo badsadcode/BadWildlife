@@ -72,6 +72,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         int low = (int)MathF.Floor(u);
         float share = u - low;
         uint first = low < 0 ? (uint)a["Hips"] : (uint)a[$"Tail{low + 1}"], second = (uint)a[$"Tail{Math.Min(low + 2, a.TailBones)}"];
+        if (share > 0.99f) return (second, Whole);
         return share < 0.01f || first == second ? (first, Whole) : (first | second << 8, new Vector4(1 - share, share, 0, 0));
     }
 
@@ -88,6 +89,8 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         var right = Vector3.Cross(open, axis);
         int sides = detail switch { 3 => 6, 2 => 6, 1 => 4, _ => 3 }, rings = detail switch { 3 => _r.EarLength > 0.3f ? 5 : 4, 2 => 3, 1 => 2, _ => 1 };
         uint bone = (uint)a["EarL"];
+        // A lion's mane hides the root of the ear.
+        if (ManeShape.Wanted(_r)) joint = field.Surface(joint, axis) - axis * _r.EarLength * 0.08f;
         var list = new List<Ring>();
         for (int i = 0; i < rings; i++)
         {
@@ -312,7 +315,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         var list = new List<Ring>();
         for (int i = 0; i < rings; i++)
         {
-            float t = i / (float)rings, radius = _r.HornThickness * (1 - 0.75f * MathF.Pow(t, 1.3f));
+            float t = i / (float)rings, radius = _r.HornThickness * (1 - 0.75f * MathF.Pow(t, 1.3f) * (1 - _r.HornKnob) + 0.35f * _r.HornKnob * t * t);
             right = Vector3.Normalize(right - direction * Vector3.Dot(right, direction)); // carried along, so the horn does not twist
             list.Add(new Ring(at, right * radius, Vector3.Cross(direction, right) * radius, _head, Whole));
             for (int k = 0; k < small; k++)
@@ -322,7 +325,14 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
             }
         }
         var dark = coat.Horn * 0.25f;
-        Tube(list, sides, (s, _) => Vector3.Lerp(coat.Horn, dark, MathF.Pow(s / (float)rings, 2.5f)), at, dark, _head, Whole);
+        if (_r.HornKnob > 0.3f) // rounded off: one more ring just before the end, and a flat top
+        {
+            var last = list[^1];
+            list.Add(last with { Center = at });
+            rings++;
+            at += direction * _r.HornThickness * 0.5f;
+        }
+        Tube(list, sides, (s, _) => _r.HornKnob > 0.3f && s >= rings - 2 ? dark : Vector3.Lerp(coat.Horn, dark, MathF.Pow(s / (float)rings, 2.5f)), at, dark, _head, Whole);
     }
 
     private void Antler()

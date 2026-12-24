@@ -49,6 +49,8 @@ public sealed class AnimalRecipe
     public int CamelHumps { get; set; } = 1;
 
     // Legs
+    /// <summary>Extra muscle on shoulders and upper forelegs.</summary>
+    public float Shoulders { get; set; }
     public float LegThickness { get; set; } = 0.055f;
     public float ThighSize { get; set; } = 0.14f;
     public float WristHeight { get; set; } = 0.30f;
@@ -138,6 +140,8 @@ public sealed class AnimalRecipe
     public float TailFur { get; set; }
     /// <summary>Where along the tail its fur begins; near 1 leaves a tassel at the end.</summary>
     public float TailFurStart { get; set; }
+    /// <summary>Feathering above the feet, as on heavy horses.</summary>
+    public float LegFur { get; set; }
     /// <summary>Shaggy all over, except face and lower legs.</summary>
     public float BodyFur { get; set; }
 
@@ -155,8 +159,21 @@ public sealed class AnimalRecipe
     public float ManeLength { get; set; }
     /// <summary>How full a tail of long hair is; the tail's length is the hair's length.</summary>
     public float TailHair { get; set; }
+    /// <summary>Length of a lion's mane: layers of locks all around the neck, from behind the face down to the breast.</summary>
+    public float LionMane { get; set; }
+    /// <summary>How far the lion's mane stands off the neck all around.</summary>
+    public float ManeFullness { get; set; } = 0.5f;
+    /// <summary>Height of the mane above the skull.</summary>
+    public float ManeCrown { get; set; } = 0.5f;
+    public float ManeCheeks { get; set; } = 0.5f;
+    /// <summary>How far the mane hangs down at the breast.</summary>
+    public float ManeChest { get; set; } = 0.5f;
+    /// <summary>0 is gold nearly everywhere, 1 dark nearly up to the face.</summary>
+    public float ManeDark { get; set; } = 0.5f;
+    /// <summary>Uneven clumps, lengths and colours.</summary>
+    public float ManeWild { get; set; } = 0.5f;
     /// <summary>The longest hair that can swing.</summary>
-    internal float SwingingHair => MathF.Max(FurLength, ManeLength * 0.6f);
+    internal float SwingingHair => MathF.Max(FurLength, MathF.Max(ManeLength, LionMane) * 0.6f);
 
     /// <summary>How much long hair and the tail bounce after the body's movement; 0 keeps them stiff.</summary>
     public float FurSway { get; set; }
@@ -178,6 +195,8 @@ public sealed class AnimalRecipe
     public float HornTilt { get; set; } = 20;
     /// <summary>Degrees they bend over backwards on their way to the tip, like a goat's or a ram's; negative bends them forwards.</summary>
     public float HornCurl { get; set; }
+    /// <summary>0 for a point, 1 for a giraffe's thick knob with a dark tuft.</summary>
+    public float HornKnob { get; set; }
     /// <summary>Degrees they bend upwards on their way to the tip, like a cow's.</summary>
     public float HornLift { get; set; }
 
@@ -269,6 +288,10 @@ public sealed class AnimalRecipe
     public string EyeColor { get; set; } = "#140E0B";
     public string HornColor { get; set; } = "#B79E78";
     public string HairColor { get; set; } = "#1E1715";
+    /// <summary>A lion's mane next to the face; further back it takes the colour of long hair.</summary>
+    public string ManeColor { get; set; } = "#A8703A";
+    /// <summary>Between the colour at the face and that of long hair.</summary>
+    public string ManeMiddleColor { get; set; } = "#7E4526";
     public string BlazeColor { get; set; } = "#EDE6DA";
     public string PatchColor { get; set; } = "#EFE9DD";
     public string StripeColor { get; set; } = "#1E1715";
@@ -297,6 +320,8 @@ public sealed class AnimalRecipe
     public float Net { get; set; }
     /// <summary>Long hair's colour on neck, breast and cheeks, like a lion's mane.</summary>
     public float Collar { get; set; }
+    /// <summary>Width of a band around the middle, in the colour of the patches.</summary>
+    public float Belt { get; set; }
     /// <summary>Width of the pale stripe down the face.</summary>
     public float Blaze { get; set; }
     /// <summary>Muzzle colour around the eyes.</summary>

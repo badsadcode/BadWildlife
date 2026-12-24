@@ -123,7 +123,7 @@ public class AnimalTests
         {
             var lod = animal.Lods[0].Skinned(Motion.Palette(animal, run, run.Duration * f / 4));
             // A lock of a mane or tail has more joints than a tuft.
-            bool locks = animal.Individual.ManeLength > 0;
+            bool locks = animal.Individual.ManeLength > 0 || animal.Individual.LionMane > 0;
             for (int i = 0; i < lod.Fur!.Vertices.Length; i += locks ? 8 : 4)
             {
                 var v = lod.Fur.Vertices;
@@ -888,6 +888,101 @@ public class AnimalTests
                 Assert.InRange(animal.Lods[0].TriangleCount, budget * 0.95, budget);
                 foreach (var lod in animal.Lods) CheckLevel(lod, animal.Anatomy.Bones.Count);
             }
+    }
+
+    /// <summary>Seed 1 must keep giving the preset, so old projects do not change.</summary>
+    [Theory, InlineData("Horse"), InlineData("Dog"), InlineData("Cat"), InlineData("Cow")]
+    public void BreedsStartWithThePresetAndAllWork(string species)
+    {
+        var recipe = Species.Get(species);
+        var preset = Species.Get(species);
+        preset.Variety = "";
+        Assert.Equal(Varieties.BySeed, recipe.Variety);
+        Assert.Equal(preset.ToJson(), Varieties.Settle(recipe).ToJson());
+        var looks = new HashSet<string>();
+        foreach (string breed in Varieties.Of(recipe))
+        {
+            recipe.Variety = breed;
+            var settled = Varieties.Settle(recipe);
+            Assert.True(looks.Add(settled.ToJson()), breed);
+            // Nothing a slider could not show: a number outside its limits would silently become another one.
+            Assert.Equal(settled.ToJson(), AnimalParameters.Sanitize(settled).ToJson());
+            var animal = Animal.Generate(recipe);
+            Assert.True(animal.Lods[0].TriangleCount <= settled.TriangleBudget, breed);
+        }
+    }
+
+    [Fact]
+    public void ANewBreedLeavesNothingOfTheLastOne()
+    {
+        var dog = Species.Get("Dog");
+        Varieties.Choose(dog, "Dachshund");
+        Assert.True(Varieties.Settle(dog).BodyLength > 1.5f);
+        Varieties.Write(dog); // its own look now, as after moving a slider
+        (dog.Seed, dog.Youth, dog.TriangleBudget) = (7, 0.2f, 900);
+        Varieties.Choose(dog, "Husky");
+        var expected = Species.Get("Dog");
+        (expected.Variety, expected.Seed, expected.Youth, expected.TriangleBudget) = ("Husky", 7, 0.2f, 900);
+        Assert.Equal(Varieties.Settle(expected).ToJson(), Varieties.Settle(dog).ToJson());
+    }
+
+    [Fact]
+    public void ALionsManeSurroundsTheNeckAndIsPalestAtTheFace()
+    {
+        var lion = Species.Get("Lion");
+        lion.Individuality = 0;
+        var animal = Animal.Generate(lion);
+        var hair = animal.Lods[0].Fur!.Vertices.Where(v => v.Position.Z > 0).ToArray();
+        var skull = animal.Anatomy.Skull * lion.Size;
+        Assert.Contains(hair, v => v.Position.Y > skull.Y);
+        Assert.Contains(hair, v => v.Position.Y < 0.55f * lion.Size);
+        Assert.InRange(hair.Count(v => v.Position.X > 0) / (float)hair.Length, 0.4f, 0.6f);
+        var sorted = hair.OrderBy(v => Vector3.Distance(v.Position, skull)).Select(v => v.Color.X).ToArray();
+        int part = sorted.Length / 4;
+        Assert.True(sorted[..part].Average() > 1.5f * sorted[^part..].Average());
+        lion.Youth = 1;
+        Assert.Equal(0, Animal.Generate(lion).Individual.LionMane);
+    }
+
+    [Fact]
+    public void ALionsManeKeepsItsShapeWithoutLocks()
+    {
+        var lion = Species.Get("Lion");
+        (lion.Individuality, lion.FurShare) = (0, 0);
+        var bare = Species.Get("Lion");
+        (bare.Individuality, bare.FurShare, bare.LionMane) = (0, 0, 0);
+        var skull = Animal.Preview(lion).Anatomy.Skull * lion.Size;
+        foreach (int lod in new[] { 0, 1, 2 })
+        {
+            var (with, without) = (Head(lion, lod), Head(bare, lod));
+            Assert.True(with.Max(p => p.Y) > without.Max(p => p.Y) + 0.02f, $"LOD{lod} has a bare crown");
+            Assert.True(with.Max(p => p.X) > without.Max(p => p.X) + 0.02f, $"LOD{lod} has bare cheeks");
+        }
+        // Skin only: what is behind the forehead, without the ears' own mesh parts being any higher than the crown.
+        Vector3[] Head(AnimalRecipe r, int lod) => Animal.Generate(r).Lods[lod].Mesh.Vertices.Select(v => v.Position).Where(p => p.Z > skull.Z - r.HeadSize * r.Size && p.Z < skull.Z && p.Y > skull.Y - r.HeadSize * r.Size).ToArray();
+    }
+
+    [Theory]
+    [InlineData("ManeFullness")]
+    [InlineData("ManeCrown")]
+    [InlineData("ManeCheeks")]
+    [InlineData("ManeChest")]
+    [InlineData("ManeDark")]
+    [InlineData("ManeWild")]
+    public void EveryManeSliderShowsAndOnlyOnAMane(string property)
+    {
+        var parameter = AnimalParameters.All.Single(p => p.Key == property);
+        Assert.NotEqual(Json("Lion", 0), Json("Lion", 1));
+        Assert.Equal(Json("Wolf", 0), Json("Wolf", 1));
+
+        string Json(string species, float value)
+        {
+            var r = Species.Get(species);
+            r.Individuality = 0;
+            parameter.Set(r, value);
+            var lod = Animal.Preview(r).Lods[0];
+            return string.Join(" ", lod.Mesh.Vertices.Concat(lod.Fur?.Vertices ?? []).Select(v => $"{v.Position}{v.Color}"));
+        }
     }
 
     [Theory, MemberData(nameof(Birds))]

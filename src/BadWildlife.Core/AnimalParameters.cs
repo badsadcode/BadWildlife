@@ -47,6 +47,7 @@ public static class AnimalParameters
         new("CamelHumps", "Camel humps", "Body", 1, 2, 1, 0, BodyKind.Beast),
 
         new("LegThickness", "Leg thickness", "Legs", 0.025f, 0.15f, 0.001f, 0.2f),
+        new("Shoulders", "Shoulder muscle", "Legs", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("ThighSize", "Thighs", "Legs", 0.08f, 0.32f, 0.01f, 0.15f),
         new("WristHeight", "Wrist height", "Legs", 0.08f, 0.42f, 0.01f, 0.08f, BodyKind.Beast),
         new("HockHeight", "Hock height", "Legs", 0.06f, 0.48f, 0.01f, 0.08f),
@@ -108,7 +109,16 @@ public static class AnimalParameters
         new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("TailFur", "Tail", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("TailFurStart", "Tail tassel", "Fur", 0, 0.9f, 0.01f, 0.05f, BodyKind.Beast),
+        new("LegFur", "Above the feet", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("BodyFur", "Whole body", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+
+        new("LionMane", "Length", "Lion's mane", 0, 0.7f, 0.01f, 0.15f, BodyKind.Beast),
+        new("ManeFullness", "Fullness", "Lion's mane", 0, 1, 0.01f, 0.4f, BodyKind.Beast),
+        new("ManeCrown", "Crown height", "Lion's mane", 0, 1, 0.01f, 0.4f, BodyKind.Beast),
+        new("ManeCheeks", "Cheek volume", "Lion's mane", 0, 1, 0.01f, 0.4f, BodyKind.Beast),
+        new("ManeChest", "Chest length", "Lion's mane", 0, 1, 0.01f, 0.4f, BodyKind.Beast),
+        new("ManeDark", "Darkness", "Lion's mane", 0, 1, 0.01f, 0.6f, BodyKind.Beast),
+        new("ManeWild", "Irregularity", "Lion's mane", 0, 1, 0.01f, 0.3f, BodyKind.Beast),
 
         new("AntlerSize", "Antler size", "Weapons", 0, 1.6f, 0.01f, 0.4f),
         new("AntlerPoints", "Antler points", "Weapons", 1, 8, 1, 0.5f),
@@ -119,6 +129,7 @@ public static class AnimalParameters
         new("HornThickness", "Horn thickness", "Weapons", 0.01f, 0.12f, 0.001f, 0.2f),
         new("HornSplay", "Horn splay", "Weapons", 0, 110, 1, 0.1f),
         new("HornTilt", "Horns lean back", "Weapons", -45, 90, 1, 0.2f),
+        new("HornKnob", "Horn knobs", "Weapons", 0, 1, 0.01f, 0.1f),
         new("HornCurl", "Horns curl back", "Weapons", -180, 540, 1, 0.2f),
         new("HornLift", "Horns bend up", "Weapons", -90, 180, 1, 0.2f),
 
@@ -161,6 +172,7 @@ public static class AnimalParameters
         new("SpotSize", "Spot distance", "Coat", 0.06f, 0.4f, 0.005f, 0.1f),
         new("Net", "Net", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Beast),
         new("Collar", "Mane colour", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
+        new("Belt", "Belt", "Coat", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("Blaze", "Blaze", "Coat", 0, 1, 0.01f, 0.5f, BodyKind.Beast),
         new("EyeRing", "Eye rings", "Coat", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("Cross", "Shoulder cross", "Coat", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
@@ -207,7 +219,7 @@ public static class AnimalParameters
         if (r.Body == BodyKind.Bird)
         {
             // Feathers instead of fur, and nothing of a mammal's underside.
-            r.FurShare = r.FurLength = r.ManeLength = r.TailHair = r.Wool = r.WoolCap = r.Udder = r.CamelHump = r.Hump = r.Arch = r.Net = 0;
+            r.FurShare = r.FurLength = r.ManeLength = r.LionMane = r.TailHair = r.Wool = r.WoolCap = r.Udder = r.CamelHump = r.Hump = r.Arch = r.Net = 0;
             r.HipHeight = 1;
             r.WaistDepth = r.ChestDepth;
             r.HipWidth = r.ChestWidth;
@@ -231,6 +243,7 @@ public static class AnimalParameters
             r.AntlerSize *= MathF.Max(0, 1 - y * 1.6f);
             r.NoseHorn *= MathF.Max(0, 1 - y * 1.6f);
             r.Collar *= MathF.Max(0, 1 - y * 1.6f);
+            r.LionMane *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
             r.HornLength *= MathF.Max(0, 1 - y * 1.6f);
             r.Wool *= Lerp(1, 0.4f);

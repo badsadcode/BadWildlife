@@ -46,6 +46,12 @@ Tufts are flat cards rooted in the skin. They take their colour and light from t
 
 Tufts cover skin well where they are dense. A small share spread over a whole body looks moth-eaten: prefer one or two regions.
 
+**Lion's mane** is a group of its own. The mane is part of the body: a mass over crown, cheeks, jaw, neck and breast with sculpted clumps, so its outline holds without any fur cards and at every level of detail. The locks on top grow the same way: back over the crown, out and down at the cheeks, straight down at the breast. **Fullness**, **Crown height**, **Cheek volume**, **Chest length**, **Darkness** and **Irregularity** shape it, and three colours blend from the face to the breast. It fits any four-legged animal. **Shoulder muscle** (under Legs) broadens shoulders and forelegs. **Above the feet** gives heavy horses their feathering.
+
+![The lion and the lioness in Godot](docs/images/lion.png)
+
+Standing, walking, and standing without fur cards: [four views of the lion](docs/images/lion_views.png)
+
 **Bounce, with tail** sets how much hair and tail lag behind and swing back; 0 keeps them stiff and leaves the extra bones out. The swing is baked into the clips, so it works in any engine without a script or shader. It answers the clip, not the game: a sudden turn or a gust of wind does nothing.
 
 ## Wool
@@ -62,7 +68,7 @@ One horn takes a few angles: how it leaves the head (**splay**, **lean back**) a
 
 They all stay sharp without a texture: their outlines are cut into the mesh, and the simplifier keeps them like it keeps the shape. That takes triangles, so a finely striped animal wants a bigger budget than a plain one. The farthest level of detail gets fewer, wider stripes and no spots.
 
-**Antler shovels** flattens a stag's antlers into a moose's, and **Nose horn** grows a rhino's pair. **Mane colour** gives neck, breast and cheeks the hair colour; with long, dense neck fur that is a lion.
+**Antler shovels** flattens a stag's antlers into a moose's, **Horn knobs** turn points into a giraffe's stumps, and **Nose horn** grows a rhino's pair. **Mane colour** gives neck, breast and cheeks the hair colour. **Belt** draws a band around the middle: a Galloway's, or a shepherd dog's saddle.
 
 ## Birds
 
@@ -129,6 +135,23 @@ Birds with wings shorter than 0.6, such as chicks, do not fly. Whatever has both
 - **Beard**, **Standing mane**, **Shoulder cross** and **Eye rings** do what they say.
 
 They work on every four-legged animal. A bearded cat is your own responsibility.
+
+## Breeds
+
+Horses, dogs, cats and cows come in coats and breeds. A breed changes the build as well as the colours: size, legs, ears, muzzle, tail and hair. Choose one under **Colours**, **Variety**, or with `--variety`. Move any of its sliders and the animal becomes your own.
+
+| Animal | Coats | Breeds |
+|---|---|---|
+| Horse | Bay, Chestnut, Black, Grey, Palomino, Pinto, Appaloosa | Arabian, Akhal-Teke, Friesian, Shire, Haflinger, Fjord, Shetland pony |
+| Dog | | Farm dog, Labrador, Golden retriever, German shepherd, Husky, Border collie, Bernese, Dalmatian, Rottweiler, Greyhound, Dachshund, Corgi, Shiba, Poodle, Pug, Chihuahua |
+| Cat | Ginger, Black, White, Blue, Tuxedo, Tabby, Calico | Siamese, Maine Coon, Persian |
+| Cow | Holstein, Red Holstein | Jersey, Angus, Hereford, Highland, Charolais, Belted Galloway |
+
+The seed picks one, so a herd is mixed by itself; seed 1 is the first in the list. Name a breed to get different animals of the same one.
+
+![Dogs and cats at true size, in Godot](docs/images/pets.png)
+
+![Horses and cows at true size, in Godot](docs/images/horses_cows.png)
 
 ## Command line
 

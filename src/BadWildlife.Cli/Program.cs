@@ -37,7 +37,7 @@ static void Apply(AnimalRecipe r, Dictionary<string, string> o)
     if (o.TryGetValue("style", out var style)) r.Style = Enum.Parse<AnimalStyle>(style, true);
     if (o.TryGetValue("budget", out var budget)) r.TriangleBudget = int.Parse(budget);
     if (o.TryGetValue("seed", out var seed)) r.Seed = ulong.Parse(seed);
-    if (o.TryGetValue("variety", out var variety)) r.Variety = variety;
+    if (o.TryGetValue("variety", out var variety)) Varieties.Choose(r, variety);
     if (o.TryGetValue("youth", out var youth)) r.Youth = float.Parse(youth);
     if (o.TryGetValue("fur", out var fur)) r.FurShare = float.Parse(fur);
 }

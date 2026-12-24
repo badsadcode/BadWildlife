@@ -1,6 +1,6 @@
 namespace BadWildlife.Core;
 
-/// <summary>Colour varieties of one species. The seed picks one, so that a flock is mixed, or the recipe names it.</summary>
+/// <summary>Colour varieties and breeds of one species. The seed picks one, so that a flock is mixed, or the recipe names it.</summary>
 public static class Varieties
 {
     /// <summary>Value of <see cref="AnimalRecipe.Variety"/> that leaves the choice to the seed. Empty means the recipe's own colours.</summary>
@@ -246,6 +246,338 @@ public static class Varieties
                 (r.BackColor, r.WingColor, r.WingTipColor, r.LegColor) = ("#3A3E45", "#33373E", "#1A1B1E", "#E5B93C");
             }),
         ],
+        // Coats first, then breeds with a build of their own.
+        ["Horse"] =
+        [
+            ("Bay", _ => { }),
+            ("Chestnut", r =>
+            {
+                Coat(r, "#8E4A25", "#7A3C1C", "#A0623A", "#8A4824", "#7A4226", "#8E4A25");
+                (r.HairColor, r.SockHeight, r.Blaze) = ("#9A5A30", 0.15f, 0.7f);
+            }),
+            ("Black", r =>
+            {
+                Coat(r, "#25211F", "#1C1918", "#2C2725", "#1A1716", "#1E1A19", "#161312");
+                (r.HairColor, r.Blaze) = ("#151211", 0.3f);
+            }),
+            ("Grey", r =>
+            {
+                Coat(r, "#C9C8C4", "#B4B3B0", "#DAD9D5", "#7C7A78", "#6E6967", "#DEDCD6");
+                (r.HairColor, r.Blaze, r.Mottle, r.FaceMask) = ("#D8D6D0", 0, 0.45f, 0.35f);
+            }),
+            ("Palomino", r =>
+            {
+                Coat(r, "#D3A052", "#C48F43", "#E2BC7E", "#D8AB65", "#B88A5A", "#F1E6CC");
+                (r.HairColor, r.Blaze) = ("#F1E6CC", 0.6f);
+            }),
+            ("Pinto", r =>
+            {
+                Coat(r, "#6E3D22", "#5E301A", "#7A4A2C", "#EFE9DD", "#4A2D20", "#EFE9DD");
+                (r.HairColor, r.Patches, r.PatchSize, r.SockHeight, r.Blaze) = ("#2A1C16", 0.48f, 0.42f, 0.55f, 0.7f);
+            }),
+            ("Appaloosa", r =>
+            {
+                Coat(r, "#E6E0D4", "#D8D0C2", "#EAE5DB", "#8A6C56", "#8C6E5C", "#8A6248");
+                (r.HairColor, r.StripeColor, r.Spots, r.SpotSize) = ("#7A5640", "#5E3A26", 0.42f, 0.13f);
+                (r.Blaze, r.SockHeight, r.BackStripe) = (0, 0.3f, 0);
+            }),
+            ("Arabian", r =>
+            {
+                Coat(r, "#E4E1DA", "#D6D2CA", "#ECEAE4", "#A9A49D", "#5C5552", "#EFEDE7");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth) = (1.48f, 0.76f, 0.41f, 0.27f, 0.36f, 0.30f);
+                (r.LegThickness, r.FootSize, r.NeckLength, r.NeckAngle, r.NeckThickness) = (0.038f, 0.046f, 0.60f, 54, 0.100f);
+                (r.HeadSize, r.MuzzleLength, r.MuzzleThickness, r.Brow, r.EyeSize, r.TailAngle) = (0.093f, 0.255f, 0.058f, 0.45f, 0.024f, 45);
+                (r.HairColor, r.Blaze, r.FaceMask) = ("#F0EEE8", 0, 0.45f);
+            }),
+            ("Akhal-Teke", r =>
+            {
+                Coat(r, "#C99A56", "#B88543", "#DCB87E", "#B98A4C", "#8C6238", "#3A2A1E");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth) = (1.58f, 0.82f, 0.39f, 0.25f, 0.33f, 0.28f);
+                (r.LegThickness, r.NeckLength, r.NeckAngle, r.NeckThickness, r.HeadSize, r.MuzzleLength) = (0.037f, 0.66f, 58, 0.092f, 0.086f, 0.30f);
+                (r.ManeLength, r.TailHair, r.HairColor, r.Blaze, r.SockHeight) = (0.22f, 0.5f, "#4A3524", 0.3f, 0.2f);
+            }),
+            ("Friesian", r =>
+            {
+                Coat(r, "#1C1A1B", "#141213", "#211F20", "#121011", "#171516", "#0E0D0D");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.HipWidth, r.LegThickness, r.FootSize) = (1.62f, 0.48f, 0.35f, 0.38f, 0.050f, 0.060f);
+                (r.NeckAngle, r.NeckThickness, r.ManeLength, r.TailHair, r.HairColor, r.Blaze) = (56, 0.128f, 0.60f, 1, "#100E0F", 0);
+                (r.LegFur, r.FurLength, r.FurLift, r.FurShare) = (0.8f, 0.11f, 0.2f, 0.34f);
+            }),
+            ("Shire", r =>
+            {
+                Coat(r, "#4A2C1E", "#3A2117", "#5A382A", "#EFEAE0", "#3A241B", "#1A1413");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth) = (1.80f, 0.82f, 0.52f, 0.42f, 0.48f, 0.46f);
+                (r.LegThickness, r.ThighSize, r.FootSize, r.NeckThickness, r.NeckAngle, r.StrideLength) = (0.064f, 0.21f, 0.078f, 0.145f, 50, 1.0f);
+                (r.HeadSize, r.MuzzleThickness, r.MuzzleTaper, r.SockHeight, r.Blaze, r.HairColor) = (0.098f, 0.082f, 0.92f, 0.42f, 0.95f, "#1A1413");
+                (r.LegFur, r.FurLength, r.FurLift, r.FurShare) = (1, 0.13f, 0.25f, 0.36f);
+            }),
+            ("Haflinger", r =>
+            {
+                Coat(r, "#B06A34", "#9E5C2B", "#C98C56", "#C08450", "#9C6A48", "#F2E8D2");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth, r.LegThickness) = (1.42f, 0.50f, 0.37f, 0.46f, 0.41f, 0.050f);
+                (r.NeckLength, r.NeckThickness, r.MuzzleLength, r.ManeLength, r.HairColor, r.Blaze) = (0.52f, 0.130f, 0.265f, 0.46f, "#F2E8D2", 0.8f);
+            }),
+            ("Fjord", r =>
+            {
+                Coat(r, "#C9A878", "#B7935F", "#DCC49E", "#5A4838", "#E0CDAE", "#4A3A2E");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth, r.LegThickness) = (1.40f, 0.51f, 0.38f, 0.47f, 0.42f, 0.052f);
+                (r.NeckLength, r.NeckAngle, r.NeckThickness, r.MuzzleLength) = (0.50f, 50, 0.138f, 0.255f);
+                // The mane is cut short and stands up.
+                (r.ManeLength, r.NeckCrest, r.FurLength, r.FurLift, r.HairColor) = (0, 1, 0.13f, 0.9f, "#4A382A");
+                (r.BackStripe, r.Blaze, r.SockHeight) = (0.2f, 0, 0.36f);
+            }),
+            ("Shetland pony", r =>
+            {
+                Coat(r, "#4E3022", "#3E251A", "#5E3D2C", "#33221A", "#3E281E", "#D8C29A");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth) = (0.98f, 0.92f, 0.57f, 0.42f, 0.54f, 0.46f);
+                (r.LegThickness, r.FootSize, r.WristHeight, r.HockHeight, r.NeckLength, r.NeckThickness) = (0.060f, 0.064f, 0.24f, 0.30f, 0.48f, 0.155f);
+                (r.HeadSize, r.MuzzleLength, r.MuzzleThickness, r.EarLength, r.EyeSize, r.ManeLength) = (0.120f, 0.285f, 0.084f, 0.12f, 0.028f, 0.56f);
+                (r.HairColor, r.Blaze, r.TailHair) = ("#D8C29A", 0, 1);
+            }),
+        ],
+        // Everything is measured in shoulder heights, so short legs mean large numbers.
+        ["Dog"] =
+        [
+            ("Farm dog", _ => { }),
+            ("Labrador", r =>
+            {
+                Coat(r, "#D9B87C", "#C9A366", "#EAD6AE", "#DDBF88", "#D2B07A", "#D9B87C");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.NeckThickness, r.LegThickness, r.MuzzleThickness) = (0.58f, 0.49f, 0.33f, 0.130f, 0.058f, 0.088f);
+                (r.EarLength, r.TailCurl, r.TailAngle, r.TailThickness, r.FurShare) = (0.17f, 20, 40, 0.060f, 0.06f);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0, 0, 0.2f, 0, 0);
+            }),
+            ("Golden retriever", r =>
+            {
+                Coat(r, "#C98B45", "#B87936", "#E3BC84", "#D09A58", "#C48848", "#E0B679");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.NeckThickness, r.TailCurl, r.TailAngle) = (0.58f, 0.49f, 0.33f, 0.125f, 40, 35);
+                (r.FurShare, r.FurLength, r.NeckFur, r.BellyFur, r.TailFur, r.TailBrush) = (0.30f, 0.13f, 0.9f, 0.9f, 1, 0.5f);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0, 0, 0.5f, 0, 0.3f);
+            }),
+            ("German shepherd", r =>
+            {
+                Coat(r, "#A8743E", "#2A211C", "#B98A56", "#B07E48", "#231B17", "#1E1815");
+                (r.Size, r.BodyLength, r.HipHeight, r.ChestDepth, r.HeadAngle, r.MuzzleLength) = (0.63f, 0.98f, 0.93f, 0.46f, 24, 0.20f);
+                (r.EarLength, r.EarWidth, r.EarSplay, r.EarTilt, r.EarRoundness) = (0.19f, 0.085f, 16, 6, 0.1f);
+                (r.TailAngle, r.TailCurl, r.TailThickness, r.TailFur, r.FurShare, r.FurLength) = (72, 25, 0.062f, 0.7f, 0.20f, 0.10f);
+                (r.BackStripe, r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.BellyHeight) = (0.3f, 0, 0.62f, 0, 0.3f, 0.42f);
+                (r.Belt, r.PatchColor) = (0.86f, "#2A211C"); // the saddle
+            }),
+            ("Husky", r =>
+            {
+                Coat(r, "#6F757B", "#3F444A", "#F1EFEA", "#F1EFEA", "#F1EFEA", "#D8D8D5");
+                (r.Size, r.ChestDepth, r.NeckThickness, r.Ruff, r.MuzzleLength) = (0.58f, 0.46f, 0.125f, 0.4f, 0.165f);
+                (r.EarLength, r.EarWidth, r.EarSplay, r.EarTilt, r.EarRoundness) = (0.15f, 0.080f, 14, 2, 0.1f);
+                (r.TailAngle, r.TailCurl, r.TailThickness, r.TailFur, r.FurShare, r.FurLength) = (-30, 170, 0.075f, 1, 0.28f, 0.11f);
+                (r.BackStripe, r.FaceMask, r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.BellyHeight) = (0.7f, 0.42f, 0.35f, 0.4f, 0.8f, 0.5f, 0.38f);
+                (r.EyeColor, r.InnerEarColor) = ("#6FA8D0", "#D9BFB2");
+            }),
+            ("Border collie", r =>
+            {
+                Coat(r, "#232021", "#1A1819", "#F2EEE6", "#F2EEE6", "#F2EEE6", "#F4F0E8");
+                (r.Size, r.ChestDepth, r.MuzzleLength, r.TailAngle, r.TailCurl) = (0.52f, 0.44f, 0.185f, 62, 40);
+                (r.EarLength, r.EarWidth, r.EarSplay, r.EarTilt, r.EarRoundness) = (0.15f, 0.080f, 52, 25, 0.3f);
+                (r.FurShare, r.FurLength, r.NeckFur, r.BellyFur, r.TailFur) = (0.32f, 0.14f, 1, 0.6f, 1);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0.6f, 0.5f, 1, 0.42f, 0.3f);
+            }),
+            ("Bernese", r =>
+            {
+                Coat(r, "#262122", "#1D191A", "#F0EAE0", "#A0582C", "#F0EAE0", "#F2ECE2");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.HipWidth, r.NeckThickness, r.LegThickness) = (0.67f, 0.51f, 0.36f, 0.33f, 0.140f, 0.064f);
+                (r.HeadSize, r.MuzzleThickness, r.TailAngle, r.TailCurl) = (0.155f, 0.092f, 65, 30);
+                (r.FurShare, r.FurLength, r.NeckFur, r.BellyFur, r.TailFur) = (0.30f, 0.14f, 1, 0.7f, 1);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0.55f, 0.5f, 0.7f, 0.42f, 0.15f);
+            }),
+            ("Dalmatian", r =>
+            {
+                Coat(r, "#F3F0EA", "#EFECE5", "#F6F4EF", "#F3F0EA", "#F3F0EA", "#F3F0EA");
+                (r.Size, r.HeadSize, r.TailCurl, r.TailAngle, r.TailThickness, r.FurShare) = (0.60f, 0.135f, 50, 40, 0.036f, 0);
+                (r.StripeColor, r.Spots, r.SpotSize, r.BackStripe, r.Mottle) = ("#231F1F", 0.44f, 0.125f, 0, 0);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.TailTip) = (0, 0, 0, 0);
+            }),
+            ("Rottweiler", r =>
+            {
+                Coat(r, "#231E1E", "#1A1616", "#2A2323", "#9A5328", "#94502A", "#1A1616");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.HipWidth, r.NeckThickness, r.LegThickness) = (0.65f, 0.52f, 0.39f, 0.34f, 0.155f, 0.068f);
+                (r.HeadSize, r.MuzzleLength, r.MuzzleThickness, r.Cheeks, r.EarLength, r.FurShare) = (0.165f, 0.155f, 0.098f, 0.8f, 0.15f, 0);
+                (r.TailCurl, r.TailAngle, r.TailThickness) = (30, 45, 0.045f);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0, 0.5f, 0, 0.32f, 0);
+            }),
+            ("Greyhound", r =>
+            {
+                Coat(r, "#8B8D92", "#76787E", "#C9C9C8", "#9A9B9E", "#A9A9AA", "#8B8D92");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth, r.Arch) = (0.72f, 0.90f, 0.45f, 0.22f, 0.25f, 0.21f, 0.03f);
+                (r.LegThickness, r.FootSize, r.NeckLength, r.NeckThickness, r.HeadSize) = (0.036f, 0.050f, 0.47f, 0.080f, 0.098f);
+                (r.MuzzleLength, r.MuzzleThickness, r.Brow, r.EarLength, r.EarTilt, r.EyeSize) = (0.20f, 0.052f, 0.3f, 0.10f, 60, 0.020f);
+                (r.TailLength, r.TailThickness, r.TailAngle, r.TailCurl, r.FurShare, r.StrideLength) = (0.68f, 0.022f, 80, 60, 0, 1.15f);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0, 0, 0.4f, 0, 0);
+            }),
+            ("Dachshund", r =>
+            {
+                Coat(r, "#7E4023", "#6A331B", "#94552F", "#84472A", "#7E4228", "#7E4023");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth) = (0.24f, 1.75f, 0.64f, 0.44f, 0.54f, 0.40f);
+                (r.LegThickness, r.ThighSize, r.WristHeight, r.HockHeight, r.HockBack, r.FootSize) = (0.095f, 0.20f, 0.17f, 0.21f, 0.09f, 0.115f);
+                (r.NeckLength, r.NeckThickness, r.HeadSize, r.MuzzleLength, r.MuzzleThickness, r.EyeSize) = (0.62f, 0.20f, 0.235f, 0.36f, 0.115f, 0.042f);
+                (r.Brow, r.EarLength, r.EarWidth, r.TailLength, r.TailThickness, r.TailCurl, r.TailAngle) = (0.3f, 0.38f, 0.17f, 0.95f, 0.060f, 45, 35);
+                (r.FurShare, r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0, 0, 0, 0, 0, 0);
+            }),
+            ("Corgi", r =>
+            {
+                Coat(r, "#C07A38", "#AE6A2C", "#F3ECE0", "#F3ECE0", "#F3ECE0", "#F3ECE0");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth) = (0.29f, 1.45f, 0.65f, 0.48f, 0.60f, 0.46f);
+                (r.LegThickness, r.ThighSize, r.WristHeight, r.HockHeight, r.HockBack, r.FootSize) = (0.092f, 0.21f, 0.17f, 0.21f, 0.08f, 0.105f);
+                (r.NeckLength, r.NeckThickness, r.HeadSize, r.MuzzleLength, r.MuzzleThickness, r.EyeSize) = (0.50f, 0.21f, 0.235f, 0.25f, 0.115f, 0.042f);
+                (r.EarLength, r.EarWidth, r.EarSplay, r.EarTilt, r.EarRoundness) = (0.29f, 0.16f, 22, 0, 0.35f);
+                (r.TailLength, r.TailCurl, r.TailAngle, r.TailThickness, r.FurLength, r.NeckFur) = (0.14f, 0, 20, 0.08f, 0.13f, 1);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.BellyHeight, r.TailTip) = (0.5f, 0.5f, 1, 0.24f, 0.3f, 0);
+            }),
+            ("Shiba", r =>
+            {
+                Coat(r, "#C67C3C", "#B56C2E", "#F4EBDC", "#F0E2CC", "#F4EBDC", "#F4EBDC");
+                (r.Size, r.ChestDepth, r.NeckThickness, r.HeadSize, r.MuzzleLength, r.Cheeks) = (0.39f, 0.47f, 0.135f, 0.165f, 0.140f, 0.8f);
+                (r.EarLength, r.EarWidth, r.EarSplay, r.EarTilt, r.EarRoundness) = (0.135f, 0.085f, 22, -4, 0.1f);
+                (r.TailLength, r.TailAngle, r.TailCurl, r.TailThickness, r.TailFur) = (0.58f, -50, 260, 0.075f, 0.6f);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0, 0.6f, 0.9f, 0.18f, 0.2f);
+            }),
+            ("Poodle", r =>
+            {
+                Coat(r, "#E9E2D6", "#E3DBCD", "#EFE9DE", "#E6DED0", "#DDD2C2", "#EFE9DE");
+                (r.Size, r.BodyLength, r.ChestDepth, r.LegThickness, r.NeckAngle, r.NeckLength) = (0.55f, 0.76f, 0.40f, 0.042f, 62, 0.42f);
+                (r.HeadSize, r.MuzzleLength, r.MuzzleThickness, r.Brow, r.EarLength, r.EarWidth) = (0.115f, 0.20f, 0.054f, 0.4f, 0.24f, 0.11f);
+                (r.Wool, r.WoolLumps, r.WoolCap, r.WoolColor, r.FurShare) = (0.050f, 0.075f, 1, "#EFE9DE", 0);
+                (r.TailLength, r.TailCurl, r.TailAngle, r.TailThickness, r.TailBrush) = (0.38f, 20, -20, 0.075f, 1);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0, 0, 0, 0, 0);
+            }),
+            ("Pug", r =>
+            {
+                Coat(r, "#D3B384", "#C2A070", "#DFC49A", "#D3B384", "#2A2220", "#C2A070");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth) = (0.28f, 1.02f, 0.64f, 0.52f, 0.56f, 0.46f);
+                (r.LegThickness, r.NeckLength, r.NeckThickness, r.HeadSize, r.MuzzleLength, r.MuzzleThickness) = (0.070f, 0.34f, 0.190f, 0.235f, 0.055f, 0.130f);
+                (r.MuzzleTaper, r.Cheeks, r.EyeSize, r.EarLength, r.EarWidth) = (0.9f, 0.9f, 0.052f, 0.15f, 0.10f);
+                (r.TailLength, r.TailAngle, r.TailCurl, r.TailThickness, r.FurShare) = (0.42f, -40, 420, 0.060f, 0);
+                (r.EyeRing, r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0.35f, 0, 0.95f, 0, 0, 0);
+            }),
+            ("Chihuahua", r =>
+            {
+                Coat(r, "#C99A66", "#B98852", "#EBDcC4", "#E2C9A4", "#E8D6BC", "#C99A66");
+                (r.Size, r.BodyLength, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.LegThickness) = (0.20f, 0.90f, 0.45f, 0.32f, 0.36f, 0.046f);
+                (r.NeckLength, r.NeckAngle, r.HeadSize, r.MuzzleLength, r.MuzzleThickness, r.EyeSize) = (0.38f, 58, 0.230f, 0.130f, 0.078f, 0.055f);
+                (r.EarLength, r.EarWidth, r.EarSplay, r.EarTilt, r.EarRoundness) = (0.33f, 0.19f, 38, 0, 0.3f);
+                (r.TailLength, r.TailCurl, r.TailAngle, r.TailThickness, r.FurShare) = (0.62f, 140, 5, 0.034f, 0);
+                (r.Blaze, r.MuzzleBand, r.Bib, r.SockHeight, r.TailTip) = (0, 0.5f, 0.6f, 0, 0);
+            }),
+        ],
+        // Coats, then breeds.
+        ["Cat"] =
+        [
+            ("Ginger", _ => { }),
+            ("Black", r =>
+            {
+                Coat(r, "#242122", "#1B191A", "#2C2829", "#201D1E", "#2A2627", "#1B191A");
+                (r.Blaze, r.Bib, r.TailTip, r.BackStripe) = (0, 0, 0, 0.2f);
+                (r.NoseColor, r.EyeColor, r.InnerEarColor) = ("#1E1A1A", "#C9A227", "#5E4A48");
+            }),
+            ("White", r =>
+            {
+                Coat(r, "#F1EEE8", "#EAE6DE", "#F6F4F0", "#F1EEE8", "#F6F4F0", "#F1EEE8");
+                (r.Blaze, r.Bib, r.TailTip, r.BackStripe) = (0, 0, 0, 0.2f);
+                (r.EyeColor, r.InnerEarColor, r.Mottle) = ("#6FA0C4", "#EFC4B8", 0.1f);
+            }),
+            ("Blue", r =>
+            {
+                Coat(r, "#717A84", "#626B75", "#828B94", "#6C757F", "#7E8790", "#626B75");
+                (r.Blaze, r.Bib, r.TailTip, r.BackStripe) = (0, 0, 0, 0.2f);
+                (r.NoseColor, r.EyeColor, r.InnerEarColor) = ("#4A4F57", "#8FAE3E", "#A08F90");
+            }),
+            ("Tuxedo", r =>
+            {
+                Coat(r, "#242122", "#1B191A", "#F4F1EA", "#F4F1EA", "#F4F1EA", "#1B191A");
+                (r.Bib, r.SockHeight, r.BackStripe, r.EyeColor) = (0.95f, 0.26f, 0.2f, "#A3B23A");
+            }),
+            ("Tabby", r =>
+            {
+                Coat(r, "#9A8468", "#6E5B45", "#D8C9B0", "#B09A7C", "#E0D4C0", "#3A2E24");
+                (r.StripeColor, r.Stripes, r.StripeSize, r.StripeWild) = ("#3E3126", 0.36f, 0.115f, 0.45f);
+                (r.EyeColor, r.Bib, r.BackStripe) = ("#A7A23A", 0.3f, 0.6f);
+            }),
+            ("Calico", r =>
+            {
+                Coat(r, "#C47A38", "#B56C2E", "#F4F0E8", "#F4F0E8", "#F4F0E8", "#2A2422");
+                (r.PatchColor, r.Patches, r.PatchSize) = ("#F4F0E8", 0.42f, 0.30f);
+                (r.BackColor, r.BackStripe, r.EyeColor) = ("#2A2422", 0.8f, "#B9A03A");
+            }),
+            ("Siamese", r =>
+            {
+                Coat(r, "#E2D2B8", "#D2BE9E", "#EADFCB", "#3E2F28", "#3A2C27", "#33261F");
+                (r.HeadSize, r.EarLength, r.EarWidth, r.NeckLength, r.LegThickness, r.ChestWidth) = (0.158f, 0.185f, 0.105f, 0.38f, 0.046f, 0.24f);
+                (r.FaceMask, r.SockHeight, r.TailTip, r.Bib, r.MuzzleBand) = (0.62f, 0.36f, 0.75f, 0, 0.8f);
+                (r.EyeColor, r.NoseColor, r.InnerEarColor, r.FootColor) = ("#4F8FD0", "#2A1F1B", "#6A5046", "#3E2F28");
+            }),
+            ("Maine Coon", r =>
+            {
+                Coat(r, "#7C6248", "#54412F", "#C9B596", "#A48C6C", "#DCCDB4", "#33281F");
+                (r.Size, r.BodyLength, r.ChestWidth, r.NeckThickness, r.Ruff, r.LegThickness) = (0.36f, 1.08f, 0.32f, 0.135f, 0.5f, 0.060f);
+                (r.MuzzleLength, r.EarLength, r.EarTuft, r.TailThickness, r.TailBrush, r.TailFur) = (0.066f, 0.175f, 0.8f, 0.062f, 0.5f, 1);
+                (r.FurShare, r.FurLength, r.NeckFur, r.BellyFur, r.Bib) = (0.34f, 0.17f, 1, 0.7f, 0.5f);
+                (r.StripeColor, r.Stripes, r.StripeSize, r.StripeWild, r.TriangleBudget) = ("#3A2C20", 0.32f, 0.14f, 0.6f, 1700);
+            }),
+            ("Persian", r =>
+            {
+                Coat(r, "#EDE7DB", "#E2D9C8", "#F4F0E7", "#EDE7DB", "#F1ECE1", "#E2D9C8");
+                (r.BodyLength, r.ChestDepth, r.ChestWidth, r.LegThickness, r.NeckLength, r.Ruff) = (0.92f, 0.52f, 0.38f, 0.068f, 0.26f, 0.6f);
+                (r.HeadSize, r.MuzzleLength, r.Cheeks, r.EarLength, r.EyeSize, r.TailLength) = (0.195f, 0.032f, 1, 0.105f, 0.042f, 0.78f);
+                (r.FurShare, r.FurLength, r.NeckFur, r.BellyFur, r.BodyFur, r.TailFur) = (0.40f, 0.15f, 1, 0.8f, 0.7f, 1);
+                (r.TailThickness, r.TailBrush, r.EyeColor, r.Bib, r.TailTip) = (0.065f, 0.5f, "#C07A28", 0, 0);
+                r.TriangleBudget = 1700;
+            }),
+        ],
+        // Dairy, beef and hill cattle.
+        ["Cow"] =
+        [
+            ("Holstein", _ => { }),
+            ("Red Holstein", r =>
+            {
+                Coat(r, "#7E3C22", "#6E321B", "#EFE9DD", "#EAE3D6", "#C49A8C", "#EFE9DD");
+            }),
+            ("Jersey", r =>
+            {
+                Coat(r, "#B07C4C", "#96663A", "#D9B88E", "#8C6444", "#E9DCC6", "#3A2A20");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.HeadSize, r.EyeSize, r.LegThickness) = (1.22f, 0.53f, 0.37f, 0.112f, 0.027f, 0.043f);
+                (r.Patches, r.Blaze, r.MuzzleBand, r.SockHeight, r.BackStripe, r.NoseColor) = (0, 0, 0.24f, 0.4f, 0.3f, "#231B18");
+            }),
+            ("Angus", r =>
+            {
+                Coat(r, "#231F1E", "#1B1817", "#2A2523", "#1E1A19", "#2E2726", "#1B1817");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.NeckThickness, r.HornLength) = (1.32f, 0.62f, 0.48f, 0.59f, 0.150f, 0);
+                (r.Patches, r.Blaze, r.MuzzleBand, r.Udder, r.InnerEarColor, r.NoseColor) = (0, 0, 0, 0.35f, "#5E4A46", "#141110");
+            }),
+            ("Hereford", r =>
+            {
+                Coat(r, "#8A3F22", "#7A351B", "#F1EBE0", "#8A3F22", "#F1EBE0", "#F1EBE0");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.NeckThickness, r.Udder) = (1.36f, 0.61f, 0.48f, 0.58f, 0.150f, 0.4f);
+                (r.Patches, r.MuzzleBand, r.Blaze, r.BlazeColor, r.Bib, r.SockHeight) = (0, 1, 1, "#F1EBE0", 0.75f, 0);
+            }),
+            ("Highland", r =>
+            {
+                Coat(r, "#A65F2C", "#8E4E22", "#B8743E", "#9A5627", "#B98464", "#8E4E22");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.Udder, r.Ruff) = (1.20f, 0.62f, 0.46f, 0.60f, 0, 0.6f);
+                (r.HornLength, r.HornThickness, r.HornSplay, r.HornCurl, r.HornLift) = (0.62f, 0.034f, 82, -10, 60);
+                (r.FurShare, r.FurLength, r.FurLift, r.NeckFur, r.BellyFur, r.BodyFur) = (0.48f, 0.23f, 0.15f, 1, 1, 0.9f);
+                // The fringe over the eyes is a short mane.
+                (r.ManeLength, r.HairColor, r.Patches, r.Blaze, r.TriangleBudget) = (0.24f, "#B46C36", 0, 0, 2600);
+            }),
+            ("Charolais", r =>
+            {
+                Coat(r, "#EFE6D6", "#E6DAC6", "#F4EEE2", "#EFE6D6", "#DDB8A8", "#EFE6D6");
+                (r.Size, r.ChestDepth, r.ChestWidth, r.WaistDepth, r.HipWidth, r.Udder) = (1.45f, 0.60f, 0.48f, 0.57f, 0.50f, 0.5f);
+                (r.Patches, r.Blaze, r.NoseColor, r.FootColor) = (0, 0, "#C48F80", "#A08C70");
+            }),
+            ("Belted Galloway", r =>
+            {
+                Coat(r, "#262120", "#1D1918", "#2C2624", "#221D1C", "#302826", "#1D1918");
+                (r.Size, r.ChestDepth, r.WaistDepth, r.HornLength, r.Udder) = (1.24f, 0.60f, 0.58f, 0, 0.4f);
+                (r.Patches, r.Blaze, r.MuzzleBand, r.Belt, r.NoseColor) = (0, 0, 0, 0.42f, "#141110");
+            }),
+        ],
     };
 
     /// <summary>Empty for a species that comes in one look.</summary>
@@ -272,6 +604,26 @@ public static class Varieties
         list[pick].Change(r);
         r.Variety = "";
     }
+
+    /// <summary>Switches to another variety. Whatever any variety of the species decides starts from the preset again, or parts of the last one would stay.</summary>
+    public static void Choose(AnimalRecipe r, string variety)
+    {
+        if (string.IsNullOrEmpty(r.Variety) && All.TryGetValue(r.Species ?? "", out var list))
+        {
+            var preset = Species.Get(r.Species!);
+            foreach (var (_, change) in list)
+            {
+                var changed = preset.Clone();
+                change(changed);
+                foreach (var p in typeof(AnimalRecipe).GetProperties().Where(p => p.CanWrite && p.Name != nameof(AnimalRecipe.Variety)))
+                    if (!Equals(p.GetValue(changed), p.GetValue(preset))) p.SetValue(r, p.GetValue(preset));
+            }
+        }
+        r.Variety = variety;
+    }
+
+    private static void Coat(AnimalRecipe r, string coat, string back, string belly, string leg, string muzzle, string tail) =>
+        (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.TailTipColor) = (coat, back, belly, leg, muzzle, tail);
 
     /// <summary>One colour for nearly everything; the varieties then change what differs.</summary>
     private static void Body(AnimalRecipe r, string coat, string back, string belly) =>

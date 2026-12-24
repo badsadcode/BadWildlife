@@ -163,12 +163,12 @@ public static partial class Motion
         });
     }
 
-    /// <summary>Head on the ground, tearing and chewing. Each animal finds its own way down: first the neck, then the front legs give.</summary>
+    /// <summary>Head on the ground, tearing and chewing. Each animal finds its own way down: first the neck, then shoulders and head reach further, and only then the front legs give.</summary>
     private static Clip Eat(Anatomy a)
     {
         var r = a.Recipe;
-        const float Clearance = 0.015f;
-        float low = 0, high = 2;
+        const float Clearance = 0.015f, Reach = 1.8f;
+        float low = 0, high = 2.8f;
         for (int i = 0; i < 16; i++)
         {
             float middle = (low + high) / 2;
@@ -196,16 +196,16 @@ public static partial class Motion
         // One front foot a little ahead of the other, as grazing animals stand.
         Foot[] Stance(float s)
         {
-            float wide = 1 + 0.9f * MathF.Max(0, s - 1);
+            float wide = 1 + 0.9f * MathF.Max(0, s - Reach);
             return [.. a.Legs.Select(l => new Foot(l.Front ? new Vector3(0, 0, (l.Left ? 0.08f : -0.05f) * wide) : default, 0, 0))];
         }
 
         Body Graze(float s)
         {
             // The shoulders sink first, so that back, withers and neck make one line; the neck does the rest.
-            float crouch = MathF.Max(0, s - 1), stoop = MathF.Min(s, 1) * 0.16f + crouch * 0.12f;
-            float neck = MathF.Min(s, 1) * (r.NeckAngle + 64) * MathF.PI / 180 + crouch * 0.35f - stoop;
-            float head = MathF.Min(s, 1) * (62 - r.HeadAngle) * MathF.PI / 180 + crouch * 0.20f - stoop;
+            float crouch = MathF.Max(0, s - Reach), more = Math.Clamp(s - 1, 0, Reach - 1), stoop = MathF.Min(s, 1) * 0.16f + more * 0.22f + crouch * 0.12f;
+            float neck = MathF.Min(s, 1) * (r.NeckAngle + 64) * MathF.PI / 180 + more * 0.45f + crouch * 0.30f - stoop;
+            float head = MathF.Min(s, 1) * (62 - r.HeadAngle) * MathF.PI / 180 + more * 0.35f + crouch * 0.15f - stoop;
             return new Body { Pitch = crouch * 0.24f, Lift = -0.01f - crouch * 0.10f, Stoop = stoop, NeckBend = neck * 0.56f, Neck2Bend = neck * 0.44f, HeadBend = head - neck };
         }
 

@@ -30,6 +30,15 @@ public sealed class Coat
     public Vector3 TailFeather { get; }
     public Vector3 TailTip => _tailTip * _tint;
     public Vector3 Hair { get; }
+    private readonly Vector3 _mane, _maneMiddle;
+    /// <summary>A lion's mane: gold around the face, then reddish, and dark below the jaw, on the breast and at its far edge.</summary>
+    public Vector3 Mane(Vector3 p)
+    {
+        var q = (p - _a.Skull) / _r.HeadSize;
+        float below = MathF.Max(0, -Vector3.Dot(q, _a.HeadUp) - 0.5f), far = (q - _a.HeadForward * 0.3f).Length();
+        float t = (far - 0.95f) / 2.6f + below * 0.16f + (_r.ManeDark - 0.5f) * 0.8f + Noise(p * 9) * 0.22f * _r.ManeWild;
+        return Vector3.Lerp(Vector3.Lerp(_mane, _maneMiddle, Smooth(0, 0.5f, t)), Hair, Smooth(0.45f, 1, t)) * _tint;
+    }
     private readonly Vector3 _blaze, _patch, _wool, _stripe;
     private readonly Vector3 _headColor, _neckColor, _breast;
     private readonly float _spread;
@@ -45,6 +54,7 @@ public sealed class Coat
         (InnerEar, Nose, Eye, Horn, Foot) = (Geo.Color(_r.InnerEarColor), Geo.Color(_r.NoseColor), Geo.Color(_r.EyeColor), Geo.Color(_r.HornColor), Geo.Color(_r.FootColor));
         (Hair, _blaze, _patch, _wool) = (Geo.Color(_r.HairColor), Geo.Color(_r.BlazeColor), Geo.Color(_r.PatchColor), Geo.Color(_r.WoolColor));
         _stripe = Geo.Color(_r.StripeColor);
+        (_mane, _maneMiddle) = (Geo.Color(_r.ManeColor), Geo.Color(_r.ManeMiddleColor));
         _neckLength = Vector3.Distance(_a[_a["Head"]], _a[_a["Neck"]]);
         var along = Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
         _throat = new Vector3(0, -along.Z, along.Y);
@@ -62,7 +72,7 @@ public sealed class Coat
     private bool Striped => _r.Stripes > 0.01f;
     private bool Netted => _r.Net > 0.01f;
     /// <summary>Whether the coat has a marking with a sharp outline, see <see cref="Mark"/>.</summary>
-    public bool Marked => Striped || Netted || Spotted || _r.Patches > 0.01f;
+    public bool Marked => Striped || Netted || Spotted || _r.Patches > 0.01f || _r.Belt > 0.01f;
 
     /// <summary>Above 0 inside a stripe, patch or line of the net, below 0 outside, and 0 on its outline.</summary>
     public float Mark(Vector3 p, ReadOnlySpan<float> parts, bool right = false)
@@ -111,8 +121,15 @@ public sealed class Coat
             }
             return _r.Spots * 0.7f - near - 2 * head;
         }
+        float belt = -1;
+        if (_r.Belt > 0.01f)
+        {
+            float torso = parts[(int)Part.Torso] + parts[(int)Part.Udder];
+            belt = _r.Belt * 0.5f - MathF.Abs((p.Z - _a.HipZ) / _r.BodyLength - 0.5f) + 0.03f * Noise(p * 6) - 2 * (1 - torso);
+            if (_r.Patches <= 0.01f) return belt;
+        }
         var at = (right ? p with { X = -p.X } : p) / _r.PatchSize + new Vector3(3.7f, 1.3f, 0.6f); // not on the noise's own grid
-        return Noise(at) + 0.30f * Noise(at * 2.3f) - 2 * head - 0.62f + 1.24f * _r.Patches; // never on the head, which has its own markings
+        return MathF.Max(belt, Noise(at) + 0.30f * Noise(at * 2.3f) - 2 * head - 0.62f + 1.24f * _r.Patches); // never on the head, which has its own markings
     }
 
     /// <summary>Markings only: what the simplifier should preserve.</summary>
@@ -181,6 +198,8 @@ public sealed class Coat
             c = Vector3.Lerp(c, _muzzle, Smooth(size * 1.75f, size * 1.25f, d) * Smooth(0.75f, 0.45f, Vector3.Dot(n, _a.HeadUp)) * _r.CatFace);
         }
         c = Vector3.Lerp(c, InnerEar, parts[(int)Part.Udder]);
+        // The locks lie over it, so it is a little darker, like hair seen from the side of its roots.
+        if (parts[(int)Part.Mane] > 0.01f) c = Vector3.Lerp(c, Mane(p) * 0.85f / _tint, Smooth(0.35f, 0.65f, parts[(int)Part.Mane]));
         c = Vector3.Lerp(c, _wool, Smooth(0.35f, 0.65f, parts[(int)Part.Wool]));
         if (_r.Blaze > 0)
         {
