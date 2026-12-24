@@ -78,7 +78,7 @@ internal sealed class Death
             pose.Rotations[leg.Foot] = Pitch(0.35f);
         }
 
-        int[] trunk = [_a["Hips"], _a.Find("Spine"), _a.Find("Chest")];
+        int[] trunk = [_a["Hips"], _a.Find("Spine"), _a.Find("Chest"), _a.Find("Keel")];
         var body = Points(b => trunk.Contains(b));
         pose.Translations[hips] = new Vector3(_a[hips].Y * 0.42f, _a[hips].Y, _a[hips].Z);
         pose.Translations[hips].Y -= Lowest(pose, body);

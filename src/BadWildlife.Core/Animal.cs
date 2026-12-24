@@ -105,7 +105,7 @@ public sealed class Animal
             int speckles = meshes.Count < 2 ? Speckles.Plan(r, budget) : 0; // too small to see farther away
             simplifier.Reduce((budget - furBudget - speckles * 2 - builder.TriangleCount) / 2);
             var body = simplifier.Snapshot();
-            AddBody(builder, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null);
+            AddBody(builder, anatomy, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null);
             Speckles.Scatter(builder, anatomy, speckles, meshes.Count == 0 ? 0.026f : 0.036f, coat.Speckle);
             if (furBudget > 0) fur.AddTail(features.TailWeights);
             var tufts = furBudget > 0 ? fur.Build(furBudget, features.Opposite, features.TailWeights) : null;
@@ -145,9 +145,9 @@ public sealed class Animal
         return weights;
     }
 
-    private static void AddBody(MeshBuilder builder, (Vector3[] Positions, float[] Weights, int[] Triangles, byte[] Marks) body, Field field, Coat coat, int bones, int parts, Func<int, int> opposite, Fur? fur)
+    private static void AddBody(MeshBuilder builder, Anatomy anatomy, (Vector3[] Positions, float[] Weights, int[] Triangles, byte[] Marks) body, Field field, Coat coat, int bones, int parts, Func<int, int> opposite, Fur? fur)
     {
-        int count = body.Positions.Length, first = builder.Mark.Points;
+        int count = body.Positions.Length, first = builder.Mark.Points, hips = anatomy["Hips"], keel = anatomy.Find("Keel");
         var left = new int[count];
         var right = new int[count];
         // The same points once more, for the triangles inside a marking: two colours can then meet at an edge without blending.
@@ -161,6 +161,11 @@ public sealed class Animal
             bool rim = p.X < 1e-6f;
             body.Weights.AsSpan(i * bones, bones).CopyTo(bone);
             if (rim) for (int b = 0; b < bones; b++) { int o = opposite(b); if (o > b) bone[b] = bone[o] = (bone[b] + bone[o]) / 2; }
+            if (keel >= 0)
+            {
+                bone[keel] = bone[hips] * anatomy.KeelShare(p);
+                bone[hips] -= bone[keel];
+            }
             var (joints, weights) = Strongest(bone);
             var n = field.Normal(p);
             field.Describe(p, unused, part);

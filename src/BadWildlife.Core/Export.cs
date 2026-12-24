@@ -121,10 +121,11 @@ public static class GlbWriter
             for (int b = 0; b < bones.Count; b++)
             {
                 int bone = b;
-                // Bones that never move in this clip cost nothing.
+                // Bones that stay at rest in this clip cost nothing.
+                var rest = bones[bone].Parent < 0 ? bones[bone].Position : bones[bone].Position - bones[bones[bone].Parent].Position;
                 if (clip.Frames.Any(f => MathF.Abs(f.Rotations[bone].W) < 0.999999f))
                     Channel("rotation", Accessor(count, 5126, "VEC4", 16, (s, i) => { var q = Quaternion.Normalize(clip.Frames[i].Rotations[bone]); Floats(s, q.X, q.Y, q.Z, q.W); }, target: 0));
-                if (clip.Frames.Any(f => Vector3.Distance(f.Translations[bone], clip.Frames[0].Translations[bone]) > 1e-6f))
+                if (clip.Frames.Any(f => Vector3.Distance(f.Translations[bone], rest) > 1e-6f))
                     Channel("translation", Accessor(count, 5126, "VEC3", 12, (s, i) => { var p = clip.Frames[i].Translations[bone] * size; Floats(s, p.X, p.Y, p.Z); }, target: 0));
 
                 void Channel(string path, int output)

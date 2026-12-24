@@ -537,7 +537,7 @@ public class AnimalTests
         Assert.Equal(2, a.Legs.Count);
         Assert.Equal(a["WingR"], a.Opposite(a["WingL"]));
         Assert.Equal(-1, a.Find("EarL"));
-        Assert.True(a.Bones.Count <= (a.Recipe.Crows ? 23 : 22));
+        Assert.True(a.Bones.Count <= (a.Recipe.Crows ? 24 : 23));
     }
 
     /// <summary>A walking hen's head hangs still over the ground for more than half of each step.</summary>
@@ -729,6 +729,32 @@ public class AnimalTests
         Assert.True(bends.Max() - bends.Min() > 0.25f);
     }
 
+    /// <summary>An egg on legs is fine on the ground, but not in the air. Nothing may change while the bird stands.</summary>
+    [Theory, MemberData(nameof(Birds))]
+    public void BodiesGetSlimmerInFlight(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        var a = animal.Anatomy;
+        int hips = a["Hips"], keel = a["Keel"];
+        foreach (var lod in animal.Lods)
+        {
+            var body = Enumerable.Range(0, lod.Mesh.Vertices.Length).Where(i => lod.Mesh.Vertices[i].Joint(0) == hips || lod.Mesh.Vertices[i].Joint(0) == keel).ToList();
+            var glide = Motion.Palette(animal, Clip(animal, "Glide"), 0);
+            float before = Depth(lod.Mesh), after = Depth(lod.Mesh.Skinned(glide), glide[hips]);
+            Assert.InRange(after / before, 0.55f, 0.85f);
+
+            // Measured along the trunk's own axis.
+            float Depth(AnimalMesh mesh, Matrix4x4? turn = null)
+            {
+                var up = turn is { } m ? Vector3.TransformNormal(a.Trunk.Above, m) : a.Trunk.Above;
+                var heights = body.Select(i => Vector3.Dot(mesh.Vertices[i].Position, up)).ToList();
+                return heights.Max() - heights.Min();
+            }
+        }
+        foreach (string name in new[] { "Idle", "Walk", "Run", "Eat", "Look", "Flap", "Death" })
+            Assert.All(Clip(animal, name).Frames, f => Assert.True(Vector3.Distance(f.Translations[keel], a[keel] - a[hips]) < 1e-5f));
+    }
+
     [Fact]
     public void ExportTellsWhenTheFeetLeaveAndTouchTheGround()
     {
@@ -741,6 +767,27 @@ public class AnimalTests
             bool told = node.GetProperty("extras").TryGetProperty("contact", out var contact);
             Assert.Equal(name is "TakeOff" or "Land", told);
             if (told) Assert.Equal(Clip(animal, name).Contact!.Value, contact.GetSingle(), 0.001f);
+        }
+    }
+
+    /// <summary>A bone without a track stays at rest in the engine, so it has to rest in the clip as well, not just hold still.</summary>
+    [Theory, InlineData("Eagle"), InlineData("Rooster"), InlineData("Deer"), InlineData("Bear")]
+    public void ExportOnlyLeavesOutBonesAtRest(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        var bones = animal.Anatomy.Bones;
+        byte[] glb = GlbWriter.Encode(animal, species, animal.Lods);
+        using var json = JsonDocument.Parse(glb.AsMemory(20, BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(12))));
+        foreach (var node in json.RootElement.GetProperty("animations").EnumerateArray())
+        {
+            var clip = Clip(animal, node.GetProperty("name").GetString()!.Replace("-loop", ""));
+            var tracks = node.GetProperty("channels").EnumerateArray().Select(c => c.GetProperty("target")).Select(t => (t.GetProperty("node").GetInt32(), t.GetProperty("path").GetString())).ToHashSet();
+            for (int b = 1; b < bones.Count; b++)
+            {
+                var rest = bones[b].Position - bones[bones[b].Parent].Position;
+                if (!tracks.Contains((b, "translation"))) Assert.All(clip.Frames, f => Assert.True(Vector3.Distance(f.Translations[b], rest) < 1e-5f, $"{clip.Name} {bones[b].Name}"));
+                if (!tracks.Contains((b, "rotation"))) Assert.All(clip.Frames, f => Assert.True(MathF.Abs(f.Rotations[b].W) > 0.99999f, $"{clip.Name} {bones[b].Name}"));
+            }
         }
     }
 

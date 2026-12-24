@@ -291,6 +291,15 @@ public static partial class Motion
             Level = body.Pitch,
             TailLift = 0.05f + r.TailAngle * MathF.PI / 180 - body.Pitch + tail,
         }, new Foot[2]);
+        // The belly is drawn up, thighs and all, and the rump runs out into the tail.
+        if (a.Find("Keel") is >= 0 and var keel)
+        {
+            var (_, forwards, above) = a.Trunk;
+            var tuck = above * r.ChestDepth * Tuck;
+            pose.Translations[keel] += tuck;
+            foreach (var leg in a.Legs) pose.Translations[leg.Upper] += tuck;
+            pose.Translations[a["Tail1"]] -= forwards * r.BodyLength * 0.10f;
+        }
         // Legs trail behind, toes last.
         foreach (var leg in a.Legs)
         {
@@ -403,6 +412,9 @@ public static partial class Motion
         if (a.Find("Jaw") is >= 0 and var jaw) pose.Rotations[jaw] = Turn(0.80f * bird.Jaw, 0);
         return pose;
     }
+
+    /// <summary>How much shallower a flying bird's body is, as a share of its depth.</summary>
+    private const float Tuck = 0.34f;
 
     /// <summary>A folded wing curves inwards around the body; this straightens the open one.</summary>
     private const float Uncurl = 0.26f;

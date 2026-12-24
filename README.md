@@ -15,7 +15,7 @@ Each has:
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, birds 900 to 1,400)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur; birds need only 22, and a rooster 23
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur; birds need only 23, and a rooster 24
 - looping idle, walk, trot (not birds or rabbits), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds, a crow for roosters, and a death that plays once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
@@ -85,6 +85,8 @@ Hens come in seven **varieties**: brown, white, black, speckled, Light Sussex, b
 Birds wear no fur, so they have one material and no texture.
 
 In `Flap` a bird rears up on its toes, beats its open wings five times and folds them again, all on the spot. The folded wing itself swings out. A sheet of flight feathers lies hidden inside it and slides out behind, so the open wing is broad; that takes 16 to 28 triangles a wing, less farther away. The outer half has a bone of its own: it bends when the wings beat, and slides outwards by `WingReach`, so that an eagle's wing opens to nearly twice its folded length. Long wings stop short of the ground while the bird stands, but in `Fly` they swing below its feet, so keep it well above the ground.
+
+In the air a bone called `Keel` draws the belly up by a third of the body's depth, so birds fly slimmer than they stand.
 
 `Hook` curves the beak, `Talons` gives strong toes with claws, and `FaceDisc`, `EarTufts` and `Frown` make faces for owls and eagles.
 

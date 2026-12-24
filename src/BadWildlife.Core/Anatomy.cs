@@ -108,6 +108,8 @@ public sealed class Anatomy
                 var ankle = new Vector3(x, r.HockHeight, foot.Z - r.HockBack);
                 AddLeg("Hind", side, hips, hip, Bend(hip, ankle, 0.45f, r.KneeBend, 1), ankle, foot, new Vector3(0, -low, r.FootSize * 1.35f));
             }
+            // Draws the belly up in flight, or a bird would fly as the egg it stands as.
+            if (r.Flies) Add("Keel", hips, trunk - above * r.ChestDepth * 0.5f);
             FurBones = new Dictionary<int, int>();
             (Bones, Legs) = (bones, legs);
             return;
@@ -163,6 +165,9 @@ public sealed class Anatomy
 
     /// <summary>Where a wing bends, as a share of its length.</summary>
     public const float Wrist = 0.45f;
+
+    /// <summary>How far a point of a bird's trunk follows the keel: not at all at the back, all the way at the belly, so that the body gets shallower as a whole.</summary>
+    public float KeelShare(Vector3 p) => Math.Clamp(0.45f - Vector3.Dot(p - Trunk.Center, Trunk.Above) / Recipe.ChestDepth * 1.1f, 0, 1);
 
     /// <summary>A point along the resting tail, which curls slightly back up towards its end.</summary>
     public Vector3 TailPoint(float t)

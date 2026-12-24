@@ -17,7 +17,7 @@ internal static class Speckles
     {
         if (count == 0) return;
         int[] left = [a["WingL"], a.Find("HandL")], right = [a["WingR"], a.Find("HandR")];
-        int[] plain = [a["Hips"], a["Neck"], a["Neck2"]];
+        int[] plain = [a["Hips"], a.Find("Keel"), a["Neck"], a["Neck2"]];
         var faces = new List<(int A, int B, int C, float Sum)>();
         var wings = new List<(Vector3 A, Vector3 B, Vector3 C)>();
         float total = 0;
