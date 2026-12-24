@@ -21,7 +21,7 @@ internal static class Sway
     public static void Apply(Anatomy a, IReadOnlyList<Pose> frames, float duration, float speed, bool loops)
     {
         var r = a.Recipe;
-        if (r.FurSway <= 0.01f || a.Reptile) return; // a reptile moves its tail itself
+        if (r.FurSway <= 0.01f || a.Reptile || a.Spider) return; // a reptile moves its tail itself
         int count = frames.Count;
         float natural = MathF.Tau * 2.2f * MathF.Pow(r.Size, -0.4f); // small animals are quicker to settle
         var world = frames.Select(f => Motion.World(a, f)).ToArray();

@@ -81,7 +81,7 @@ public static class GlbWriter
         w.Flush();
         return glb.ToArray();
 
-        object CoatMaterial() => new { name = "Coat", pbrMetallicRoughness = new { metallicFactor = 0, roughnessFactor = 0.85 } };
+        object CoatMaterial() => new { name = "Coat", pbrMetallicRoughness = new { metallicFactor = 0, roughnessFactor = Math.Round(0.85 - 0.65 * lods[0].Gloss, 3) } };
 
         object FurMaterial() => furTexture is null
             ? new { name = "Fur", pbrMetallicRoughness = new { metallicFactor = 0, roughnessFactor = 0.85 } }

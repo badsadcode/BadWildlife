@@ -20,12 +20,14 @@ internal static class Shaders
         out vec3 vNormal;
         out vec3 vColor;
         out vec2 vUv;
+        out vec3 vWorld;
         void main() {
             vUv = aUv;
             mat4 skin = uBones[aJoints.x] * aWeights.x + uBones[aJoints.y] * aWeights.y + uBones[aJoints.z] * aWeights.z + uBones[aJoints.w] * aWeights.w;
             vNormal = mat3(skin) * aNormal;
             vColor = aColor;
-            gl_Position = uViewProjection * vec4((skin * vec4(aPosition, 1.0)).xyz + uOffset, 1.0);
+            vWorld = (skin * vec4(aPosition, 1.0)).xyz + uOffset;
+            gl_Position = uViewProjection * vec4(vWorld, 1.0);
         }
         """;
 
@@ -33,6 +35,9 @@ internal static class Shaders
         in vec3 vNormal;
         in vec3 vColor;
         in vec2 vUv;
+        in vec3 vWorld;
+        uniform vec3 uEye;
+        uniform float uGloss; // the sun and a bit of sky, mirrored by a polished skin
         uniform int uMode;
         uniform int uCutout; // 1 for tufts, whose texture has holes
         uniform sampler2D uStrands;
@@ -46,6 +51,10 @@ internal static class Shaders
             float sun = max(dot(n, normalize(vec3(0.45, 0.8, 0.5))), 0.0);
             vec3 light = vec3(1.75, 1.6, 1.35) * sun + vec3(0.42, 0.47, 0.55) * (0.75 + 0.25 * n.y);
             vec3 c = vColor * light * (uCutout == 1 ? strand.rgb : vec3(1.0));
+            if (uGloss > 0.0 && uCutout == 0) {
+                vec3 v = normalize(uEye - vWorld);
+                c += uGloss * (1.5 * pow(max(dot(n, normalize(normalize(vec3(0.45, 0.8, 0.5)) + v)), 0.0), 50.0) + 0.30 * pow(1.0 - max(dot(n, v), 0.0), 3.0) * (0.5 + 0.5 * n.y));
+            }
             if (uMode == 2) c = mix(c, vec3(0.30), 0.75);
             oColor = vec4(sqrt(c), 1.0); // stored as square root: keeps dark fur smooth in 8 bits
         }

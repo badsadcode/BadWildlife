@@ -14,14 +14,15 @@ Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad 
 - **SNEKS™:** cobra, rattlesnake, viper, Gaboon, horned, bush and pit viper, coral snake, mamba, grass snake, python, boa, anaconda, sea snake
 - **Frogs:** frog, bullfrog, toad, tree frog, poison dart frog, horned frog
 - **Bats:** fruit bat, vampire bat, pipistrelle, long-eared bat, horseshoe bat, white bat
+- **SPUDERS:** tarantula, wolf spider, jumping spider, black widow, garden spider, house spider
 
 Each has:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, a mammoth 3,200, birds 900 to 1,400)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24; reptiles have 34, or 42 with a frill; snakes 27 or 28, and 34 with a hood; frogs 29, bats 49
-- looping idle, walk, trot (not birds, rabbits, elephants, reptiles, snakes, frogs or bats), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, swimming for reptiles, snakes and frogs at home in the water, a croak for frogs, a roost for bats, an attack that suits the animal, and a death; the last two play once
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24; reptiles have 34, or 42 with a frill; snakes 27 or 28, and 34 with a hood; frogs 29, bats 49, spiders 43
+- looping idle, walk, trot (not birds, rabbits, elephants, reptiles, snakes, frogs, bats or spiders), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, swimming for reptiles, snakes and frogs at home in the water, a croak for frogs, a roost for bats, hanging on a thread for spiders that spin, an attack that suits the animal, and a death; the last two play once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -61,7 +62,9 @@ Every animal has an `Attack` clip that fits its body. **Attack** (Animal) picks 
 | Snap | crocodiles, alligators | A bite with the whole jaw; `DeathRoll-loop` spins what it holds |
 | Lash | iguana | A blow with the tail |
 | Tongue | chameleon, most frogs | Shoots its tongue farther than it is long |
-| Threat | frilled lizard | Opens mouth and frill, then rushes ahead |
+| Threat | frilled lizard; spiders on request | The lizard opens mouth and frill, then rushes ahead; a spider rears up and shows its fangs |
+| Rear and strike (Bite) | spiders | Front legs up, fangs out, then down on the prey |
+| Pounce | jumping spider | Crouches, leaps several times its own length and hops back |
 | Strike | snakes | Draws back, opens wide with its fangs out, and darts ahead faster than you can step back |
 | Constrict | python, boa, anaconda | Bites, pulls its catch in, and squeezes in waves |
 
@@ -164,6 +167,29 @@ The mesh in the file lies with its wings spread level, as rigs like it. The app 
 | Long-eared bat | Brown, Grey, Spotted |
 | Horseshoe bat | Greater, Lesser, Golden |
 | White bat | Honduran, Ghost |
+
+## Spiders
+
+![A black widow hanging above seven other spiders in Godot, not to scale](docs/images/spiders.png)
+
+A spider has nothing in common with the other skeletons: a stiff front body with eight eyes and two feelers, an abdomen on a thin stalk, jaws with fangs that fold out, and eight legs of four bones. **Leg span** (Animal) sets the size, from a centimetre to eight metres; a big one moves slower, so it looks heavy.
+
+- Two sets of four legs take turns, so there are always feet on the ground on both sides. The abdomen never drags.
+- **Pounce** (jumping spider) leaps and hops back; **Bite** rears up and strikes; **Threat** rears up, shows its fangs and stays there for a while. Every spider can do all three.
+- `Dangle-loop` hangs head down on a thread. **The origin is the end of the abdomen, where the silk comes out, and the spider is below it.** The thread itself is not part of the model. Tarantulas and wolf spiders do not spin their way down.
+- `Death` rolls it onto its back and curls its legs in.
+- Hair grows on the body and on the legs; **Legs** and **Body** (Fur) set how much.
+- **Shine** (Coat) polishes the skin, also in the exported material.
+- **Leg length**, **Legs spread**, **Bent feet**, **Standing height** and the **Rear** sliders make anything from a crab-like lump to a grain of rice on threads.
+
+| Spider | Varieties |
+|---|---|
+| Tarantula | Brown, Mexican red-knee, Goliath, Cobalt blue, Chilean rose, Zebra |
+| Wolf spider | Common, Sand, Black |
+| Jumping spider | Bold, Zebra, Red, Peacock |
+| Black widow | Black, Redback, Brown, Thirteen-spot |
+| Garden spider | Cross, Wasp, Green, Marbled |
+| House spider | House, Giant, Cellar |
 
 ## Elephants and mammoths
 
@@ -341,8 +367,8 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, animals with a trunk `Trumpet-loop`, frogs `Croak-loop`, bats `Roost-loop`, and reptiles and frogs `Swim-loop` and `DeathRoll-loop` if they do that. Rabbits, birds, elephants, reptiles, snakes, frogs and bats have no trot. Godot reads the ending and loops them; `Attack`, `TakeOff`, `Land` and `Death` play once, and `Death` should hold its last frame.
-- The origin is on the ground except in `Roost-loop`, where the bat hangs below it.
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, animals with a trunk `Trumpet-loop`, frogs `Croak-loop`, bats `Roost-loop`, spiders that spin `Dangle-loop`, and reptiles and frogs `Swim-loop` and `DeathRoll-loop` if they do that. Rabbits, birds, elephants, reptiles, snakes, frogs, bats and spiders have no trot. Godot reads the ending and loops them; `Attack`, `TakeOff`, `Land` and `Death` play once, and `Death` should hold its last frame.
+- The origin is on the ground except in `Roost-loop`, where the bat hangs below it, and in `Dangle-loop`, where the spider does.
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
@@ -351,9 +377,9 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 `AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features`, `Ornaments` and `WingFeatures` (ears, eyes, antlers, hooves, spikes…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
-`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared. The `Reptile…` files do the same for reptiles, the `Snake…` files add the legless body and its movement, the `Frog…` files build on the reptiles and the `Bat…` files on the beasts, and `AttackMotion` holds the attacks of beasts and birds.
+`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared. The `Reptile…` files do the same for reptiles, the `Snake…` files add the legless body and its movement, the `Frog…` files build on the reptiles and the `Bat…` files on the beasts, the `Spider…` files hold everything about spiders, and `AttackMotion` holds the attacks of beasts and birds.
 
-A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs), a new reptile one in [ReptileSpecies.cs](src/BadWildlife.Core/ReptileSpecies.cs), a new snake one in [SnakeSpecies.cs](src/BadWildlife.Core/SnakeSpecies.cs), and frogs and bats are in [FrogSpecies.cs](src/BadWildlife.Core/FrogSpecies.cs) and [BatSpecies.cs](src/BadWildlife.Core/BatSpecies.cs).
+A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs), a new reptile one in [ReptileSpecies.cs](src/BadWildlife.Core/ReptileSpecies.cs), a new snake one in [SnakeSpecies.cs](src/BadWildlife.Core/SnakeSpecies.cs), frogs and bats are in [FrogSpecies.cs](src/BadWildlife.Core/FrogSpecies.cs) and [BatSpecies.cs](src/BadWildlife.Core/BatSpecies.cs), and spiders in [SpiderSpecies.cs](src/BadWildlife.Core/SpiderSpecies.cs).
 
 ## Tests
 
@@ -361,4 +387,4 @@ A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife
 dotnet test -c Release
 ```
 
-They take thirty to forty minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, snakes that do not slide, bats that hang by their toes, smooth loops, falls that stay on the ground, attacks that come back to standing, swinging fur and the exported files.
+They take thirty to forty minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, snakes that do not slide, bats that hang by their toes, spiders with feet down on both sides, smooth loops, falls that stay on the ground, attacks that come back to standing, swinging fur and the exported files.

@@ -20,6 +20,7 @@ public sealed unsafe class AnimalRenderer : IDisposable
     private readonly GL _gl;
     private readonly uint _animalProgram, _boneProgram, _groundProgram, _skyProgram, _resolveProgram, _emptyVao, _boneVao, _boneBuffer;
     private readonly List<(GpuLod Body, GpuLod? Fur)> _lods = [];
+    private float _gloss;
     private uint _furTexture;
     private Animal? _animal;
     private uint _msaa, _msaaColor, _msaaDepth, _resolve, _resolveTexture;
@@ -67,6 +68,7 @@ public sealed unsafe class AnimalRenderer : IDisposable
         var (min, max) = animal.Lods[0].Bounds();
         _extent = max - min;
         foreach (var lod in animal.Lods) _lods.Add((Create(lod.Mesh), lod.Fur is null ? null : Create(lod.Fur)));
+        _gloss = animal.Lods[0].Gloss;
         _textured = animal.Lods.Any(l => l.FurTexture is not null);
         if (_textured && _furTexture == 0) _furTexture = Texture(FurTexture.Image);
     }
@@ -148,6 +150,8 @@ public sealed unsafe class AnimalRenderer : IDisposable
         fixed (Matrix4x4* p = palette) _gl.UniformMatrix4(At(_animalProgram, "uBones"), (uint)palette.Length, false, (float*)p);
         _gl.Uniform1(At(_animalProgram, "uCutout"), 0);
         _gl.Uniform1(At(_animalProgram, "uStrands"), 0);
+        _gl.Uniform1(At(_animalProgram, "uGloss"), _gloss);
+        Set(_animalProgram, "uEye", s.Eye);
         _gl.Uniform1(At(_animalProgram, "uCutoff"), FurTexture.Cutoff);
         _gl.ActiveTexture(TextureUnit.Texture0);
         _gl.BindTexture(TextureTarget.Texture2D, _furTexture);

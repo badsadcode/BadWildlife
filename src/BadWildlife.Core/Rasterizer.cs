@@ -10,6 +10,10 @@ public static class Rasterizer
 
     /// <summary>Lit picture on a transparent background. Yaw 0 looks at the face, 1.57 at the left flank.</summary>
     /// <param name="frame">Bounds to fit in view; the animal's own if left out. Pass the same ones for every frame of a movement.</param>
+    /// <summary>The sun and a bit of sky, mirrored by a polished skin. The app's shader does the same.</summary>
+    private static float Shine(Vector3 normal, Vector3 back) =>
+        1.5f * MathF.Pow(MathF.Max(0, Vector3.Dot(normal, Vector3.Normalize(Sun + back))), 50) + 0.30f * MathF.Pow(1 - MathF.Max(0, Vector3.Dot(normal, back)), 3) * (0.5f + 0.5f * normal.Y);
+
     public static Image Draw(AnimalLod lod, int size, float yaw = 0.95f, float pitch = 0.18f, (Vector3 Min, Vector3 Max)? frame = null)
     {
         var back = new Vector3(MathF.Sin(yaw) * MathF.Cos(pitch), MathF.Sin(pitch), MathF.Cos(yaw) * MathF.Cos(pitch));
@@ -68,6 +72,7 @@ public static class Rasterizer
                         depth[at] = z;
                         var normal = Vector3.Normalize(mesh.Vertices[ia].Normal * wa + mesh.Vertices[ib].Normal * wb + mesh.Vertices[ic].Normal * wc);
                         color[at] = paint * (new Vector3(1.75f, 1.6f, 1.35f) * MathF.Max(0, Vector3.Dot(normal, Sun)) + new Vector3(0.42f, 0.47f, 0.55f) * (0.75f + 0.25f * normal.Y));
+                        if (lod.Gloss > 0 && !fur) color[at] += new Vector3(Shine(normal, back) * lod.Gloss);
                     }
             }
         }

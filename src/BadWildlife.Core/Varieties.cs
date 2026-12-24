@@ -407,6 +407,64 @@ public static class Varieties
                 (r.WingsColor, r.WingsTipColor, r.InnerEarColor, r.NoseColor, r.FootColor) = ("#A8968C", "#B59E92", "#D9B0A2", "#D29C8E", "#8A766C");
             }),
         ],
+        ["Tarantula"] =
+        [
+            ("Brown", _ => { }),
+            ("Mexican red-knee", r => { Chitin(r, "#8A5A34", "#1E1815", "#1C1613", "#211A17"); (r.FootColor, r.Knees, r.HornColor) = ("#D9601E", 1, "#2A201B"); }),
+            ("Goliath", r => { Chitin(r, "#4A3020", "#5E3A24", "#4A2E1E", "#4E3222"); (r.Size, r.LegThickness, r.AbdomenLength, r.FurLength, r.LegFur) = (0.28f, 0.130f, 1.42f, 0.17f, 0.7f); }),
+            ("Cobalt blue", r => { Chitin(r, "#4E5560", "#2E3238", "#2A2C31", "#2450B8"); (r.LegLength, r.BodyFur, r.LegFur, r.FurLength) = (2.55f, 0.55f, 0.35f, 0.14f); }),
+            ("Chilean rose", r => { Chitin(r, "#C08872", "#6A5048", "#5A443E", "#8A6A5E"); (r.HornColor, r.FurLift) = ("#7A5A4E", 0.55f); }),
+            ("Zebra", r => { Chitin(r, "#2A2320", "#211B19", "#1E1816", "#241D1A"); (r.StripeColor, r.LegRings) = ("#EADFC8", 1); }),
+        ],
+        ["Wolf spider"] =
+        [
+            ("Common", _ => { }),
+            ("Sand", r => { Chitin(r, "#C2A878", "#D2BC90", "#E2D2B0", "#CDB485"); (r.StripeColor, r.BlazeColor, r.LegRings) = ("#94784E", "#E4D4AE", 0.4f); }),
+            ("Black", r => { Chitin(r, "#2E2824", "#3A322C", "#26201D", "#2C2622"); (r.StripeColor, r.BlazeColor, r.LegRings) = ("#181412", "#8E8070", 0); }),
+        ],
+        ["Jumping spider"] =
+        [
+            ("Bold", _ => { }),
+            ("Zebra", r => { Chitin(r, "#2A2725", "#24211F", "#8A8278", "#5A524A"); (r.HornColor, r.BlazeColor, r.BackLine, r.Stripes, r.StripeSize, r.StripeWild) = ("#4A3C30", "#F2EEE6", 0, 0.42f, 0.40f, 0); }),
+            ("Red", r => { Chitin(r, "#B8331E", "#C23A1E", "#3A2A24", "#2E2622"); (r.HornColor, r.StripeColor) = ("#3FA088", "#1E1614"); }),
+            ("Peacock", r =>
+            {
+                Chitin(r, "#2C4E8C", "#1E7FC4", "#D8C8A0", "#6A5A48");
+                (r.StripeColor, r.BlazeColor, r.HornColor, r.EyeColor) = ("#E8501E", "#F0B030", "#D8C8A8", "#10181C");
+                (r.Size, r.BackLine, r.Leaf, r.ShellBand, r.LegRings, r.BodyFur) = (0.014f, 0, 0.62f, 0.6f, 0.3f, 0.35f);
+            }),
+        ],
+        ["Black widow"] =
+        [
+            ("Black", _ => { }),
+            ("Redback", r => (r.BackLine, r.Hourglass) = (0.75f, 0.8f)),
+            ("Brown", r => { Chitin(r, "#8A6A48", "#7E5E40", "#8A6C4C", "#A07E58"); (r.StripeColor, r.LegRings, r.HornColor) = ("#E07A24", 0.5f, "#5A4230"); }),
+            ("Thirteen-spot", r => (r.Spots, r.SpotSize, r.Hourglass) = (0.55f, 0.62f, 0)),
+        ],
+        ["Garden spider"] =
+        [
+            ("Cross", _ => { }),
+            ("Wasp", r =>
+            {
+                Chitin(r, "#C8C0B0", "#F0C81E", "#4A3A20", "#D8B870");
+                (r.StripeColor, r.Leaf, r.PaleCross, r.Stripes, r.StripeSize, r.StripeWild) = ("#161210", 0, 0, 0.40f, 0.32f, 0.15f);
+                (r.AbdomenLength, r.AbdomenWidth, r.AbdomenHeight, r.AbdomenPoint, r.AbdomenTilt) = (1.85f, 1.10f, 0.95f, 0.6f, 8);
+            }),
+            ("Green", r => { Chitin(r, "#8A9A4A", "#A8C83A", "#7A9030", "#A8A860"); (r.StripeColor, r.Leaf, r.PaleCross, r.LegRings) = ("#E8E070", 0.3f, 0, 0); }),
+            ("Marbled", r => { Chitin(r, "#C88838", "#F0A020", "#5A3A20", "#D87828"); (r.StripeColor, r.BlazeColor, r.PaleCross, r.AbdomenWidth) = ("#5A2E48", "#FFF0C0", 0.5f, 1.55f); }),
+        ],
+        ["House spider"] =
+        [
+            ("House", _ => { }),
+            ("Giant", r => { Chitin(r, "#6E5236", "#54412E", "#8A7252", "#75593A"); (r.Size, r.LegLength, r.StripeColor) = (0.12f, 4.5f, "#B09468"); }),
+            ("Cellar", r =>
+            {
+                // Daddy long-legs: a grain of rice on eight threads.
+                Chitin(r, "#C8B898", "#B8A888", "#C4B698", "#B8A27C");
+                (r.LegLength, r.LegThickness, r.Stance, r.LegSpread, r.AbdomenLength, r.AbdomenWidth, r.AbdomenHeight, r.AbdomenPoint) = (6.6f, 0.026f, 1.55f, 0.62f, 1.75f, 0.72f, 0.70f, 0.1f);
+                (r.CarapaceWidth, r.Jaws, r.Feelers, r.FurShare, r.StripeColor, r.Leaf, r.Knees, r.FootColor) = (0.86f, 0.5f, 0.6f, 0, "#8A7A60", 0.25f, 0.8f, "#5A4A36");
+            }),
+        ],
         ["Python"] =
         [
             ("Burmese", _ => { }),
@@ -1031,6 +1089,10 @@ public static class Varieties
     /// <summary>A bat's fur and face.</summary>
     private static void Fur(AnimalRecipe r, string coat, string back, string belly, string face) =>
         (r.CoatColor, r.BackColor, r.BellyColor, r.MuzzleColor) = (coat, back, belly, face);
+
+    /// <summary>A spider's front body, abdomen and legs.</summary>
+    private static void Chitin(AnimalRecipe r, string shell, string abdomen, string belly, string legs) =>
+        (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor) = (shell, abdomen, belly, legs);
 
     private static void Scales(AnimalRecipe r, string coat, string back, string belly, string face, string marks) =>
         (r.CoatColor, r.BackColor, r.BellyColor, r.MuzzleColor, r.StripeColor) = (coat, back, belly, face, marks);

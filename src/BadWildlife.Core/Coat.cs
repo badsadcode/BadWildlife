@@ -61,7 +61,7 @@ public sealed class Coat
         (Spike, Wings, WingsTip) = (Geo.Color(_r.SpikeColor), Geo.Color(_r.WingsColor), Geo.Color(_r.WingsTipColor));
         (_mane, _maneMiddle) = (Geo.Color(_r.ManeColor), Geo.Color(_r.ManeMiddleColor));
         _neckLength = Vector3.Distance(_a[_a["Head"]], _a[_a["Neck"]]);
-        var along = Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
+        var along = _a.Spider ? Vector3.UnitZ : Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
         _throat = new Vector3(0, -along.Z, along.Y);
         (Beak, Comb, _headColor, _neckColor, _breast) = (Geo.Color(_r.BeakColor), Geo.Color(_r.CombColor), Geo.Color(_r.HeadColor), Geo.Color(_r.NeckColor), Geo.Color(_r.BreastColor));
         _tint = 1 + new Rng(Rng.Key(_r.Seed, 77)).Signed() * 0.22f * _r.Individuality;
@@ -80,15 +80,16 @@ public sealed class Coat
     public bool Edged => _a.Snake && _r.MarkEdge > 0.01f && _r.Zigzag <= 0.01f && (_r.Diamonds > 0.01f || _r.Lines > 0.01f || Striped);
     private bool Netted => _r.Net > 0.01f;
     private bool Barred => _a.Frog && (_r.LegBars > 0.01f || _r.EyeMask > 0.01f);
+    private bool Blotched => _a.Spider && (_r.Leaf > 0.01f || _r.BackLine > 0.01f || _r.Hourglass > 0.01f);
     /// <summary>Whether the coat has a marking with a sharp outline, see <see cref="Mark"/>.</summary>
-    public bool Marked => Scaled || Striped || Netted || Spotted || Barred || _r.Patches > 0.01f || _r.Belt > 0.01f;
+    public bool Marked => Scaled || Striped || Netted || Spotted || Barred || Blotched || _r.Patches > 0.01f || _r.Belt > 0.01f;
 
     /// <summary>Above 0 inside a stripe, patch or line of the net, below 0 outside, and 0 on its outline.</summary>
     public float Mark(Vector3 p, ReadOnlySpan<float> parts, bool right = false)
     {
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
-        if (!Barred) return Common(p, parts, head, right);
-        float own = FrogMark(p, parts, head);
+        if (!Barred && !Blotched) return Common(p, parts, head, right);
+        float own = Blotched ? SpiderMark(p) - 2 * (1 - parts[(int)Part.Torso]) : FrogMark(p, parts, head);
         return Striped || Netted || Spotted || _r.Patches > 0.01f ? MathF.Max(own, Common(p, parts, head, right)) : own;
     }
 
@@ -113,6 +114,50 @@ public sealed class Coat
         return mark;
     }
 
+    /// <summary>A leaf with a jagged edge, a line along the back, and an hourglass on the belly.</summary>
+    private float SpiderMark(Vector3 p)
+    {
+        var q = p - _a.AbdomenRoot;
+        float t = Vector3.Dot(q, _a.AbdomenAxis) / _r.AbdomenLength, up = Vector3.Dot(q, _a.AbdomenUp) / (_r.AbdomenHeight * 0.5f), out_ = p.X / (_r.AbdomenWidth * 0.5f), mark = -1;
+        if (_r.Hourglass > 0.01f && up < 0)
+        {
+            float along = MathF.Abs(t - 0.52f) / (0.24f * _r.Hourglass);
+            mark = MathF.Max(mark, MathF.Min(0.07f + 0.36f * _r.Hourglass * MathF.Min(along, 1) - out_, (1 - along) * 0.5f));
+        }
+        if (up > 0 && _r.BackLine > 0.01f) mark = MathF.Max(mark, MathF.Min(0.06f + 0.24f * _r.BackLine * (0.7f + 0.3f * MathF.Sin(t * 21)) - out_, MathF.Min(t - 0.12f, 1.02f - t)));
+        if (up > -0.2f && _r.Leaf > 0.01f)
+        {
+            float teeth = MathF.Abs(t * 5 - MathF.Floor(t * 5) - 0.5f) * 2;
+            mark = MathF.Max(mark, MathF.Min(_r.Leaf * (0.95f - 0.62f * t - 0.24f * teeth) * Smooth(0.02f, 0.22f, t) - out_, 0.97f - t));
+        }
+        return mark;
+    }
+
+    /// <summary>Front body, abdomen, and whatever is drawn on them.</summary>
+    private Vector3 Chitin(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool mark)
+    {
+        float abdomen = parts[(int)Part.Torso];
+        var shell = Vector3.Lerp(_coat, _leg * 0.8f, Smooth(-0.2f, -0.6f, n.Y));
+        if (_r.ShellBand > 0.01f) shell = Vector3.Lerp(shell, _blaze, Smooth(0.10f + 0.14f * _r.ShellBand, 0.04f + 0.12f * _r.ShellBand, p.X) * Smooth(0.2f, 0.5f, n.Y));
+        float line = 0.04f + 0.75f * _r.BellyHeight, height = Vector3.Dot(n, _a.AbdomenUp) * 0.5f + 0.5f;
+        var c = _r.BellyHeight > 0 ? Vector3.Lerp(_back, _belly, Smooth(line + 0.10f, line - 0.08f, height)) : _back;
+        c = Vector3.Lerp(shell, c, abdomen);
+        if (mark) c = _r.Patches > 0.01f && !Striped && !Spotted && !Blotched ? _patch : _stripe;
+        return c * _tint;
+    }
+
+    /// <summary>A spider's leg: coloured knees, and rings at its joints.</summary>
+    /// <param name="knee">On the short part just after the knee.</param>
+    public Vector3 SpiderLeg(bool knee, bool ring, float along)
+    {
+        var c = Vector3.Lerp(_leg, _leg * 0.75f, along);
+        if (ring) c = Vector3.Lerp(c, _stripe, _r.LegRings);
+        if (knee) c = Vector3.Lerp(c, Foot, _r.Knees);
+        return c * _tint;
+    }
+
+    public Vector3 Blaze => _blaze;
+
     private float Common(Vector3 p, ReadOnlySpan<float> parts, float head, bool right)
     {
         if (Scaled) return SnakeMark(p, right) - 2.5f * head;
@@ -127,7 +172,7 @@ public sealed class Coat
             float down = front ? _a.ShoulderZ + 0.55f - p.Y : _a.HipZ - 0.90f + p.Y;
             float run = p.Z * torso + up * parts[(int)Part.Neck] + ahead * head + down * legs;
             float wobble = Noise(p * 3.1f + new Vector3(0.7f, 0.2f, 0.4f)), breaks = Noise(p * new Vector3(6, 6, 9));
-            return MathF.Sin(MathF.Tau * (run / (_r.StripeSize * _spread) + wobble * (0.25f + 0.35f * _r.StripeWild))) - 1 + 2 * _r.Stripes + breaks * 1.6f * _r.StripeWild - (_a.Reptile ? 2.5f * head + 1.6f * legs : 0);
+            return MathF.Sin(MathF.Tau * (run / (_r.StripeSize * _spread) + wobble * (0.25f + 0.35f * _r.StripeWild))) - 1 + 2 * _r.Stripes + breaks * 1.6f * _r.StripeWild - (_a.Reptile || _a.Spider ? 2.5f * head + 1.6f * legs : 0);
         }
         if (Netted)
         {
@@ -214,6 +259,7 @@ public sealed class Coat
     {
         bool mark = Marked && (inside ?? Mark(p, parts, right) > 0);
         if (_a.Bird) return Plumage(p, n, parts, mark);
+        if (_a.Spider) return Chitin(p, n, parts, mark);
         if (_a.Reptile) return Scales(p, n, parts, mark, border);
         float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];

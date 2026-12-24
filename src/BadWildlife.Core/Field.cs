@@ -40,6 +40,9 @@ public sealed class Field
 
     public Field(int boneCount) => BoneCount = boneCount;
 
+    /// <summary>Makes sure that the flesh is searched for as far to the side as this. Shapes much wider than tall need it.</summary>
+    public void Widen(float x) => Max = Max with { X = MathF.Max(Max.X, x) };
+
     public void Add(Part part, Vector3 a, float radiusA, Vector3 b, float radiusB, float flat, float blend, int boneA, int boneB)
     {
         Min = Vector3.Min(Min, Vector3.Min(a - new Vector3(radiusA), b - new Vector3(radiusB)));

@@ -107,10 +107,52 @@ internal sealed class Fur
             }
     }
 
+    /// <summary>Hair on a thin limb that is not part of the flesh, pointing along it.</summary>
+    public void AddLimb(MeshBuilder.Point a, MeshBuilder.Point b, MeshBuilder.Point c, Vector3 along)
+    {
+        if (_r.LegFur < 0.04f) return;
+        const float spacing = 0.022f;
+        float area = Vector3.Cross(b.Position - a.Position, c.Position - a.Position).Length() / 2;
+        var rng = new Rng(Rng.Key(_r.Seed, 9500 + _roots.Count));
+        for (int i = (int)(area / (spacing * spacing) + rng.Value()); i > 0; i--)
+        {
+            float u = rng.Value(), v = rng.Value();
+            if (u + v > 1) (u, v) = (1 - u, 1 - v);
+            float w = 1 - u - v;
+            var n = Geo.SafeNormalize(a.Normal * w + b.Normal * u + c.Normal * v, Vector3.UnitY);
+            var (joints, weights) = Mix(a, w, b, u, c, v);
+            var color = a.Color * w + b.Color * u + c.Color * v;
+            _roots.Add(new Root(a.Position * w + b.Position * u + c.Position * v, n, Along(along, n), color, color, joints, weights, _r.LegFur, false));
+            _area += spacing * spacing * _r.LegFur;
+        }
+
+        // Near a knee the corners follow different bones, and hair between them follows all of those.
+        static (uint, Vector4) Mix(in MeshBuilder.Point a, float wa, in MeshBuilder.Point b, float wb, in MeshBuilder.Point c, float wc)
+        {
+            Span<float> share = stackalloc float[256];
+            share.Clear();
+            foreach (var (p, w) in new[] { (a, wa), (b, wb), (c, wc) })
+                for (int k = 0; k < 4; k++) share[(int)(p.Joints >> (k * 8) & 255)] += p.Weights[k] * w;
+            uint joints = 0;
+            var weights = Vector4.Zero;
+            for (int k = 0; k < 4; k++)
+            {
+                int best = 0;
+                for (int i = 1; i < 256; i++) if (share[i] > share[best]) best = i;
+                if (share[best] < 0.01f) break;
+                joints |= (uint)best << (k * 8);
+                weights[k] = share[best];
+                share[best] = 0;
+            }
+            return (joints, weights / (weights.X + weights.Y + weights.Z + weights.W));
+        }
+    }
+
     /// <summary>Where the longer hair grows.</summary>
     private (float Weight, bool Crest) Density(Vector3 p, Vector3 n, ReadOnlySpan<float> parts)
     {
         float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], head = parts[(int)Part.Head], legs = parts[(int)Part.Leg];
+        if (_a.Spider) return (_r.BodyFur * (torso + 0.45f * head * Coat.Smooth(0.36f, 0.18f, p.Z)), false); // the eyes stay clear
         // Only behind the eyes and below the ears; the face stays clean.
         var q = (p - _a.Skull) / _r.HeadSize;
         float cheek = head * Coat.Smooth(0.15f, -0.25f, Vector3.Dot(q, _a.HeadForward)) * Coat.Smooth(0.35f, -0.05f, Vector3.Dot(q, _a.HeadUp));
@@ -136,6 +178,7 @@ internal sealed class Fur
 
     private Vector3 Flow(Vector3 n, ReadOnlySpan<float> parts)
     {
+        if (_a.Spider) return parts[(int)Part.Torso] * _a.AbdomenAxis + parts[(int)Part.Head] * new Vector3(0, -0.2f, -1);
         var neck = Vector3.Normalize(_a[_a["Neck"]] - _a[_a["Head"]]);
         float legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
         var down = new Vector3(0, -1, -0.12f);
@@ -211,7 +254,7 @@ internal sealed class Fur
         float widest = _textured ? 1.25f : 0.7f;
         float width = length * Math.Clamp(area / (length * length), root.Crest ? widest * 0.8f : 0.35f, widest);
         float lift = (0.10f + 0.75f * _r.FurLift) * (0.8f + 0.4f * rng.Value()); // radians
-        bool fin = root.Crest || MathF.Abs(n.X) < 0.4f && rng.Value() < 0.65f;
+        bool fin = root.Crest || !(_a.Spider && _a.Bones[(int)(root.Joints & 255)].Name.StartsWith("Leg")) && MathF.Abs(n.X) < 0.4f && rng.Value() < 0.65f;
         Vector3 direction, side, light = n;
         if (fin)
         {

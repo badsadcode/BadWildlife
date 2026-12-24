@@ -4,14 +4,14 @@ using System.Text.Json.Serialization;
 namespace BadWildlife.Core;
 
 public enum AnimalStyle { Stylized, LowPoly }
-/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back. Snake: spine and nothing else.</summary>
-public enum BodyKind { Beast, Bird, Reptile, Snake, Frog, Bat }
+/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back. Snake: spine and nothing else. Spider: two lumps and eight legs.</summary>
+public enum BodyKind { Beast, Bird, Reptile, Snake, Frog, Bat, Spider }
 /// <summary>Pad: an elephant's round sole with toenails.</summary>
 public enum FootKind { Hoof, Paw, Pad }
 /// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together. Amble: a walk at any speed, like an elephant's. Creep: a chameleon's hesitant rocking.</summary>
 public enum GaitKind { Stride, Hop, Amble, Creep, Sidewind }
 /// <summary>How an animal fights. None: whatever suits its body.</summary>
-public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons, Strike, Constrict }
+public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons, Strike, Constrict, Pounce }
 
 /// <summary>
 /// Everything that defines an animal. Lengths are shares of the height at the withers (1 = shoulder height),
@@ -435,6 +435,47 @@ public sealed class AnimalRecipe
     public float NoseLeaf { get; set; }
     /// <summary>The little spear in front of the ear hole.</summary>
     public float Tragus { get; set; }
+
+    // Spiders only. Their lengths are in lengths of the front body, the stiff shell that is head and chest in one.
+    public float CarapaceWidth { get; set; } = 0.8f;
+    public float CarapaceHeight { get; set; } = 0.42f;
+    /// <summary>0 for a head that slopes down to the front, 1 for the square one of a jumping spider.</summary>
+    public float HeadHigh { get; set; } = 0.3f;
+    public float AbdomenLength { get; set; } = 1.2f;
+    public float AbdomenWidth { get; set; } = 0.85f;
+    public float AbdomenHeight { get; set; } = 0.75f;
+    public float AbdomenPoint { get; set; } = 0.3f;
+    /// <summary>In degrees.</summary>
+    public float AbdomenTilt { get; set; } = 5;
+    public float Spinnerets { get; set; } = 0.3f;
+    /// <summary>From the ground to the middle of the front body.</summary>
+    public float Stance { get; set; } = 0.55f;
+    /// <summary>How far the feet stand from the body, as a share of the length of the legs.</summary>
+    public float LegSpread { get; set; } = 0.65f;
+    /// <summary>How much the last part of a leg turns down.</summary>
+    public float KneeArch { get; set; } = 1;
+    public float FirstLegs { get; set; } = 1;
+    public float LastLegs { get; set; } = 1;
+    public float Jaws { get; set; } = 1;
+    public float SpiderFangs { get; set; } = 0.6f;
+    /// <summary>The two short limbs beside the jaws.</summary>
+    public float Feelers { get; set; } = 0.8f;
+    /// <summary>1 for the headlights of a jumping spider, -1 for the big upper pair of a wolf spider, 0 for eight small eyes.</summary>
+    public float BigEyes { get; set; }
+    /// <summary>The colour of the feet at the knees, like some tarantulas.</summary>
+    public float Knees { get; set; }
+    /// <summary>Rings at the joints in the stripe colour.</summary>
+    public float LegRings { get; set; }
+    public float ShellBand { get; set; }
+    /// <summary>Markings of the abdomen in the stripe colour: a jagged leaf on its back, a line along it, and a widow's hourglass below.</summary>
+    public float Leaf { get; set; }
+    public float BackLine { get; set; }
+    public float Hourglass { get; set; }
+    public float PaleCross { get; set; }
+    /// <summary>Polished like a black widow; the exported material gets smoother with it.</summary>
+    public float Gloss { get; set; }
+    /// <summary>Lets itself down on a thread.</summary>
+    public bool Dangles { get; set; }
 
     // Movement
     /// <summary>Whatever has a trunk raises it and trumpets.</summary>

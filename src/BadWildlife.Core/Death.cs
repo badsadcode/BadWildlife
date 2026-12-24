@@ -237,6 +237,9 @@ internal sealed class Death
         return sum > 0.5f;
     })];
 
+    /// <summary>Height of the lowest point of the skin.</summary>
+    public float Lowest(Pose pose) => Lowest(pose, _all);
+
     private float Lowest(Pose pose, int[] points)
     {
         var world = Motion.World(_a, pose);

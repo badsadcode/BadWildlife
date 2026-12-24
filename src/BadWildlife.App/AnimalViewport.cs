@@ -63,24 +63,24 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
         bool first = _animal is null;
         _animal = animal;
         _upload = true;
-        if (first || (_raised != 0) != (_clip == "Roost" && animal.Anatomy.Bat)) Frame();
+        if (first || (_raised != 0) != (_clip == "Roost" && animal.Anatomy.Bat || _clip == "Dangle" && animal.Individual.Dangles && animal.Anatomy.Spider)) Frame();
         RequestNextFrameRendering();
     }
 
-    private static bool Folds(Animal animal) => animal.Anatomy.Snake || animal.Anatomy.Bat;
+    private static bool Folds(Animal animal) => animal.Anatomy.Snake || animal.Anatomy.Bat || animal.Anatomy.Spider;
 
     public void Frame()
     {
         if (_animal is null) return;
         var clip = Folds(_animal) ? _animal.Clips.FirstOrDefault(c => c.Name == _clip) : null;
         var (min, max) = (clip is null ? _animal.Lods[0] : _animal.Lods[0].Skinned(Motion.Palette(_animal, clip, 0))).Bounds();
-        // A roosting bat hangs below its origin; here it needs room above the floor.
-        _raised = clip?.Name == "Roost" ? (max.Y - min.Y) * 0.25f - min.Y : 0;
+        // A roosting bat or a spider on its thread hangs below its origin; here it needs room above the floor.
+        _raised = clip?.Name is "Roost" or "Dangle" ? (max.Y - min.Y) * 0.25f - min.Y : 0;
         (min.Y, max.Y) = (min.Y + _raised, max.Y + _raised);
         float size = Vector3.Distance(min, max) + (_lod < 0 ? AnimalRenderer.Spacing(_animal) * (_animal.Lods.Count - 1) : 0);
         _target = new Vector3(0, (min.Y + max.Y) * 0.48f, (min.Z + max.Z) / 2);
         _distance = size * 1.75f;
-        (_yaw, _pitch) = (_lod < 0 ? 0.5f : 0.95f, _animal.Anatomy.Snake ? 0.45f : 0.18f);
+        (_yaw, _pitch) = (_lod < 0 ? 0.5f : 0.95f, _animal.Anatomy.Snake || _animal.Anatomy.Spider && clip?.Name != "Dangle" ? 0.45f : 0.18f);
         RequestNextFrameRendering();
     }
 

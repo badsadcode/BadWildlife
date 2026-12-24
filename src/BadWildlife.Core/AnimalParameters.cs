@@ -17,6 +17,7 @@ public sealed record AnimalParameter(string Key, string Label, string Group, flo
         BodyKind.Snake => (SnakeParameters.Shared, SnakeParameters.Ranges),
         BodyKind.Frog => (FrogParameters.Shared, FrogParameters.Ranges),
         BodyKind.Bat => (BatParameters.Shared, BatParameters.Ranges),
+        BodyKind.Spider => (SpiderParameters.Shared, SpiderParameters.Ranges),
         _ => null,
     };
 
@@ -24,7 +25,7 @@ public sealed record AnimalParameter(string Key, string Label, string Group, flo
 
     /// <summary>What the lengths mean differs between kinds of body, so their limits do too.</summary>
     public (float Min, float Max) Range(AnimalRecipe r) => Special(r.Body)?.Ranges.TryGetValue(Key, out var own) == true ? own : (Min, Max);
-    public string LabelFor(AnimalRecipe r) => (Key, r.Body) switch { ("Size", BodyKind.Reptile or BodyKind.Frog) => "Trunk length", ("Size", BodyKind.Snake) => "Length", ("Size", BodyKind.Bat) => "Wingspan", ("ChestDepth", BodyKind.Snake) => "Thickness", ("ChestWidth", BodyKind.Snake) => "Width", _ => Label };
+    public string LabelFor(AnimalRecipe r) => (Key, r.Body) switch { ("Size", BodyKind.Reptile or BodyKind.Frog) => "Trunk length", ("Size", BodyKind.Snake) => "Length", ("Size", BodyKind.Bat) => "Wingspan", ("Size", BodyKind.Spider) => "Leg span", ("LegFur", BodyKind.Spider) => "Legs", ("BodyFur", BodyKind.Spider) => "Body", ("ChestDepth", BodyKind.Snake) => "Thickness", ("ChestWidth", BodyKind.Snake) => "Width", _ => Label };
 
     public float Get(AnimalRecipe r) => Convert.ToSingle(_property.GetValue(r));
 
@@ -249,7 +250,7 @@ public static class AnimalParameters
         new("BeakTip", "Beak tip", "Coat", 0, 1, 1, 0, BodyKind.Bird),
         new("WingTip", "Wing tips", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
         new("WingBar", "Wing bar", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
-        .. ReptileParameters.Own, .. SnakeParameters.Own, .. FrogParameters.Own, .. BatParameters.Own, // last, so that variations of older animals stay the same
+        .. ReptileParameters.Own, .. SnakeParameters.Own, .. FrogParameters.Own, .. BatParameters.Own, .. SpiderParameters.Own, // last, so that variations of older animals stay the same
     ];
 
     /// <summary>Throws if a number cannot be used. Recipes are edited by hand, so out-of-range values are clamped, not refused.</summary>
@@ -298,6 +299,7 @@ public static class AnimalParameters
         else if (r.Body == BodyKind.Snake) SnakeParameters.Settle(r);
         else if (r.Body == BodyKind.Frog) FrogParameters.Settle(r);
         else if (r.Body == BodyKind.Bat) BatParameters.Settle(r);
+        else if (r.Body == BodyKind.Spider) SpiderParameters.Settle(r);
         else if (y > 0)
         {
             r.Size *= Lerp(1, 0.42f);
@@ -329,6 +331,7 @@ public static class AnimalParameters
         Proportions(r);
         if (r.Body == BodyKind.Snake) r.Size /= Anatomy.SnakeLength(r); // from its whole length to the size of a unit
         if (r.Body == BodyKind.Bat) r.Size /= Anatomy.BatSpan(r);
+        if (r.Body == BodyKind.Spider) r.Size /= Anatomy.SpiderSpan(r);
         return r;
         float Lerp(float a, float b) => a + (b - a) * y;
     }

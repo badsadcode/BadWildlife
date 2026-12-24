@@ -28,13 +28,13 @@ public sealed partial class Anatomy
     /// <summary>Extra bones that carry the tips of long hair, by the bone they hang from. Empty if there is no hair or it does not sway.</summary>
     public IReadOnlyDictionary<int, int> FurBones { get; }
 
-    public float ShoulderZ { get; }
-    public float HipZ { get; }
+    public float ShoulderZ { get; private set; }
+    public float HipZ { get; private set; }
     /// <summary>Unit vectors of the head: towards the nose, and towards the crown.</summary>
-    public Vector3 HeadForward { get; }
-    public Vector3 HeadUp { get; }
-    public Vector3 Skull { get; }
-    public Vector3 Nose { get; }
+    public Vector3 HeadForward { get; private set; }
+    public Vector3 HeadUp { get; private set; }
+    public Vector3 Skull { get; private set; }
+    public Vector3 Nose { get; private set; }
     /// <summary>The left of the two round pads a cat's whiskers grow from.</summary>
     public (Vector3 Center, float Radius) WhiskerPad
     {
@@ -72,6 +72,11 @@ public sealed partial class Anatomy
     {
         Recipe = r;
         var bones = new List<Bone>();
+        if (Spider)
+        {
+            (Legs, Bones, Tails, SideTails, FurBones) = (SpiderBones(r, bones), bones, [], [], new Dictionary<int, int>());
+            return;
+        }
         ShoulderZ = r.BodyLength / 2;
         HipZ = -r.BodyLength / 2;
 
@@ -326,6 +331,6 @@ public sealed partial class Anatomy
     }
 
     private static string Side(string name, int side) => name + (side > 0 ? "L" : "R");
-    private static Vector3 Flip(Vector3 v, int side) => v with { X = v.X * side };
+    internal static Vector3 Flip(Vector3 v, int side) => v with { X = v.X * side };
     private static float Radians(float degrees) => degrees * MathF.PI / 180;
 }

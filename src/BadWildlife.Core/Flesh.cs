@@ -9,6 +9,7 @@ public static class Flesh
     {
         if (a.Bird) return BirdFlesh.Build(a);
         if (a.Reptile) return ReptileFlesh.Build(a);
+        if (a.Spider) return SpiderFlesh.Build(a);
         var r = a.Recipe;
         var f = new Field(a.Bones.Count);
         int hips = a["Hips"], spine = a["Spine"], chest = a["Chest"], neck = a["Neck"], neck2 = a["Neck2"], head = a["Head"];

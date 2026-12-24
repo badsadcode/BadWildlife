@@ -22,6 +22,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         if (a.Bird) { BuildBird(); return; }
         if (a.Reptile) { BuildReptile(); return; }
         if (a.Bat) { BuildBat(); return; }
+        if (a.Spider) { BuildSpider(); return; }
         if (a.Tails[0].Central) Tail(a.Tails[0]);
         if (_r.SpikeSize > 0.01f) Spikes();
         if (_r.Sail > 0.01f) Sail();

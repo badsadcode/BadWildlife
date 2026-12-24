@@ -7,6 +7,8 @@ namespace BadWildlife.Core;
 /// <param name="MaxDistance">Metres from the camera up to which this level looks right; infinite for the last one.</param>
 public sealed record AnimalLod(string Label, AnimalMesh Mesh, AnimalMesh? Fur, Image? FurTexture, float MaxDistance)
 {
+    /// <summary>How polished the skin is, from 0 to 1.</summary>
+    public float Gloss { get; init; }
     public int TriangleCount => Mesh.TriangleCount + (Fur?.TriangleCount ?? 0);
     public int VertexCount => Mesh.Vertices.Length + (Fur?.Vertices.Length ?? 0);
 
@@ -96,18 +98,20 @@ public sealed class Animal
             Features features;
             // A bird is a plain egg with elaborate extras, so those get more of the triangles.
             int full = anatomy.Bird ? 650 : 1000;
-            float extras = anatomy.Bird ? 0.66f : anatomy.Reptile ? 0.58f : r.Winged ? 0.55f : anatomy.Bat ? 0.58f : 0.42f;
+            float extras = anatomy.Bird ? 0.66f : anatomy.Reptile ? 0.58f : r.Winged ? 0.55f : anatomy.Bat ? 0.58f : anatomy.Spider ? 0.80f : 0.42f;
             int detail = budget >= full ? 3 : budget >= full * 0.42f ? 2 : budget >= full * 0.18f ? 1 : 0;
             int trim = 0;
+            int room = anatomy.Spider ? budget - furBudget : budget; // a spider's hair and legs would leave nothing for its body
             while (true)
             {
                 builder = new MeshBuilder();
                 features = new Features(anatomy, field, coat, builder, detail, budget < 130, trim);
                 features.Build();
-                if (detail == 0 || builder.TriangleCount <= budget * extras) break;
+                if (detail == 0 || builder.TriangleCount <= room * extras) break;
                 if (trim < 2 && trim < detail && Features.Ornate(r)) { trim++; continue; }
                 (detail, trim) = (detail - 1, 0);
             }
+            if (anatomy.Spider) furBudget = Math.Min(furBudget, Math.Max(0, budget - builder.TriangleCount - budget / 6)) & ~1;
             int speckles = meshes.Count < 2 ? Speckles.Plan(r, budget) : 0; // too small to see farther away
             simplifier.Reduce((budget - furBudget - speckles * 2 - builder.TriangleCount) / 2);
             var body = simplifier.Snapshot();
@@ -115,6 +119,7 @@ public sealed class Animal
             int excess = builder.TriangleCount + simplifier.TriangleCount * 2 + speckles * 2 + furBudget - budget;
             if (excess > 0 && furBudget > 0) furBudget = fur.Plan((int)(MathF.Max(0, furBudget - excess) / r.FurShare));
             AddBody(builder, anatomy, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null);
+            if (furBudget > 0) features.GrowOnLegs(fur);
             Speckles.Scatter(builder, anatomy, speckles, meshes.Count == 0 ? 0.026f : 0.036f, coat.Speckle);
             if (furBudget > 0) fur.AddTail(features.TailWeights);
             var tufts = furBudget > 0 ? fur.Build(furBudget, features.Opposite, features.TailWeights) : null;
@@ -122,7 +127,7 @@ public sealed class Animal
             if (tufts is null && meshes.Count > 0 && meshes[^1].Fur is not null) error = MathF.Max(error, r.SwingingHair * FurError);
             meshes.Add((builder.Build(r.Style, r.Size), tufts, error * r.Size));
         }
-        var lods = meshes.Select((m, i) => new AnimalLod($"LOD{i}", m.Mesh, m.Fur, m.Fur is not null && r.Style == AnimalStyle.Stylized ? FurTexture.Image : null, i == meshes.Count - 1 ? float.PositiveInfinity : MathF.Round(meshes[i + 1].Error * ErrorToDistance, 1))).ToList();
+        var lods = meshes.Select((m, i) => new AnimalLod($"LOD{i}", m.Mesh, m.Fur, m.Fur is not null && r.Style == AnimalStyle.Stylized ? FurTexture.Image : null, i == meshes.Count - 1 ? float.PositiveInfinity : MathF.Round(meshes[i + 1].Error * ErrorToDistance, 1)) { Gloss = r.Gloss }).ToList();
         for (int i = 1; i < lods.Count - 1; i++) // switches must come in order
             if (lods[i].MaxDistance < lods[i - 1].MaxDistance * 1.3f) lods[i] = lods[i] with { MaxDistance = lods[i - 1].MaxDistance * 1.3f };
         return new Animal { Recipe = recipe.Clone(), Individual = r, Anatomy = anatomy, Lods = lods, Clips = Motion.Build(anatomy, meshes[0].Mesh) };
