@@ -47,7 +47,7 @@
       <WrapPanel Margin="10,8" ItemSpacing="10" LineSpacing="6">
         <ListBox x:Name="ClipList" Classes="segments">
           <ListBoxItem Content="Rest" /><ListBoxItem Content="Idle" /><ListBoxItem Content="Walk" /><ListBoxItem Content="Trot" /><ListBoxItem Content="Run" />
-          <ListBoxItem Content="Eat" /><ListBoxItem Content="Look" /><ListBoxItem Content="Flap" /><ListBoxItem Content="Fly" /><ListBoxItem Content="Glide" /><ListBoxItem Content="Crow" /><ListBoxItem Content="Death" ToolTip.Tip="Plays once in a game; repeats here" />
+          <ListBoxItem Content="Eat" /><ListBoxItem Content="Look" /><ListBoxItem Content="Flap" /><ListBoxItem Content="Take off" Tag="TakeOff" ToolTip.Tip="Plays once in a game; repeats here" /><ListBoxItem Content="Fly" /><ListBoxItem Content="Glide" /><ListBoxItem Content="Land" ToolTip.Tip="Plays once in a game; repeats here" /><ListBoxItem Content="Crow" /><ListBoxItem Content="Death" ToolTip.Tip="Plays once in a game; repeats here" />
         </ListBox>
         <ListBox x:Name="SpeedList" Classes="segments">
           <ListBoxItem Content="Pause" /><ListBoxItem Content="¼×" /><ListBoxItem Content="1×" />

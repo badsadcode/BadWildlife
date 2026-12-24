@@ -11,7 +11,8 @@ public sealed class Pose(int bones)
 
 /// <summary>A movement, sampled at even steps. If it loops, the first and last frames are the same pose.</summary>
 /// <param name="Speed">Metres per second the animal must travel for its feet to stay planted. The clip itself stays in place.</param>
-public sealed record Clip(string Name, float Duration, float Speed, IReadOnlyList<Pose> Frames, bool Loops = true);
+/// <param name="Contact">Seconds until the feet leave the ground, or come down on it. Only for take-off and landing.</param>
+public sealed record Clip(string Name, float Duration, float Speed, IReadOnlyList<Pose> Frames, bool Loops = true, float? Contact = null);
 
 public static partial class Motion
 {
@@ -255,9 +256,9 @@ public static partial class Motion
         }, new Foot[4])), loops: false);
     }
 
-    private static Clip Sample(Anatomy a, string name, float duration, float speed, Func<float, Pose> pose, bool loops = true, bool lively = false)
+    private static Clip Sample(Anatomy a, string name, float duration, float speed, Func<float, Pose> pose, bool loops = true, bool lively = false, float rate = FramesPerSecond)
     {
-        int count = Math.Max(24, (int)MathF.Ceiling(duration * (loops && speed == 0 && !lively ? CalmFramesPerSecond : FramesPerSecond)));
+        int count = Math.Max(24, (int)MathF.Ceiling(duration * (loops && speed == 0 && !lively ? CalmFramesPerSecond : rate)));
         var frames = Enumerable.Range(0, loops ? count : count + 1).Select(i => pose(i / (float)count)).ToList();
         Sway.Apply(a, frames, duration, speed, loops);
         foreach (var frame in frames)

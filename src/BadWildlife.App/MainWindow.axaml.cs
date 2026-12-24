@@ -32,7 +32,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _clipNames = [.. ClipList.Items.OfType<ListBoxItem>().Select(i => (string)i.Content!)];
+        _clipNames = [.. ClipList.Items.OfType<ListBoxItem>().Select(i => (string)(i.Tag ?? i.Content!))];
         BuildTiles();
         BudgetBox.Minimum = AnimalParameters.MinimumBudget;
         BudgetBox.Maximum = AnimalParameters.MaximumBudget;

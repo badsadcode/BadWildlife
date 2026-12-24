@@ -444,12 +444,12 @@ public class AnimalTests
     {
         var animal = Animal.Generate(Species.Get(species));
         string[] trot = animal.Individual.Trots ? ["Trot"] : [];
-        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", .. animal.Anatomy.Bird ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Flies ? ["Fly", "Glide"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
+        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", .. animal.Anatomy.Bird ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Flies ? ["TakeOff", "Fly", "Glide", "Land"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
         if (trot.Length > 0) Assert.InRange(Clip(animal, "Trot").Speed, Clip(animal, "Walk").Speed * 1.3f, Clip(animal, "Run").Speed * 0.8f);
         Assert.True(Clip(animal, "Run").Speed > Clip(animal, "Walk").Speed * 2);
         foreach (var clip in animal.Clips)
         {
-            Assert.Equal(clip.Name != "Death", clip.Loops);
+            Assert.Equal(clip.Name is not ("Death" or "TakeOff" or "Land"), clip.Loops);
             Assert.Equal(clip.Loops, ReferenceEquals(clip.Frames[0], clip.Frames[^1]));
             for (int f = 1; f < clip.Frames.Count; f++)
                 for (int b = 0; b < animal.Anatomy.Bones.Count; b++)
@@ -658,6 +658,67 @@ public class AnimalTests
         }
     }
 
+    /// <summary>A game can play stand, take-off, flight, landing and stand one after the other without a jump.</summary>
+    [Theory, MemberData(nameof(Birds))]
+    public void TakeOffAndLandingJoinStandingAndFlight(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        Pose stand = Clip(animal, "Idle").Frames[0], flight = Clip(animal, "Fly").Frames[0];
+        Clip up = Clip(animal, "TakeOff"), down = Clip(animal, "Land");
+        Same(stand, up.Frames[0]);
+        Same(flight, up.Frames[^1]);
+        Same(flight, down.Frames[0]);
+        Same(stand, down.Frames[^1]);
+
+        // Up to 1.5 degrees: a tail still swings a little in flight, and has settled when a clip that plays once begins or ends.
+        void Same(Pose expected, Pose actual)
+        {
+            for (int b = 0; b < animal.Anatomy.Bones.Count; b++)
+            {
+                Assert.True(MathF.Abs(Quaternion.Dot(expected.Rotations[b], actual.Rotations[b])) > 0.9999f, animal.Anatomy.Bones[b].Name);
+                Assert.True(Vector3.Distance(expected.Translations[b], actual.Translations[b]) < 0.001f, animal.Anatomy.Bones[b].Name);
+            }
+        }
+    }
+
+    [Theory, MemberData(nameof(Birds))]
+    public void FeetStandStillUntilTakeOffAndAfterLanding(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        float size = animal.Individual.Size;
+        foreach (string name in new[] { "TakeOff", "Land" })
+        {
+            var clip = Clip(animal, name);
+            float contact = Assert.NotNull(clip.Contact);
+            Assert.InRange(contact, 0.2f * clip.Duration, 0.8f * clip.Duration);
+            for (int i = 0; i <= 60; i++)
+            {
+                float time = clip.Duration * i / 60;
+                var palette = Motion.Palette(animal, clip, time);
+                Assert.True(animal.Lods[0].Mesh.Skinned(palette).Bounds().Min.Y > -0.015f * size, $"{name} sinks into the ground at {time:0.00} s");
+                if (name == "TakeOff" ? time < contact : time > contact)
+                    foreach (var leg in animal.Anatomy.Legs)
+                        Assert.True(Vector3.Distance(Vector3.Transform(leg.Toe * size, palette[leg.Foot]), leg.Toe * size) < 0.012f * size, $"{name} {leg.Name} moves at {time:0.00} s");
+            }
+        }
+        Assert.All(animal.Clips.Where(c => c.Name is not ("TakeOff" or "Land")), c => Assert.Null(c.Contact));
+    }
+
+    [Fact]
+    public void ExportTellsWhenTheFeetLeaveAndTouchTheGround()
+    {
+        var animal = Animal.Generate(Species.Get("Duck"));
+        byte[] glb = GlbWriter.Encode(animal, "Duck", animal.Lods);
+        using var json = JsonDocument.Parse(glb.AsMemory(20, BinaryPrimitives.ReadInt32LittleEndian(glb.AsSpan(12))));
+        foreach (var node in json.RootElement.GetProperty("animations").EnumerateArray())
+        {
+            string name = node.GetProperty("name").GetString()!;
+            bool told = node.GetProperty("extras").TryGetProperty("contact", out var contact);
+            Assert.Equal(name is "TakeOff" or "Land", told);
+            if (told) Assert.Equal(Clip(animal, name).Contact!.Value, contact.GetSingle(), 0.001f);
+        }
+    }
+
     /// <summary>The flight feathers hide in the folded wing and make the open one broader.</summary>
     [Theory, MemberData(nameof(Birds))]
     public void QuillsHideInTheFoldedWingAndSlideOut(string species)
@@ -688,7 +749,7 @@ public class AnimalTests
         var chick = Species.Get("Duck");
         chick.Youth = 0.9f;
         var animal = Animal.Generate(chick);
-        Assert.DoesNotContain(animal.Clips, c => c.Name is "Fly" or "Glide");
+        Assert.DoesNotContain(animal.Clips, c => c.Name is "TakeOff" or "Fly" or "Glide" or "Land");
         Assert.Equal(-1, animal.Anatomy.Find("QuillsL"));
     }
 
