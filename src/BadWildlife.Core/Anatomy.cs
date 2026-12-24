@@ -93,7 +93,9 @@ public sealed class Anatomy
         {
             for (int side = 1; side >= -1; side -= 2)
             {
-                Add(Side("Wing", side), hips, Flip(trunk + ahead * r.BodyLength * 0.24f + above * r.ChestDepth * 0.22f + Vector3.UnitX * r.ChestWidth * 0.40f, side));
+                var shoulder = Flip(trunk + ahead * r.BodyLength * 0.24f + above * r.ChestDepth * 0.22f + Vector3.UnitX * r.ChestWidth * 0.40f, side);
+                int wing = Add(Side("Wing", side), hips, shoulder);
+                if (r.Flies) Add(Side("Quills", side), wing, shoulder); // slide out of the wing when it opens
                 float x = r.ChestWidth * 0.25f, low = r.LegThickness * 0.55f;
                 var hip = new Vector3(x, trunk.Y - r.ChestDepth * 0.08f, -r.BodyLength * 0.05f);
                 var foot = new Vector3(x, low, r.HindSet);

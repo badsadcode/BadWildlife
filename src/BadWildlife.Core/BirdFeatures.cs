@@ -171,6 +171,40 @@ internal sealed partial class Features
         var tip = Side(start + back * length) + Vector3.UnitX * 0.004f;
         Tube(rings, detail switch { 3 => 6, 2 => 6, 1 => 4, _ => 3 }, (s, k) => stops[s].Color * (detail >= 2 && k is 2 or 3 ? 0.86f : 1), tip, _r.WingTip > 0.02f ? coat.WingTip : coat.Wing, bone, Whole, front => front < 0 ? 0.25f : 1);
 
+        if (a.Find("QuillsL") is >= 0 and var quills && !scant) Quills((uint)quills);
+
+        // Flight feathers: a thin sheet with a saw edge that lies hidden inside the folded wing, one tooth for each feather.
+        void Quills(uint own)
+        {
+            int count = detail switch { 3 => 7, 2 => 5, 1 => 3, _ => 2 };
+            float first = stops[0].T + 0.06f, end = stops[^1].T, low = detail == 0 ? -0.42f : -0.85f; // a three-sided wing is narrower below
+            foreach (int face in (ReadOnlySpan<int>)[1, -1])
+            {
+                var mark = mesh.Mark;
+                for (int i = 0; i < count; i++)
+                {
+                    float t0 = first + (end - first) * i / count, t1 = first + (end - first) * (i + 1) / count;
+                    var color = Color((t0 + t1) / 2) * (i % 2 == 0 ? 0.94f : 0.82f);
+                    int p = Point(t0, low), q = Point(t1, low), tip = Point(t1, 0.88f), dent = Point(t0, 0.55f);
+                    if (face > 0) { mesh.Triangle(p, q, tip); mesh.Triangle(p, tip, dent); }
+                    else { mesh.Triangle(p, tip, q); mesh.Triangle(p, dent, tip); }
+
+                    int Point(float t, float d) => mesh.Add(new(Inside(t, d) + Vector3.UnitX * 0.003f * face, default, color, own, Whole));
+                }
+                mesh.SmoothNormals(mark.Points, mark.Indices);
+            }
+        }
+
+        // Halfway between the middle of the wing and its outer skin.
+        Vector3 Inside(float t, float d)
+        {
+            int k = 0;
+            while (k < rings.Count - 2 && stops[k + 1].T < t) k++;
+            float s = Math.Clamp((t - stops[k].T) / MathF.Max(stops[k + 1].T - stops[k].T, 1e-4f), 0, 1);
+            return Vector3.Lerp(On(rings[k]), On(rings[k + 1]), s);
+            Vector3 On(Ring r) => r.Center + r.Right * d + r.Up * MathF.Sqrt(1 - d * d) * 0.4f;
+        }
+
         Vector3 Color(float t) => t > edge && _r.WingTip > 0.02f ? coat.WingTip : t > edge - bar && bar > 0.01f ? coat.WingBar : coat.Wing;
         // On the skin, or beside where the body has already ended.
         Vector3 Side(Vector3 p)
