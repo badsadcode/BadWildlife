@@ -114,6 +114,10 @@ public static class AnimalParameters
         new("SpikeNeck", "Up the neck", "Back", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
         new("SpikeTail", "Down the tail", "Back", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
 
+        new("Wings", "Length", "Wings", 0, 2.6f, 0.01f, 0.05f, BodyKind.Beast),
+        new("WingsWidth", "Width", "Wings", 0.5f, 1.6f, 0.01f, 0.05f, BodyKind.Beast),
+        new("WingsSkin", "Leathery", "Wings", 0, 1, 1, 0, BodyKind.Beast),
+
         new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0, BodyKind.Beast),
         new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f, BodyKind.Beast),
         new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f, BodyKind.Beast),
@@ -273,7 +277,7 @@ public static class AnimalParameters
             r.LionMane *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
             r.HornLength *= MathF.Max(0, 1 - y * 1.6f);
-            r.MiddleHorn *= Lerp(1, 0.25f); r.Fangs *= Lerp(1, 0.25f); r.SpikeSize *= Lerp(1, 0.35f); r.Sail *= Lerp(1, 0.4f); r.TailClub *= Lerp(1, 0.5f); r.TailSpikes *= Lerp(1, 0.3f);
+            r.MiddleHorn *= Lerp(1, 0.25f); r.Fangs *= Lerp(1, 0.25f); r.SpikeSize *= Lerp(1, 0.35f); r.Sail *= Lerp(1, 0.4f); r.TailClub *= Lerp(1, 0.5f); r.TailSpikes *= Lerp(1, 0.3f); r.Wings *= Lerp(1, 0.45f);
             r.Wool *= Lerp(1, 0.4f);
             r.Beard *= MathF.Max(0, 1 - y * 1.6f);
             r.CamelHump *= Lerp(1, 0.35f);
@@ -285,7 +289,7 @@ public static class AnimalParameters
     }
 
     private static readonly System.Reflection.PropertyInfo[] HeadLengths = Lengths("HeadSize MuzzleLength MuzzleThickness EyeSize EarLength EarWidth Beard AntlerSize TuskSize NoseHorn HornLength HornThickness MiddleHorn Fangs");
-    private static readonly System.Reflection.PropertyInfo[] OtherLengths = Lengths("BodyLength ChestDepth ChestWidth WaistDepth HipWidth Hump Arch CamelHump LegThickness ThighSize HindSet FootSize Claws NeckLength NeckThickness NeckDip Mane TailLength TailThickness TailClub TailSpikes TailFin FurLength Wool WoolLumps ManeLength LionMane SpikeSize Sail PatchSize StripeSize SpotSize");
+    private static readonly System.Reflection.PropertyInfo[] OtherLengths = Lengths("BodyLength ChestDepth ChestWidth WaistDepth HipWidth Hump Arch CamelHump LegThickness ThighSize HindSet FootSize Claws NeckLength NeckThickness NeckDip Mane TailLength TailThickness TailClub TailSpikes TailFin FurLength Wool WoolLumps ManeLength LionMane SpikeSize Sail Wings PatchSize StripeSize SpotSize");
     private static System.Reflection.PropertyInfo[] Lengths(string names) => [.. names.Split(' ').Select(n => typeof(AnimalRecipe).GetProperty(n)!)];
 
     /// <summary>

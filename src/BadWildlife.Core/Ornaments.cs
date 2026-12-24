@@ -6,7 +6,7 @@ namespace BadWildlife.Core;
 internal sealed partial class Features
 {
     /// <summary>These give way to a tight budget before the animal itself does.</summary>
-    public static bool Ornate(AnimalRecipe r) => r.SpikeSize > 0.01f || r.Sail > 0.01f || r.Tails > 1 || r.TailClub > 0.01f || r.TailSpikes > 0.01f || r.TailFin > 0.01f || r.HornPairs > 1 || r.HornTwist > 0.02f;
+    public static bool Ornate(AnimalRecipe r) => r.Winged || r.SpikeSize > 0.01f || r.Sail > 0.01f || r.Tails > 1 || r.TailClub > 0.01f || r.TailSpikes > 0.01f || r.TailFin > 0.01f || r.HornPairs > 1 || r.HornTwist > 0.02f;
     private readonly int _ornament = Math.Max(0, detail - trim);
 
     /// <summary>A place on the ridge of the back, and the directions away from the body and towards the head.</summary>
@@ -36,7 +36,12 @@ internal sealed partial class Features
     {
         var (inside, up) = Core(u);
         var direction = Vector3.Normalize(up + Vector3.UnitX * aside);
-        return u < 0 ? inside + direction * a.TailRadius(-u) : field.Surface(inside, direction);
+        if (u >= 0) return field.Surface(inside, direction);
+        // Next to the body the tail runs straight from its sunken start, and part of it is still inside the rump.
+        const float Clear = 0.16f;
+        if (-u < Clear) inside = Vector3.Lerp(TailStart, a.TailPoint(Clear), -u / Clear);
+        var at = inside + direction * a.TailRadius(-u);
+        return field.Distance(at) < 0 ? field.Surface(inside, direction) : at;
     }
 
     /// <summary>Evenly spaced places along the ridge, from the tail to the head.</summary>

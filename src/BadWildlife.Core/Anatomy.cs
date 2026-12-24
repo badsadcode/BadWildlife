@@ -50,12 +50,15 @@ public sealed class Anatomy
     public Vector3 TailDirection { get; }
 
     /// <summary>No animal has more, so a viewer's shader can count on it.</summary>
-    public const int MaxBones = 80;
+    public const int MaxBones = 96;
 
     /// <summary>Tails in the middle and on the left. With an even number none is in the middle; those bones then only lead the others.</summary>
     public IReadOnlyList<TailChain> Tails { get; }
     /// <summary>Tails beside the middle one on both sides, by how far out they are.</summary>
     internal IReadOnlyList<(int[] Bones, Quaternion Turn, float Phase)> SideTails { get; }
+
+    /// <summary>The wings of an animal that also has four legs; null if it has none.</summary>
+    internal WingRig? Wings { get; }
 
     public bool Bird => Recipe.Body == BodyKind.Bird;
     /// <summary>A bird's tail is stiff and hangs on one bone.</summary>
@@ -181,6 +184,15 @@ public sealed class Anatomy
             if (front) { Hair(neck, (neckBase + bones[neck2].Position) / 2); Hair(neck2, (bones[neck2].Position + headJoint) / 2); Hair(head, Skull); }
         }
         void Hair(int parent, Vector3 at) => fur[parent] = Add("Fur" + bones[parent].Name, parent, at);
+        if (r.Winged)
+        {
+            Wings = new WingRig(r);
+            for (int side = 1; side >= -1; side -= 2)
+            {
+                int first = bones.Count;
+                foreach (var (name, parent, at) in Wings.Bones()) Add(Side(name, side), parent < 0 ? chest : first + parent, Flip(at, side));
+            }
+        }
         FurBones = fur;
         Bones = bones;
         Legs = legs;

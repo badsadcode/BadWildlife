@@ -15,8 +15,8 @@ Each has:
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, birds 900 to 1,400)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail; birds need only 23, and a rooster 24
-- looping idle, walk, trot (not birds or rabbits), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds, a crow for roosters, and a death that plays once
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail and 14 for a pair of wings; birds need only 23, and a rooster 24
+- looping idle, walk, trot (not birds or rabbits), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, and a death that plays once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -143,11 +143,14 @@ Every slider here starts at "nothing", so the real animals stay real until you t
 - **Horns** (Weapons): up to three **pairs**, set forward or back on the skull, with wound **ridges**. **Middle horn** makes a unicorn. **Fangs** grow into sabre teeth.
 - **Back**: **Spikes, plates** in one or two rows. **Spike to plate** flattens them, **Up the neck** and **Down the tail** set how far they reach. **Sail** stretches a skin along the back.
 - **Tail**: up to nine **Tails**, each with its own four bones, so nine tails add 32 bones. A **Club**, **Spikes at the end** and an **Arrowhead** go on every one of them.
+- **Wings**: feathers, or a dragon's skin between long fingers (**Leathery**). **Length** is that of one open wing, in shoulder heights: 1.7 suits a pegasus, 2.1 a dragon. They add 14 bones, fold against the flank, and open for `Flap`. From a length of 0.9 the animal also gets `TakeOff`, `Fly`, `Glide` and `Land`, which work like the birds' clips. Young animals have short wings and stay on the ground.
 - **Proportions**: **Front leg length** and **Hind leg length** (Legs) carry the body higher or lower without changing its size, and the animal grows by what the legs gain. **Whole head** scales the head with all that is on it; **Oversized paws** and **Oversized claws** do what they say.
 
-Spikes, sail, club and arrowhead share one colour. They come out of the same triangle budget, and on a tight one they lose detail before the animal does; a many-tailed or furry creature looks better with 3,000.
+Spikes, sail, club and arrowhead share one colour; wings have two of their own. All of them come out of the same triangle budget, and on a tight one they lose detail before the animal does; a many-tailed or furry creature looks better with 3,000.
 
-![Six creatures in Godot](docs/images/fantasy.png)
+![Eight creatures in Godot](docs/images/fantasy.png)
+
+![Pegasus, dragon and manticore with their wings open and folded, in Godot](docs/images/wings.png)
 
 Their recipes are in [examples](examples): open one in the app with **Open recipe**, or use `export --recipe examples/Kitsune.wildlife.json`.
 
@@ -185,14 +188,14 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`; birds add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, and roosters `Crow-loop`. Rabbits and birds have no trot. Godot reads the ending and loops them; `TakeOff`, `Land` and `Death` play once, and `Death` should hold its last frame.
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, and roosters `Crow-loop`. Rabbits and birds have no trot. Godot reads the ending and loops them; `TakeOff`, `Land` and `Death` play once, and `Death` should hold its last frame.
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
 
 ## How it works
 
-`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features` and `Ornaments` (ears, eyes, antlers, hooves, spikes…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
+`AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features`, `Ornaments` and `WingFeatures` (ears, eyes, antlers, hooves, spikes…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
 `BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared.
 

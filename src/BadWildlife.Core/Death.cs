@@ -82,6 +82,8 @@ internal sealed class Death
         var body = Points(b => trunk.Contains(b));
         pose.Translations[hips] = new Vector3(_a[hips].Y * 0.42f, _a[hips].Y, _a[hips].Z);
         pose.Translations[hips].Y -= Lowest(pose, body);
+        // It lies on its folded wing, which gives way a little.
+        if (_a.Wings is not null) pose.Translations[hips].Y -= 0.7f * MathF.Min(0, Lowest(pose, Points(b => Under(b, _a["WingL"]))));
 
         // Everything that hangs off the trunk sinks until it touches the ground.
         foreach (var leg in _a.Legs) Sink(pose, [leg.Upper], leg.Lower, -Vector3.UnitY, -0.35f, leg.Left ? 0.30f : 0.45f);

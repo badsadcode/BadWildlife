@@ -92,7 +92,7 @@ public sealed class Animal
             Features features;
             // A bird is a plain egg with elaborate extras, so those get more of the triangles.
             int full = anatomy.Bird ? 650 : 1000;
-            float extras = anatomy.Bird ? 0.66f : 0.42f;
+            float extras = anatomy.Bird ? 0.66f : r.Winged ? 0.55f : 0.42f;
             int detail = budget >= full ? 3 : budget >= full * 0.42f ? 2 : budget >= full * 0.18f ? 1 : 0;
             int trim = 0;
             while (true)
@@ -107,6 +107,9 @@ public sealed class Animal
             int speckles = meshes.Count < 2 ? Speckles.Plan(r, budget) : 0; // too small to see farther away
             simplifier.Reduce((budget - furBudget - speckles * 2 - builder.TriangleCount) / 2);
             var body = simplifier.Snapshot();
+            // Some extreme shapes cannot shrink that far; then the fur gives way.
+            int excess = builder.TriangleCount + simplifier.TriangleCount * 2 + speckles * 2 + furBudget - budget;
+            if (excess > 0 && furBudget > 0) furBudget = fur.Plan((int)(MathF.Max(0, furBudget - excess) / r.FurShare));
             AddBody(builder, anatomy, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null);
             Speckles.Scatter(builder, anatomy, speckles, meshes.Count == 0 ? 0.026f : 0.036f, coat.Speckle);
             if (furBudget > 0) fur.AddTail(features.TailWeights);

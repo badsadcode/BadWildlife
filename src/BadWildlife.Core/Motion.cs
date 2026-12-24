@@ -65,7 +65,7 @@ public static partial class Motion
         var run = hop
             ? new Gait { Beat = [0.44f, 0.02f, 0.50f, 0f], HindGround = 0.28f, FrontGround = 0.14f, Stride = 2.8f, Froude = 1.7f, Lift = 0.28f, Crouch = 0.02f, Bounce = 0.09f, BouncePhase = 0.36f, Pitch = 0.20f, PitchPhase = 0.58f, Flex = 0.32f, FlexPhase = 0.52f, Nod = 0.6f, Aerial = true }
             : new Gait { Beat = [0.42f, 0f, 0.53f, 0.10f], HindGround = 0.27f, FrontGround = 0.24f, Stride = 2.7f, Froude = 2.6f, Lift = 0.24f, Crouch = 0.07f, Bounce = 0.05f, BouncePhase = 0.93f, Pitch = 0.08f, PitchPhase = 0.58f, Flex = 0.24f, FlexPhase = 0.45f, Nod = 0.7f, Aerial = true };
-        return [Idle(a), Move(a, "Walk", walk), .. hop ? Array.Empty<Clip>() : [Move(a, "Trot", trot)], Move(a, "Run", run), Eat(a), Look(a), Die(a, body)];
+        return [Idle(a), Move(a, "Walk", walk), .. hop ? Array.Empty<Clip>() : [Move(a, "Trot", trot)], Move(a, "Run", run), Eat(a), Look(a), .. a.Wings is null ? Array.Empty<Clip>() : BeastWings(a), Die(a, body)];
     }
 
     private static float LegLength(Anatomy a) => (a[a.Legs[0].Upper].Y + a[a.Legs[1].Upper].Y) / 2;

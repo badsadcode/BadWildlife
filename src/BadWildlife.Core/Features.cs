@@ -29,6 +29,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         if (_r.NoseHorn > 0.02f) NoseHorns();
         var left = mesh.Mark;
         foreach (var tail in a.Tails.Where(t => t.Mirrored)) Tail(tail);
+        if (a.Wings is not null) Wings(a.Wings);
         if (_r.Fangs > 0.01f && detail >= 1) Fangs();
         Ear();
         if (detail >= 1) Eye();
@@ -60,7 +61,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         for (int i = 0; i <= rings; i++)
         {
             float t = i == 0 ? 0 : At(i);
-            var center = i == 0 ? a.TailRoot + new Vector3(0, -_r.TailThickness * 0.4f, MathF.Min(0.12f, _r.TailThickness * 1.5f)) : a.TailPoint(t, tail);
+            var center = i == 0 ? TailStart : a.TailPoint(t, tail);
             var axis = Vector3.Normalize(a.TailPoint(t + 0.05f, tail) - a.TailPoint(t - 0.05f, tail));
             var right = tail.Central ? Vector3.UnitX : Vector3.Transform(Vector3.UnitX, tail.Turn);
             float radius = a.TailRadius(t);
@@ -73,6 +74,9 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
 
         float At(int ring) => banded ? ((ring + 1) / 2 + (ring % 2 == 0 ? 0.03f : -0.03f)) / coat.TailBands : ring / (rings + 0.6f);
     }
+
+    /// <summary>The tail's first ring is sunk into the rump.</summary>
+    private Vector3 TailStart => a.TailRoot + new Vector3(0, -_r.TailThickness * 0.4f, MathF.Min(0.12f, _r.TailThickness * 1.5f));
 
     private int Detail => detail;
 

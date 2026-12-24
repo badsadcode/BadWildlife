@@ -237,6 +237,18 @@ public sealed class AnimalRecipe
     /// <summary>A flat arrowhead at the end of the tail.</summary>
     public float TailFin { get; set; }
 
+    // Wings of four-legged animals; birds have their own
+    /// <summary>Length of one open wing; 0 for none.</summary>
+    public float Wings { get; set; }
+    /// <summary>From front to back edge, compared to the usual.</summary>
+    public float WingsWidth { get; set; } = 1;
+    /// <summary>0 for feathers, 1 for a dragon's or bat's skin between long fingers.</summary>
+    public int WingsSkin { get; set; }
+    public string WingsColor { get; set; } = "#D9D3C7";
+    /// <summary>Ends of the feathers, or arm and fingers of a wing of skin.</summary>
+    public string WingsTipColor { get; set; } = "#8C8378";
+    internal bool Winged => Body == BodyKind.Beast && Wings > 0.05f;
+
     // Proportions, applied to everything above by AnimalParameters.Proportions
     /// <summary>Length of the front legs compared to the preset. The body keeps its size and is carried higher or lower.</summary>
     public float FrontLegs { get; set; } = 1;
@@ -312,8 +324,8 @@ public sealed class AnimalRecipe
     public bool Trots => Body == BodyKind.Beast && Gait == GaitKind.Stride;
     /// <summary>Whatever is dressed as a grown rooster crows, and has a beak that opens.</summary>
     public bool Crows => Body == BodyKind.Bird && Sickles > 0.3f && Comb > 0.3f;
-    /// <summary>Has wings long enough to carry it. Chicks do not.</summary>
-    public bool Flies => Body == BodyKind.Bird && WingLength >= 0.6f;
+    /// <summary>Has wings long enough to carry it, or to look like it. Chicks do not.</summary>
+    public bool Flies => Body == BodyKind.Bird ? WingLength >= 0.6f : Wings >= 0.9f;
     public GaitKind Gait { get; set; }
     /// <summary>Longer or shorter steps; the speed follows.</summary>
     public float StrideLength { get; set; } = 1;

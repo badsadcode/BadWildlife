@@ -1000,7 +1000,7 @@ public class AnimalTests
             Assert.InRange(animal.Lods[0].TriangleCount, 100, recipe.TriangleBudget);
             foreach (var lod in animal.Lods) CheckLevel(lod, animal.Anatomy.Bones.Count);
             if (size > 0) continue;
-            foreach (var clip in animal.Clips)
+            foreach (var clip in animal.Clips.Where(c => c.Name is not ("Fly" or "Glide" or "TakeOff" or "Land"))) // the ground is far below
                 for (int i = 0; i <= 8; i++)
                     Assert.True(animal.Lods[0].Mesh.Skinned(Motion.Palette(animal, clip, clip.Duration * i / 8)).Bounds().Min.Y > -0.07f * animal.Individual.Size, $"{clip.Name} at {i}/8");
         }
@@ -1038,6 +1038,7 @@ public class AnimalTests
     [InlineData("HeadScale", 1.7f, "Dog")]
     [InlineData("FootScale", 2f, "Bear")]
     [InlineData("ClawScale", 3f, "Bear")]
+    [InlineData("Wings", 1.5f, "Horse")]
     public void EveryFantasySliderChangesTheAnimalAndDefaultsToNothing(string property, float value, string species)
     {
         var recipe = Species.Get(species);
@@ -1049,6 +1050,63 @@ public class AnimalTests
         Assert.NotEqual(before, Animal.Preview(recipe).Lods[0].Mesh.Vertices.Select(v => v.Position).ToArray());
         slider.Set(recipe, plain);
         Assert.Equal(before, Animal.Preview(recipe).Lods[0].Mesh.Vertices.Select(v => v.Position).ToArray());
+    }
+
+    [Theory]
+    [InlineData("Horse", 1.7f, 0)]
+    [InlineData("Wolf", 1.7f, 1)]
+    [InlineData("Rabbit", 2.6f, 1)]
+    [InlineData("Giraffe", 2.6f, 0)]
+    public void WingedBeastsFoldTheirWingsAndFly(string species, float length, int skin)
+    {
+        var recipe = Species.Get(species);
+        (recipe.Wings, recipe.WingsSkin, recipe.Individuality) = (length, skin, 0);
+        var animal = Animal.Generate(recipe);
+        int first = animal.Anatomy["WingL"];
+        float size = animal.Individual.Size, width = Wide("Idle", 0);
+        Assert.Equal(["Flap", "TakeOff", "Fly", "Glide", "Land"], animal.Clips.Select(c => c.Name).Where(n => n is "Flap" or "TakeOff" or "Fly" or "Glide" or "Land"));
+        Assert.True(width < length * size * 0.65f, $"folded {width / size:0.00}");
+        Assert.InRange(Wide("Glide", 0) / size, length * 0.9f, length * 1.35f);
+        // Down in the second half of a beat's fall, up again at its start.
+        Assert.True(High("Fly", 0) > High("Fly", 0.5f) + length * size * 0.5f);
+        foreach (var name in new[] { "Idle", "Walk", "Run", "Eat", "Flap", "TakeOff", "Land" })
+        {
+            var clip = Clip(animal, name);
+            for (int i = 0; i < 24; i++)
+            {
+                float time = clip.Duration * i / 24;
+                if (name == "TakeOff" && time > clip.Contact || name == "Land" && time < clip.Contact) continue;
+                float low = Wing(clip, time).Min(v => v.Position.Y);
+                Assert.True(low > 0, $"{name} at {i}/24: a wing is {low / size:0.00} below the ground");
+            }
+        }
+        // Starts and ends where the neighbouring clips do.
+        Same("TakeOff", 0.9999f, "Fly", 0);
+        Same("Land", 0, "Fly", 0);
+        Same("Land", 0.9999f, "Idle", 0);
+
+        IEnumerable<Vertex> Wing(Clip clip, float time) => animal.Lods[0].Mesh.Skinned(Motion.Palette(animal, clip, time)).Vertices.Where(v => v.Joint(0) >= first);
+        float Wide(string name, float t) => Wing(Clip(animal, name), t * Clip(animal, name).Duration).Max(v => v.Position.X);
+        float High(string name, float t) => Wing(Clip(animal, name), t * Clip(animal, name).Duration).Max(v => v.Position.Y);
+        void Same(string one, float at, string other, float then)
+        {
+            var (a, b) = (Wing(Clip(animal, one), at * Clip(animal, one).Duration).ToList(), Wing(Clip(animal, other), then * Clip(animal, other).Duration).ToList());
+            Assert.True(a.Zip(b).Max(p => Vector3.Distance(p.First.Position, p.Second.Position)) < 0.12f * size, $"{one} does not meet {other}");
+        }
+    }
+
+    [Fact]
+    public void ShortWingsOnlyFlapAndTheYoungCannotFly()
+    {
+        var recipe = Species.Get("Horse");
+        recipe.Wings = 0.6f;
+        Assert.DoesNotContain(Animal.Preview(recipe).Clips, c => c.Name == "Fly");
+        Assert.Contains(Animal.Preview(recipe).Clips, c => c.Name == "Flap");
+        (recipe.Wings, recipe.Youth) = (1.7f, 1);
+        Assert.False(AnimalParameters.Individual(recipe).Flies);
+        var duck = Species.Get("Duck");
+        duck.Wings = 2; // a bird has its own
+        Assert.Equal(-1, new Anatomy(AnimalParameters.Individual(duck)).Find("FanAL"));
     }
 
     [Fact]
@@ -1096,6 +1154,7 @@ public class AnimalTests
         {
             var recipe = species.Clone();
             (recipe.Tails, recipe.TriangleBudget, recipe.FurSway) = (9, 600, 1);
+            if (recipe.Body == BodyKind.Beast) recipe.Wings = 2;
             Assert.InRange(Animal.Preview(recipe).Anatomy.Bones.Count, 1, Anatomy.MaxBones);
         }
     }

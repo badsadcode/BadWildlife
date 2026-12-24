@@ -153,6 +153,8 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Patches", r => r.PatchColor, (r, c) => r.PatchColor = c);
         yield return Row("Blaze, neck ring", r => r.BlazeColor, (r, c) => r.BlazeColor = c);
         yield return Row("Spikes, plates, sail", r => r.SpikeColor, (r, c) => r.SpikeColor = c, beast);
+        yield return Row("Wings", r => r.WingsColor, (r, c) => r.WingsColor = c, beast);
+        yield return Row("Wing tips, fingers", r => r.WingsTipColor, (r, c) => r.WingsTipColor = c, beast);
         yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c, beast);
 
         Control Row(string label, Func<AnimalRecipe, string> get, Action<AnimalRecipe, string> set, BodyKind? only = null)
