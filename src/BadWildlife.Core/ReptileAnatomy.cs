@@ -8,7 +8,8 @@ namespace BadWildlife.Core;
 /// </summary>
 public sealed partial class Anatomy
 {
-    public bool Reptile => Recipe.Body == BodyKind.Reptile;
+    /// <summary>Scales, a mouth that opens, and no ears: lizards, crocodiles and snakes.</summary>
+    public bool Reptile => Recipe.Body is BodyKind.Reptile or BodyKind.Snake;
     public const int ReptileTailBones = 8, FrillRibs = 4;
 
     /// <summary>The middle of a reptile's body at the shoulders and at the hips.</summary>
@@ -33,8 +34,12 @@ public sealed partial class Anatomy
     private const int TailSteps = 96;
     private Vector3[] _tail = [];
 
+    /// <summary>Where the roots of a snake's long teeth are, ahead of the skull.</summary>
+    internal float FangsAhead => (Recipe.HeadSize * 0.7f + Recipe.MuzzleLength) * 0.66f;
+
     private void PlaceTrunk(AnimalRecipe r)
     {
+        if (Snake) { (ChestMiddle, HipMiddle) = (SnakeAt(ShoulderZ), SnakeAt(HipZ)); return; }
         ChestMiddle = new(0, r.BellyClear + r.ChestDepth / 2, ShoulderZ);
         HipMiddle = new(0, r.BellyClear + r.WaistDepth / 2, HipZ);
     }
@@ -72,6 +77,7 @@ public sealed partial class Anatomy
     private float ReptileTailRadius(float t)
     {
         t = Math.Clamp(t, 0, 1);
+        if (Snake) return SnakeRadius(Along(HipZ - t * Recipe.TailLength));
         float thin = MathF.Pow(1 - t, 0.85f), fat = MathF.Sin(MathF.PI * MathF.Pow(t, 0.62f)) * 0.95f;
         return MathF.Max(0.0135f, Recipe.TailThickness * (thin * (1 - 0.45f * Recipe.TailFat) + fat * Recipe.TailFat));
     }

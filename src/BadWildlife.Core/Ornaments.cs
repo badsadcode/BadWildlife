@@ -24,6 +24,7 @@ internal sealed partial class Features
         }
         Vector3 rump = new(0, _r.HipHeight - _r.WaistDepth * 0.45f, a.HipZ), withers = new(0, 1 - _r.ChestDepth * 0.42f, a.ShoulderZ - 0.05f);
         if (a.Reptile) (rump, withers) = (a.HipMiddle, a.ChestMiddle);
+        if (a.Snake) return (u <= 1 ? a.SnakePoint(a.Along(a.HipZ + _r.BodyLength * u)) : a.SnakePoint(a.Along(a.ShoulderZ + _r.NeckLength * (u - 1))), Vector3.UnitY);
         if (u <= 1) return (Vector3.Lerp(rump, withers, u) + Vector3.UnitY * _r.Arch * MathF.Sin(u * MathF.PI), Vector3.UnitY);
         Vector3 middle = a[a["Neck2"]], poll = a.Skull - a.HeadForward * _r.HeadSize * 0.15f;
         float t = u - 1;

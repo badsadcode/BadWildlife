@@ -13,15 +13,17 @@ internal sealed partial class Features
         if (detail >= 1) Tongue();
         Jaws();
         if (_r.Scutes > 0.05f && detail >= 1) Scutes();
+        if (a.Snake && _r.Rattle > 0.02f) Rattle();
         var left = mesh.Mark;
         if (_r.HornLength > 0.02f) Horn();
         if (detail >= 1) Eye();
         if (detail >= 3) Nostril();
-        if (detail >= 3 && _r.EyesHigh < 0.6f && _r.EyeBulge < 0.5f) EarDrum();
+        if (detail >= 3 && _r.EyesHigh < 0.6f && _r.EyeBulge < 0.5f && !a.Snake) EarDrum();
         if (_r.Teeth > 0.02f && detail >= 2) Teeth();
         if (_r.Thorns > 0.01f && detail >= 1) Thorns();
         if (_r.Fringe > 0.01f && detail >= 1) Fringe();
         if (_r.Frill > 0.02f) Frill();
+        if (a.Snake && _r.Fangs > 0.005f && detail >= 2) PoisonFang();
         if (detail >= 1) foreach (var leg in a.Legs.Where(l => l.Left)) Fingers(leg);
         mesh.Mirror(left, Opposite);
     }
@@ -33,7 +35,7 @@ internal sealed partial class Features
     /// <summary>Half the width of the upper jaw at its lip.</summary>
     private float LipWidth(float ahead)
     {
-        var from = a.HeadPoint(0, a.Mouth.Height + 0.004f, ahead);
+        var from = a.HeadPoint(0, a.Mouth.Height + (a.Snake ? 0.007f : 0.004f), ahead);
         return field.Distance(from) >= 0 ? 0 : Surface(from, Vector3.UnitX).X;
     }
 
@@ -44,7 +46,7 @@ internal sealed partial class Features
         while (LipWidth(to) < 0.004f && to > 0) to -= 0.004f;
         // As deep as the throat it continues.
         var throat = a.HeadPoint(0, a.Mouth.Height - 0.004f, from - 0.012f);
-        float root = field.Distance(throat) < 0 ? MathF.Min(hs * 1.1f, Vector3.Distance(throat, Surface(throat, -a.HeadUp)) * 0.96f) : hs * 0.6f;
+        float root = field.Distance(throat) < 0 ? MathF.Min(hs * 1.1f, Vector3.Distance(throat, Surface(throat, -a.HeadUp)) * (a.Snake ? 0.84f : 0.96f)) : hs * 0.6f;
         return [.. Enumerable.Range(0, count).Select(i =>
         {
             float t = 1 - MathF.Pow(1 - i / (count - 1f), 1.35f), ahead = from + (to - from) * MathF.Min(t, 0.985f);
@@ -59,7 +61,7 @@ internal sealed partial class Features
         uint jaw = (uint)a["Jaw"];
         var (hinge, lip) = a.Mouth;
         var stations = MouthStations(detail switch { 3 => 7, 2 => 5, 1 => 4, _ => 3 });
-        const float gap = 0.004f;
+        float gap = a.Snake ? 0.0016f : 0.004f;
         Span<float> parts = stackalloc float[Enum.GetValues<Part>().Length];
         parts[(int)Part.Head] = 1;
 
@@ -178,6 +180,35 @@ internal sealed partial class Features
         float size = hs * (shield ? 0.24f : 0.13f);
         var color = shield ? Vector3.Lerp(coat.Plain, Vector3.One, 0.35f) : coat.Plain * 0.35f;
         Tube([new(at - n * size * 0.15f, Vector3.Cross(up, n) * size, up * size, _head, Whole)], shield ? 7 : 5, (_, _) => color * 0.8f, at + n * size * (shield ? 0.28f : 0.1f), color, _head, Whole);
+    }
+
+    /// <summary>Lies folded back along the roof of the mouth. Its bone swings it down and ahead.</summary>
+    private void PoisonFang()
+    {
+        uint bone = (uint)a["Fangs"];
+        float size = _r.Fangs, wide = MathF.Max(0.004f, LipWidth(a.FangsAhead) * 0.62f), thick = MathF.Max(0.005f, size * 0.11f);
+        var root = a.HeadPoint(wide, a.Mouth.Height + 0.006f + thick, a.FangsAhead); // hidden in the upper jaw
+        Limb([root, root - a.HeadForward * size * 0.55f - a.HeadUp * size * 0.02f, root - a.HeadForward * size + a.HeadUp * size * 0.14f], thick, thick * 0.5f, 3, Ivory, Ivory, bone);
+    }
+
+    /// <summary>A string of hollow beads at the end of the tail.</summary>
+    private void Rattle()
+    {
+        uint bone = (uint)a.Coils[^1];
+        int beads = detail switch { 3 => 6, 2 => 4, _ => 1 };
+        float thick = 0.045f * MathF.Sqrt(_r.Rattle), length = 0.24f * _r.Rattle;
+        Vector3 from = a.CoilJoints[^1] + Vector3.UnitZ * 0.02f, back = -Vector3.UnitZ;
+        from.Y = MathF.Max(from.Y, thick * 1.05f);
+        var list = new List<Ring>();
+        for (int i = 0; i < beads; i++)
+        {
+            float t = i / (float)beads, size = thick * (1 - 0.35f * t);
+            if (detail >= 2) list.Add(At(t, size * 0.62f));
+            list.Add(At(t + 0.5f / beads, size));
+        }
+        Tube(list, detail >= 3 ? 6 : 4, (s, _) => coat.Horn * (detail >= 2 && s % 2 == 0 ? 0.55f : 1), from + back * length, coat.Horn * 0.8f, bone, Whole);
+
+        Ring At(float t, float size) => new(from + back * length * t, Vector3.UnitX * size * 0.7f, Vector3.Cross(back, Vector3.UnitX) * size, bone, Whole);
     }
 
     // ---------------------------------------------------------------- armour

@@ -11,6 +11,9 @@ internal static class Markings
     /// <summary>An outline this near to a corner, as a share of the edge, goes through the corner, so no slivers appear.</summary>
     private const float Snap = 0.2f;
 
+    /// <summary>Added for the border of a marking, and for the marking itself.</summary>
+    public const byte Border = 4;
+
     /// <returns>For each triangle: 1 if marked on the left side of the animal, plus 2 if marked on the right.</returns>
     public static byte[] Cut(List<Vector3> vertices, List<int> triangles, Field field, Coat coat, int bones, int parts)
     {
@@ -19,6 +22,7 @@ internal static class Markings
         Split(vertices, triangles, marks, Values(false), 1);
         if (coat.Lopsided) Split(vertices, triangles, marks, Values(true), 2);
         else for (int i = 0; i < marks.Count; i++) marks[i] *= 3;
+        if (coat.Edged) Split(vertices, triangles, marks, [.. Values(false).Select(v => v + coat.Edge)], Border);
         return [.. marks];
 
         List<float> Values(bool right)

@@ -57,6 +57,7 @@ public static partial class Motion
     public static IReadOnlyList<Clip> Build(Anatomy a, AnimalMesh body)
     {
         if (a.Bird) return BuildBird(a, body);
+        if (a.Snake) return BuildSnake(a);
         if (a.Reptile) return BuildReptile(a, body);
         bool hop = a.Recipe.Gait == GaitKind.Hop;
         // Walk: lateral sequence, hind foot leading the front foot of the same side by a quarter.

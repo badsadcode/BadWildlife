@@ -30,8 +30,9 @@ public sealed class Simplifier
 
     public int TriangleCount { get; private set; }
 
+    /// <param name="care">How much an error counts at a place; 1 if left out.</param>
     /// <param name="weights">Bone shares, <paramref name="bones"/> per vertex.</param>
-    public Simplifier(List<Vector3> vertices, List<int> triangles, Vector3[] colors, float[] weights, int bones, byte[] marks)
+    public Simplifier(List<Vector3> vertices, List<int> triangles, Vector3[] colors, float[] weights, int bones, byte[] marks, Func<Vector3, float>? care = null)
     {
         _position = [.. vertices];
         _marks = marks;
@@ -52,7 +53,7 @@ public sealed class Simplifier
             float area = cross.Length() / 2;
             for (int k = 0; k < 3; k++) _faces[_triangles[f * 3 + k]].Add(f);
             if (area < 1e-12f) continue;
-            var q = Quadric.Plane(cross / (area * 2), a, area / 3);
+            var q = Quadric.Plane(cross / (area * 2), a, area / 3 * (care?.Invoke(a) ?? 1));
             for (int k = 0; k < 3; k++) { _quadric[_triangles[f * 3 + k]].Add(q); _area[_triangles[f * 3 + k]] += area / 3; }
         }
         HoldOutlines();

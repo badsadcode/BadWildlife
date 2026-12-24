@@ -20,6 +20,7 @@ public static partial class Motion
     public static IReadOnlyList<AttackKind> Attacks(AnimalRecipe r) => r.Body switch
     {
         BodyKind.Bird => [AttackKind.Peck, AttackKind.Talons],
+        BodyKind.Snake => [AttackKind.Strike, AttackKind.Constrict],
         BodyKind.Reptile => [AttackKind.Bite, AttackKind.Snap, AttackKind.Lash, AttackKind.Tongue, .. r.Frill > 0.05f ? [AttackKind.Threat] : Array.Empty<AttackKind>()],
         _ => r.Trunked ? [AttackKind.Tusks, AttackKind.Kick] : [AttackKind.Bite, AttackKind.Swipe, AttackKind.Butt, AttackKind.Kick],
     };

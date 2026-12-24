@@ -81,7 +81,7 @@ static void Sheet(Dictionary<string, string> o)
             {
                 var r = recipe.Clone();
                 r.Style = s;
-                var m = Animal.Preview(r).Lods[0];
+                var m = Animal.Preview(r).Portrait;
                 return new[] { Rasterizer.Draw(m, cell, side), Rasterizer.Draw(m, cell) };
             })],
             "sides" => [Rasterizer.Draw(mesh, cell, side), Rasterizer.Draw(mesh, cell, 0.8f), Rasterizer.Draw(mesh, cell, 0), Rasterizer.Draw(mesh, cell, 2.5f, 0.3f)],
@@ -92,7 +92,7 @@ static void Sheet(Dictionary<string, string> o)
                 r.Seed = (ulong)i + 1;
                 r.Individuality = 1;
                 r.Youth = i == 5 ? 0.9f : 0;
-                return Rasterizer.Draw(Animal.Preview(r).Lods[0], cell, 1.2f);
+                return Rasterizer.Draw(Animal.Preview(r).Portrait, cell, 1.2f);
             })],
             _ => Frames(animal, animal.Clips.FirstOrDefault(c => c.Name.Equals(view, StringComparison.OrdinalIgnoreCase)) ?? throw new ArgumentException($"Unknown view '{view}'."), cell),
         });
@@ -108,6 +108,7 @@ static void Sheet(Dictionary<string, string> o)
         var poses = Enumerable.Range(0, 8).Select(i => mesh.Skinned(Motion.Palette(animal, clip, clip.Duration * i / (clip.Loops ? 8 : 7)))).ToList();
         var bounds = poses.Select(p => p.Bounds()).ToList();
         Vector3 min = bounds.Select(b => b.Min).Aggregate(Vector3.Min), max = bounds.Select(b => b.Max).Aggregate(Vector3.Max);
+        if (animal.Anatomy.Snake) return [.. poses.Select(p => Rasterizer.Draw(p, cell, 0.8f, 0.55f, (min, max)))];
         // Head turns and falls cannot be read from the side.
         var (yaw, pitch) = clip.Name switch { "Look" or "Attack" => (0.9f, 0.25f), "Swim" or "DeathRoll" => (1.2f, 0.5f), "Death" => (-0.9f, 0.35f), "Flap" or "Fly" => (0.6f, 0.15f), "Glide" => (2.4f, 0.7f), _ => (MathF.PI / 2, 0.05f) };
         return [.. poses.Select(p => Rasterizer.Draw(p, cell, yaw, pitch, (min, max)))];

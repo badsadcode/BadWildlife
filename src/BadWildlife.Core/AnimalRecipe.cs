@@ -4,14 +4,14 @@ using System.Text.Json.Serialization;
 namespace BadWildlife.Core;
 
 public enum AnimalStyle { Stylized, LowPoly }
-/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back.</summary>
-public enum BodyKind { Beast, Bird, Reptile }
+/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back. Snake: spine and nothing else.</summary>
+public enum BodyKind { Beast, Bird, Reptile, Snake }
 /// <summary>Pad: an elephant's round sole with toenails.</summary>
 public enum FootKind { Hoof, Paw, Pad }
 /// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together. Amble: a walk at any speed, like an elephant's. Creep: a chameleon's hesitant rocking.</summary>
-public enum GaitKind { Stride, Hop, Amble, Creep }
+public enum GaitKind { Stride, Hop, Amble, Creep, Sidewind }
 /// <summary>How an animal fights. None: whatever suits its body.</summary>
-public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons }
+public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons, Strike, Constrict }
 
 /// <summary>
 /// Everything that defines an animal. Lengths are shares of the height at the withers (1 = shoulder height),
@@ -388,6 +388,29 @@ public sealed class AnimalRecipe
     /// <summary>At home in the water: legs folded back, driven by the tail.</summary>
     public bool Swims { get; set; }
     public AttackKind Attack { get; set; }
+
+    // Snakes only. All of them are five units long, and Size is their length in metres.
+    /// <summary>How tightly it lies curled up when it has nothing to do; 0 for loose bends.</summary>
+    public float Coil { get; set; }
+    /// <summary>How far it lifts its front off the ground.</summary>
+    public float RearUp { get; set; } = 0.2f;
+    /// <summary>How far to the sides it swings as it slithers, in radians, and in how many waves.</summary>
+    public float Waviness { get; set; } = 0.8f;
+    public float Waves { get; set; } = 2;
+    /// <summary>Half the width of a cobra's open hood, and the spectacles on the back of it.</summary>
+    public float Hood { get; set; }
+    public float HoodMark { get; set; }
+    public float BrowRidge { get; set; }
+    public float Rattle { get; set; }
+    /// <summary>A sea snake's tail, flat as an oar.</summary>
+    public float Paddle { get; set; }
+    /// <summary>Markings along the back; all take the colour of the stripes.</summary>
+    public float Diamonds { get; set; }
+    public float Zigzag { get; set; }
+    public float Lines { get; set; }
+    /// <summary>Width of a border around diamonds, bands and lines, in <see cref="EdgeColor"/>.</summary>
+    public float MarkEdge { get; set; }
+    public string EdgeColor { get; set; } = "#E8DDB0";
 
     // Movement
     /// <summary>Whatever has a trunk raises it and trumpets.</summary>

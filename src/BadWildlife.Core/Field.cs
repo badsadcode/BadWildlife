@@ -33,6 +33,8 @@ public sealed class Field
     /// neck would lever it up into a hunch.
     /// </summary>
     public IReadOnlyList<Bend> Bends { get; set; } = [];
+    /// <summary>A snake's bones and the middles of the stretches they hold, from head to tail. Skin between two middles is shared by how near it is to each.</summary>
+    public IReadOnlyList<(int Bone, float Middle)> Spine { get; set; } = [];
     public Vector3 Min { get; private set; } = new(float.MaxValue);
     public Vector3 Max { get; private set; } = new(float.MinValue);
 
@@ -97,12 +99,7 @@ public sealed class Field
         int index = 0;
         foreach (ref readonly var c in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_cones))
         {
-            if (index++ == _mouth.After)
-            {
-                var q = p - _mouth.Hinge;
-                float ahead = Vector3.Dot(q, _mouth.Ahead), below = -Vector3.Dot(q, _mouth.Up);
-                d = MathF.Max(d, MathF.Min(MathF.Min(ahead, below), _mouth.Deep - below));
-            }
+            if (index++ == _mouth.After) d = Cut(d, p);
             float e = Distance(c, p);
             if (c.Part == Part.Wool)
             {
@@ -112,7 +109,14 @@ public sealed class Field
             float h = MathF.Max(c.Blend - MathF.Abs(d - e), 0) / c.Blend;
             d = MathF.Min(d, e) - h * h * c.Blend * 0.25f;
         }
-        return d;
+        return index == _mouth.After ? Cut(d, p) : d; // nothing was added after the mouth
+
+        float Cut(float d, Vector3 p)
+        {
+            var q = p - _mouth.Hinge;
+            float ahead = Vector3.Dot(q, _mouth.Ahead), below = -Vector3.Dot(q, _mouth.Up);
+            return MathF.Max(d, MathF.Min(MathF.Min(ahead, below), _mouth.Deep - below));
+        }
     }
 
     public Vector3 Normal(Vector3 p)
@@ -155,7 +159,8 @@ public sealed class Field
             float share = MathF.Exp(-(distances[i] - nearest) / (0.10f * MathF.Min(c.RadiusA, c.RadiusB) + 0.004f));
             if (share < 1e-3f) continue;
             float t = Math.Clamp(Vector3.Dot(p with { X = p.X / c.Flat } - c.A, c.Axis) * c.InverseLengthSquared, 0, 1);
-            if (Bends.Any(b => b.Bone != Bends[^1].Bone && (b.Bone == c.BoneA || b.Bone == c.BoneB))) ofNeck += share;
+            if (Spine.Count > 0 && (c.Part is Part.Neck or Part.Torso)) ofNeck += share;
+            else if (Bends.Any(b => b.Bone != Bends[^1].Bone && (b.Bone == c.BoneA || b.Bone == c.BoneB))) ofNeck += share;
             else
             {
                 bones[c.BoneA] += share * (1 - t);
@@ -163,6 +168,14 @@ public sealed class Field
             }
             parts[(int)c.Part] += share;
             total += share;
+        }
+        if (Spine.Count > 0)
+        {
+            int k = 1;
+            while (k < Spine.Count - 1 && Spine[k].Middle > p.Z) k++;
+            float t = Math.Clamp((Spine[k - 1].Middle - p.Z) / (Spine[k - 1].Middle - Spine[k].Middle), 0, 1);
+            bones[Spine[k - 1].Bone] += ofNeck * (1 - t);
+            bones[Spine[k].Bone] += ofNeck * t;
         }
         foreach (var b in Bends)
         {

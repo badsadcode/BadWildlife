@@ -9,6 +9,7 @@ internal static class ReptileFlesh
     {
         var r = a.Recipe;
         var f = new Field(a.Bones.Count);
+        if (a.Snake) { Snake(a, f); return f; }
         int hips = a["Hips"], spine = a["Spine"], chest = a["Chest"], neck = a["Neck"], neck2 = a["Neck2"], head = a["Head"];
         float chestR = r.ChestDepth / 2, hipR = r.WaistDepth / 2, chestFlat = r.ChestWidth / r.ChestDepth, hipFlat = r.HipWidth / r.WaistDepth;
         Vector3 back = a.HipMiddle, front = a.ChestMiddle;
@@ -54,25 +55,8 @@ internal static class ReptileFlesh
             new(neck2, head, joint, second, hs * 0.7f),
         ];
 
-        // Head: the skull, a wedge down to the snout, and the upper jaw above the line of the mouth.
-        var (hinge, lip) = a.Mouth;
-        float mt = r.MuzzleThickness, tip = mt * r.MuzzleTaper, reach = hs * 0.7f + r.MuzzleLength, snout = r.SnoutWidth;
-        f.Add(Part.Head, a.HeadPoint(0, 0, -hs * 0.15f), hs * 0.92f, a.HeadPoint(0, -hs * 0.02f, hs * 0.35f), hs * 0.84f, wide, 0.04f, head, head);
-        f.Add(Part.Head, a.HeadPoint(0, -hs * 0.02f, hs * 0.35f), hs * 0.82f, a.HeadPoint(0, lip + mt * 0.7f, MathF.Min(reach * 0.75f, hs * (0.8f + 0.9f * (1 - r.Brow)))), mt, (wide + snout) / 2, 0.04f, head, head);
-        f.Add(Part.Muzzle, a.HeadPoint(0, lip + mt * 0.62f, hs * 0.55f), mt, a.HeadPoint(0, lip + tip * 0.62f, reach - tip * MathF.Min(1, snout)), tip, snout, 0.03f, head, head);
-        if (r.Nostrils > 0.05f) f.Ball(Part.Muzzle, a.HeadPoint(tip * 0.12f, lip + tip * 1.05f, reach - tip * 1.0f), tip * (0.45f + 0.35f * r.Nostrils), 1.2f, 0.02f, head);
-        // The corners of the jaw.
-        f.Ball(Part.Head, a.HeadPoint(hs * wide * 0.52f, -hs * 0.30f, -hs * 0.35f), hs * (0.38f + 0.34f * r.Cheeks), 0.9f, 0.05f, head);
-        var (eye, eyeR, _) = a.EyeSpot;
-        f.Ball(Part.Head, eye, eyeR, 1, 0.02f + 0.02f * (1 - r.EyesHigh), head);
-        if (r.Casque > 0.01f)
-        {
-            // A helmet: a thin keel from the brow to a point behind the head.
-            float high = hs * r.Casque;
-            f.Add(Part.Head, a.HeadPoint(0, hs * 0.55f, hs * 0.30f), hs * 0.30f, a.HeadPoint(0, hs * 0.55f + high, -hs * 0.95f), hs * 0.20f, 0.62f, 0.06f, head, head);
-            f.Add(Part.Head, a.HeadPoint(0, hs * 0.55f + high, -hs * 0.95f), hs * 0.20f, a.HeadPoint(0, 0, -hs * 0.75f), hs * 0.55f, 0.62f, 0.06f, head, head);
-        }
-        f.CutMouth(a.HeadPoint(0, lip, hinge), a.HeadForward, a.HeadUp, hs * 2.5f);
+        Head(a, f);
+        float lip = a.Mouth.Height;
         if (r.Dewlap > 0.01f)
         {
             // Hangs under the throat like a flag.
@@ -93,5 +77,75 @@ internal static class ReptileFlesh
             f.Add(Part.Foot, wrist - Vector3.UnitY * fs * 0.12f, MathF.Max(0.014f, fs * 0.46f), knuckles + Vector3.UnitY * fs * 0.06f, MathF.Max(0.014f, fs * 0.34f), 1.25f, 0.02f, leg.Shank, leg.Foot);
         }
         return f;
+    }
+
+    /// <summary>The skull, a wedge down to the snout, and the upper jaw above the line of the mouth.</summary>
+    private static void Head(Anatomy a, Field f)
+    {
+        var r = a.Recipe;
+        int head = a["Head"];
+        float hs = r.HeadSize, wide = r.HeadFlat;
+        var (hinge, lip) = a.Mouth;
+        float mt = r.MuzzleThickness, tip = mt * r.MuzzleTaper, reach = hs * 0.7f + r.MuzzleLength, snout = r.SnoutWidth;
+        f.Add(Part.Head, a.HeadPoint(0, 0, -hs * 0.15f), hs * 0.92f, a.HeadPoint(0, -hs * 0.02f, hs * 0.35f), hs * 0.84f, wide, 0.04f, head, head);
+        f.Add(Part.Head, a.HeadPoint(0, -hs * 0.02f, hs * 0.35f), hs * 0.82f, a.HeadPoint(0, lip + mt * 0.7f, MathF.Min(reach * 0.75f, hs * (0.8f + 0.9f * (1 - r.Brow)))), mt, (wide + snout) / 2, 0.04f, head, head);
+        f.Add(Part.Muzzle, a.HeadPoint(0, lip + mt * 0.62f, hs * 0.55f), mt, a.HeadPoint(0, lip + tip * 0.62f, reach - tip * MathF.Min(1, snout)), tip, snout, 0.03f, head, head);
+        if (r.Nostrils > 0.05f) f.Ball(Part.Muzzle, a.HeadPoint(tip * 0.12f, lip + tip * 1.05f, reach - tip * 1.0f), tip * (0.45f + 0.35f * r.Nostrils), 1.2f, 0.02f, head);
+        // The corners of the jaw.
+        f.Ball(Part.Head, a.HeadPoint(hs * wide * 0.52f, -hs * (a.Snake ? 0.16f : 0.30f), -hs * 0.35f), hs * (0.38f + 0.34f * r.Cheeks), 0.9f, 0.05f, head);
+        var (eye, eyeR, _) = a.EyeSpot;
+        f.Ball(Part.Head, eye, eyeR, 1, 0.02f + 0.02f * (1 - r.EyesHigh), head);
+        if (r.Casque > 0.01f)
+        {
+            // A helmet: a thin keel from the brow to a point behind the head.
+            float high = hs * r.Casque;
+            f.Add(Part.Head, a.HeadPoint(0, hs * 0.55f, hs * 0.30f), hs * 0.30f, a.HeadPoint(0, hs * 0.55f + high, -hs * 0.95f), hs * 0.20f, 0.62f, 0.06f, head, head);
+            f.Add(Part.Head, a.HeadPoint(0, hs * 0.55f + high, -hs * 0.95f), hs * 0.20f, a.HeadPoint(0, 0, -hs * 0.75f), hs * 0.55f, 0.62f, 0.06f, head, head);
+        }
+        f.CutMouth(a.HeadPoint(0, lip + (a.Snake ? 0.0035f : 0), hinge), a.HeadForward, a.HeadUp, hs * 2.5f);
+    }
+
+    /// <summary>One cone from the middle of each bone to the middle of the next, a head, and a hood as flat as a leaf.</summary>
+    private static void Snake(Anatomy a, Field f)
+    {
+        var r = a.Recipe;
+        var joints = a.CoilJoints;
+        int count = a.Coils.Count;
+        Vector3 Middle(int k) => a.SnakePoint(a.Along((joints[k].Z + joints[k + 1].Z) / 2));
+        Piece(joints[0], Middle(0), a["Head"], a.Coils[0]);
+        for (int k = 0; k + 1 < count; k++) Piece(Middle(k), Middle(k + 1), a.Coils[k], a.Coils[k + 1]);
+        Piece(Middle(count - 1), joints[count], a.Coils[^1], a.Coils[^1]);
+        Head(a, f);
+        if (r.BrowRidge > 0.02f)
+        {
+            // A scale like a frown over each eye.
+            var (eye, size, _) = a.EyeSpot;
+            var over = eye + a.HeadUp * size * 0.62f + Vector3.UnitX * size * 0.12f;
+            f.Add(Part.Head, over - a.HeadForward * size * 0.9f, size * 0.50f * r.BrowRidge, over + a.HeadForward * size * 1.0f - a.HeadUp * size * 0.35f, size * 0.32f * r.BrowRidge, 1.1f, 0.012f, a["Head"], a["Head"]);
+        }
+        if (r.Hood <= 0.02f) return;
+        // Four strands on each side, as far apart as the hood is wide there, melted into a sheet.
+        const int pieces = 9, strands = 4;
+        const float thick = 0.024f;
+        float from = joints[Anatomy.HoodBones].Z, to = joints[0].Z;
+        for (int i = 0; i < pieces; i++)
+            for (int s = 1; s <= strands; s++)
+            {
+                Vector3 p = At(i / (float)pieces, s / (float)strands), q = At((i + 1f) / pieces, s / (float)strands);
+                f.Add(Part.Neck, p, thick, q, thick, 1, 0.045f, a.Coils[1], a.Coils[1]);
+            }
+        Vector3 At(float t, float share)
+        {
+            float z = from + (to - from) * t;
+            return a.SnakePoint(a.Along(z)) + Vector3.UnitY * r.NeckThickness * 0.10f + Vector3.UnitX * MathF.Max(0, a.HoodWidth(z) - thick) * share;
+        }
+
+        // The skin between two middles changes hands evenly, so it bends evenly.
+        void Piece(Vector3 p, Vector3 q, int from, int to)
+        {
+            float u0 = a.Along(p.Z), u1 = a.Along(q.Z);
+            Part part = u0 < 0.08f ? Part.Neck : Part.Torso;
+            f.Add(part, p, a.SnakeRadius(u0), q, a.SnakeRadius(u1), a.SnakeFlat((u0 + u1) / 2), 0.012f, from, to);
+        }
     }
 }

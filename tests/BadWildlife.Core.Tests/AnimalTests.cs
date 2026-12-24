@@ -67,7 +67,8 @@ public class AnimalTests
         recipe.Individuality = 0;
         var (min, max) = Animal.Preview(recipe).Lods[0].Mesh.Bounds();
         Assert.InRange(min.Y, -0.03f * recipe.Size, 0.03f * recipe.Size);
-        if (recipe.Body == BodyKind.Reptile) Assert.InRange(max.Z - min.Z, recipe.Size * 1.5f, recipe.Size * 5); // sized by the trunk, not by the shoulders
+        if (recipe.Body == BodyKind.Snake) Assert.InRange(max.Z - min.Z, recipe.Size * 0.98f, recipe.Size * 1.12f); // its whole length; a rattle comes on top
+        else if (recipe.Body == BodyKind.Reptile) Assert.InRange(max.Z - min.Z, recipe.Size * 1.5f, recipe.Size * 5); // sized by the trunk, not by the shoulders
         else Assert.True(max.Y > recipe.Size * 0.95f);
         Assert.Equal(-min.X, max.X, 0.02f * recipe.Size); // both sides match
     }
@@ -470,7 +471,7 @@ public class AnimalTests
         {
             var recipe = Species.Get(species);
             recipe.Youth = youth;
-            Assert.All(youth > 0 || species is not ("Wolf" or "Cow" or "Rabbit" or "Elephant" or "Goose" or "Eagle" or "Iguana" or "Frilled lizard") ? [recipe.Attack] : Motion.Attacks(recipe).Prepend(recipe.Attack).Distinct(), kind =>
+            Assert.All(youth > 0 || species is not ("Wolf" or "Cow" or "Rabbit" or "Elephant" or "Goose" or "Eagle" or "Iguana" or "Frilled lizard" or "Rattlesnake") ? [recipe.Attack] : Motion.Attacks(recipe).Prepend(recipe.Attack).Distinct(), kind =>
             {
                 recipe.Attack = kind;
                 CheckAttack(Animal.Generate(recipe), $"{kind} at youth {youth}");
@@ -543,6 +544,8 @@ public class AnimalTests
             var palette = Motion.Palette(animal, eat, eat.Duration * i / 60);
             // An elephant's nose is the tip of its trunk.
             var nose = animal.Individual.Trumpets ? Vector3.Transform(a.TrunkPoint(1) * size, palette[a["Trunk6"]]) : Vector3.Transform(a.Nose * size, palette[a["Head"]]);
+            // A snake eats with its mouth wide open: the tip of its lower jaw goes down, and the nose stays up.
+            if (a.Snake) nose = Vector3.Transform(a.HeadPoint(0, a.Mouth.Height, a.Recipe.HeadSize * 0.7f + a.Recipe.MuzzleLength) * size, palette[a["Jaw"]]);
             nearest = MathF.Min(nearest, nose.Y / size);
             Assert.True(animal.Lods[0].Mesh.Skinned(palette).Bounds().Min.Y > -0.04f * size, $"sinks into the ground at {i / 60f:0.00}");
         }
@@ -718,7 +721,89 @@ public class AnimalTests
         });
     }
 
-    public static TheoryData<string> ReptileNames => [.. Species.All.Where(s => s.Body == BodyKind.Reptile).Select(s => s.Species)];
+    public static TheoryData<string> ReptileNames => [.. Species.All.Where(s => s.Body is BodyKind.Reptile or BodyKind.Snake).Select(s => s.Species)];
+
+    // ---------------------------------------------------------------- snakes
+
+    public static TheoryData<string> SnakeNames => [.. Species.All.Where(s => s.Body == BodyKind.Snake).Select(s => s.Species)];
+
+    /// <summary>A slithering body follows its own track: every part moves the way it points, never sideways.</summary>
+    [Theory, MemberData(nameof(SnakeNames))]
+    public void SnakesDoNotSlideSideways(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        var a = animal.Anatomy;
+        float size = animal.Individual.Size;
+        foreach (string name in new[] { "Walk", "Run" })
+        {
+            var clip = Clip(animal, name);
+            const int steps = 60;
+            float dt = clip.Duration / steps, slip = 0, travel = 0, still = float.MaxValue;
+            for (int i = 0; i < steps; i++)
+            {
+                var (before, after) = (Motion.Palette(animal, clip, i * dt), Motion.Palette(animal, clip, (i + 1) * dt));
+                for (int k = 4; k < a.Coils.Count; k++) // the front is carried
+                {
+                    int bone = a.Coils[k];
+                    var middle = (a.CoilJoints[k] + a.CoilJoints[k + 1]) / 2 * size;
+                    var moved = Vector3.Transform(middle, after[bone]) - Vector3.Transform(middle, before[bone]) + Vector3.UnitZ * clip.Speed * dt;
+                    var ahead = Vector3.TransformNormal(Vector3.UnitZ, before[bone]);
+                    slip += MathF.Abs(moved.X * ahead.Z - moved.Z * ahead.X);
+                    travel += moved.Length();
+                    still = MathF.Min(still, moved.Length() / (clip.Speed * dt));
+                }
+            }
+            if (animal.Recipe.Gait == GaitKind.Sidewind) Assert.True(still < 0.05f, $"{name}: nothing lies still, {still:0.00}");
+            else Assert.True(slip < 0.08f * travel, $"{name}: {slip / travel:0.00} of the way is sideways");
+        }
+    }
+
+    [Theory, MemberData(nameof(SnakeNames))]
+    public void StrikesReachAheadWithOpenJaws(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        var clip = Clip(animal, "Attack");
+        float hit = clip.Contact!.Value, size = animal.Individual.Size;
+        // From where it drew back to, in shares of its own length.
+        float back = Enumerable.Range(0, 20).Min(i => Nose(hit * i / 20).Z), reach = (Nose(hit).Z - back) / animal.Recipe.Size;
+        Assert.True(reach > 0.12f, $"only {reach:0.000} of its length");
+        Assert.True(clip.Frames.Max(f => 2 * MathF.Acos(MathF.Min(1, MathF.Abs(f.Rotations[animal.Anatomy["Jaw"]].W)))) > 0.6f);
+        Assert.Equal(animal.Individual.Fangs > 0.005f, animal.Anatomy.Find("Fangs") >= 0);
+
+        Vector3 Nose(float time) => Vector3.Transform(animal.Anatomy.Nose * size, Motion.Palette(animal, clip, time)[animal.Anatomy["Head"]]);
+    }
+
+    [Fact]
+    public void CobrasFoldTheirHoodsToSlither()
+    {
+        var cobra = Animal.Generate(Species.Get("Cobra"));
+        float open = Wide("Attack", Clip(cobra, "Attack").Contact!.Value), shut = Wide("Walk", 0);
+        Assert.True(open > shut * 1.8f, $"{open:0.00} open, {shut:0.00} folded");
+
+        // Between the outermost points of the skin around the neck, across the neck.
+        float Wide(string name, float time)
+        {
+            var a = cobra.Anatomy;
+            var mesh = cobra.Lods[0].Mesh;
+            var posed = mesh.Skinned(Motion.Palette(cobra, Clip(cobra, name), time));
+            int left = Far(1), right = Far(-1);
+            return Vector3.Distance(posed.Vertices[left].Position, posed.Vertices[right].Position);
+            int Far(int side) => Enumerable.Range(0, mesh.Vertices.Length).Where(i => mesh.Vertices[i].Position.Z > a.ShoulderZ * cobra.Individual.Size).MaxBy(i => mesh.Vertices[i].Position.X * side);
+        }
+    }
+
+    [Theory, MemberData(nameof(SnakeNames))]
+    public void EverySnakeVarietyWorks(string species)
+    {
+        var recipe = Species.Get(species);
+        foreach (string variety in Varieties.Of(recipe))
+        {
+            Varieties.Choose(recipe, variety);
+            var animal = Animal.Generate(recipe);
+            Assert.InRange(animal.Lods[0].TriangleCount, recipe.TriangleBudget * 0.95, recipe.TriangleBudget);
+            foreach (var lod in animal.Lods) CheckLevel(lod, animal.Anatomy.Bones.Count);
+        }
+    }
 
     [Fact]
     public void SlidersOnlyShowUpWhereTheyDoSomething()

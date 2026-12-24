@@ -435,17 +435,18 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
     }
 
     /// <summary>A bent, tapering cone through the given points, attached to the head.</summary>
-    private void Limb(Vector3[] path, float radiusStart, float radiusEnd, int sides, Vector3 start, Vector3 end)
+    private void Limb(Vector3[] path, float radiusStart, float radiusEnd, int sides, Vector3 start, Vector3 end, uint? bone = null)
     {
+        uint on = bone ?? _head;
         var rings = new List<Ring>();
         for (int i = 0; i < path.Length - 1; i++)
         {
             var axis = Vector3.Normalize(path[i + 1] - path[Math.Max(i - 1, 0)]);
             var right = Vector3.Normalize(Vector3.Cross(MathF.Abs(axis.Z) < 0.8f ? Vector3.UnitZ : Vector3.UnitY, axis));
             float radius = radiusStart + (radiusEnd - radiusStart) * i / (path.Length - 1);
-            rings.Add(new Ring(path[i], right * radius, Vector3.Cross(axis, right) * radius, _head, Whole));
+            rings.Add(new Ring(path[i], right * radius, Vector3.Cross(axis, right) * radius, on, Whole));
         }
-        Tube(rings, sides, (s, _) => Vector3.Lerp(start, end, s / (float)rings.Count), path[^1], end, _head, Whole);
+        Tube(rings, sides, (s, _) => Vector3.Lerp(start, end, s / (float)rings.Count), path[^1], end, on, Whole);
     }
 
     /// <summary>Joins rings and closes the far end in a point. The near end is open: it is always buried in the body.</summary>

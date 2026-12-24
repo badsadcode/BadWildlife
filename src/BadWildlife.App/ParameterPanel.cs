@@ -11,14 +11,14 @@ namespace BadWildlife.App;
 public sealed class ParameterPanel : StackPanel
 {
     private const string LockIcon = "M4 6V4a4 4 0 0 1 8 0v2h1v9H3V6h1zm2 0h4V4a2 2 0 0 0-4 0v2z";
-    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Reptile", "Head", "Colours"];
+    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Reptile", "Snake", "Head", "Colours"];
 
     private readonly List<Action<AnimalRecipe>> _refresh = [];
     private bool _updating;
 
     public void Bind(EditorSession session)
     {
-        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group).OrderBy(g => g.Key switch { "Animal" => 0, "Body" => 1, "Reptile" => 2, _ => 3 }))
+        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group).OrderBy(g => g.Key switch { "Animal" => 0, "Body" => 1, "Reptile" or "Snake" => 2, _ => 3 }))
         {
             var rows = new StackPanel();
             if (group.Key == "Animal") { rows.Children.Add(SeedRow(session)); rows.Children.Add(AttackRow(session)); }
@@ -147,11 +147,11 @@ public sealed class ParameterPanel : StackPanel
 
     private IEnumerable<Control> ColorRows(EditorSession session)
     {
-        const BodyKind beast = BodyKind.Beast, bird = BodyKind.Bird, reptile = BodyKind.Reptile;
+        const BodyKind beast = BodyKind.Beast, bird = BodyKind.Bird, reptile = BodyKind.Reptile, snake = BodyKind.Snake;
         yield return Row("Coat", r => r.CoatColor, (r, c) => r.CoatColor = c);
         yield return Row("Back", r => r.BackColor, (r, c) => r.BackColor = c);
         yield return Row("Belly", r => r.BellyColor, (r, c) => r.BellyColor = c);
-        yield return Row("Legs", r => r.LegColor, (r, c) => r.LegColor = c);
+        yield return Row("Legs", r => r.LegColor, (r, c) => r.LegColor = c, not: snake);
         yield return Row("Muzzle, bare face", r => r.MuzzleColor, (r, c) => r.MuzzleColor = c);
         yield return Row("Head", r => r.HeadColor, (r, c) => r.HeadColor = c, bird);
         yield return Row("Neck", r => r.NeckColor, (r, c) => r.NeckColor = c, bird);
@@ -175,9 +175,14 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Stripes", r => r.StripeColor, (r, c) => r.StripeColor = c, beast);
         yield return Row("Speckle, stripe", r => r.StripeColor, (r, c) => r.StripeColor = c, bird);
         yield return Row("Stripes, spots", r => r.StripeColor, (r, c) => r.StripeColor = c, reptile);
+        yield return Row("Markings", r => r.StripeColor, (r, c) => r.StripeColor = c, snake);
+        yield return Row("Marking's edge", r => r.EdgeColor, (r, c) => r.EdgeColor = c, snake);
         yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, reptile);
+        yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, snake);
         yield return Row("Mouth", r => r.MouthColor, (r, c) => r.MouthColor = c, reptile);
+        yield return Row("Mouth", r => r.MouthColor, (r, c) => r.MouthColor = c, snake);
         yield return Row("Tongue", r => r.TongueColor, (r, c) => r.TongueColor = c, reptile);
+        yield return Row("Tongue", r => r.TongueColor, (r, c) => r.TongueColor = c, snake);
         yield return Row("Frill", r => r.FrillColor, (r, c) => r.FrillColor = c, reptile);
         yield return Row("Patches", r => r.PatchColor, (r, c) => r.PatchColor = c);
         yield return Row("Blaze, neck ring", r => r.BlazeColor, (r, c) => r.BlazeColor = c);
@@ -186,7 +191,7 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Wing tips, fingers", r => r.WingsTipColor, (r, c) => r.WingsTipColor = c, beast);
         yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c, beast);
 
-        Control Row(string label, Func<AnimalRecipe, string> get, Action<AnimalRecipe, string> set, BodyKind? only = null)
+        Control Row(string label, Func<AnimalRecipe, string> get, Action<AnimalRecipe, string> set, BodyKind? only = null, BodyKind? not = null)
         {
             var picker = new ColorPicker { IsAlphaEnabled = false, HorizontalAlignment = HorizontalAlignment.Left };
             picker.ColorChanged += (_, e) =>
@@ -194,7 +199,7 @@ public sealed class ParameterPanel : StackPanel
                 if (!_updating) session.Edit("color." + label, r => { Varieties.Write(r); set(r, $"#{e.NewColor.R:X2}{e.NewColor.G:X2}{e.NewColor.B:X2}"); });
             };
             var row = Layout(label, picker, null, null);
-            _refresh.Add(r => { picker.Color = Color.Parse(get(r)); row.IsVisible = only is null || only == r.Body; });
+            _refresh.Add(r => { picker.Color = Color.Parse(get(r)); row.IsVisible = (only is null || only == r.Body) && not != r.Body; });
             return row;
         }
     }

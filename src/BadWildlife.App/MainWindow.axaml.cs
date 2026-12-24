@@ -153,7 +153,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private static Core.Image Thumbnail(AnimalRecipe recipe) => Rasterizer.Draw(Animal.Preview(recipe).Lods[0], 128);
+    private static Core.Image Thumbnail(AnimalRecipe recipe) => Rasterizer.Draw(Animal.Preview(recipe).Portrait, 128);
 
     private static WriteableBitmap ToBitmap(Core.Image image)
     {

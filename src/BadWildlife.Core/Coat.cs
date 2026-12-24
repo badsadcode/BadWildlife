@@ -43,7 +43,7 @@ public sealed class Coat
         float t = (far - 0.95f) / 2.6f + below * 0.16f + (_r.ManeDark - 0.5f) * 0.8f + Noise(p * 9) * 0.22f * _r.ManeWild;
         return Vector3.Lerp(Vector3.Lerp(_mane, _maneMiddle, Smooth(0, 0.5f, t)), Hair, Smooth(0.45f, 1, t)) * _tint;
     }
-    private readonly Vector3 _blaze, _patch, _wool, _stripe;
+    private readonly Vector3 _blaze, _patch, _wool, _stripe, _edge;
     private readonly Vector3 _headColor, _neckColor, _breast;
     private readonly float _spread;
     private readonly float _neckLength;
@@ -57,7 +57,7 @@ public sealed class Coat
         (_leg, _muzzle, _tailTip) = (Geo.Color(_r.LegColor), Geo.Color(_r.MuzzleColor), Geo.Color(_r.TailTipColor));
         (InnerEar, Nose, Eye, Horn, Foot) = (Geo.Color(_r.InnerEarColor), Geo.Color(_r.NoseColor), Geo.Color(_r.EyeColor), Geo.Color(_r.HornColor), Geo.Color(_r.FootColor));
         (Hair, _blaze, _patch, _wool) = (Geo.Color(_r.HairColor), Geo.Color(_r.BlazeColor), Geo.Color(_r.PatchColor), Geo.Color(_r.WoolColor));
-        _stripe = Geo.Color(_r.StripeColor);
+        (_stripe, _edge) = (Geo.Color(_r.StripeColor), Geo.Color(_r.EdgeColor));
         (Spike, Wings, WingsTip) = (Geo.Color(_r.SpikeColor), Geo.Color(_r.WingsColor), Geo.Color(_r.WingsTipColor));
         (_mane, _maneMiddle) = (Geo.Color(_r.ManeColor), Geo.Color(_r.ManeMiddleColor));
         _neckLength = Vector3.Distance(_a[_a["Head"]], _a[_a["Neck"]]);
@@ -69,20 +69,24 @@ public sealed class Coat
     }
 
     /// <summary>Patches are the only marking that differs between left and right.</summary>
-    public bool Lopsided => _r.Patches > 0.01f && !Striped && !Netted && !Spotted;
+    public bool Lopsided => _r.Patches > 0.01f && !Striped && !Netted && !Spotted && !Scaled || _a.Snake && _r.Zigzag > 0.01f;
     /// <summary>Whether the marking is too fine for the farthest level of detail.</summary>
-    public bool Fine => Striped || Netted || Spotted;
+    public bool Fine => Striped || Netted || Spotted || Scaled;
     /// <summary>A few big spots look like dirt, so the farthest level has none.</summary>
     private bool Spotted => _spread == 1 && _r.Spots > 0.01f && !Striped && !Netted;
     private bool Striped => _r.Stripes > 0.01f;
+    private bool Scaled => _a.Snake && (_r.Diamonds > 0.01f || _r.Zigzag > 0.01f || _r.Lines > 0.01f || _r.HoodMark > 0.01f && _r.Hood > 0.02f);
+    /// <summary>Whether markings have a border in a third colour, see <see cref="Edge"/>.</summary>
+    public bool Edged => _a.Snake && _r.MarkEdge > 0.01f && _r.Zigzag <= 0.01f && (_r.Diamonds > 0.01f || _r.Lines > 0.01f || Striped);
     private bool Netted => _r.Net > 0.01f;
     /// <summary>Whether the coat has a marking with a sharp outline, see <see cref="Mark"/>.</summary>
-    public bool Marked => Striped || Netted || Spotted || _r.Patches > 0.01f || _r.Belt > 0.01f;
+    public bool Marked => Scaled || Striped || Netted || Spotted || _r.Patches > 0.01f || _r.Belt > 0.01f;
 
     /// <summary>Above 0 inside a stripe, patch or line of the net, below 0 outside, and 0 on its outline.</summary>
     public float Mark(Vector3 p, ReadOnlySpan<float> parts, bool right = false)
     {
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
+        if (Scaled) return SnakeMark(p, right) - 2.5f * head;
         if (Striped)
         {
             // Stripes cross the direction this runs in: forwards over the body, on up the neck and face, and down the legs.
@@ -144,15 +148,44 @@ public sealed class Coat
         return MathF.Max(belt, Noise(at) + 0.30f * Noise(at * 2.3f) - 2 * head - 0.62f + 1.24f * _r.Patches); // never on the head, which has its own markings
     }
 
+    /// <summary>How far outside a marking its border still reaches, in the units of <see cref="Mark"/>.</summary>
+    public float Edge => _r.MarkEdge * (Scaled ? 0.16f : 1.1f);
+
+    /// <summary>Diamonds, a zigzag or lines along the back, and the spectacles on a hood.</summary>
+    private float SnakeMark(Vector3 p, bool right)
+    {
+        float along = _a.Along(p.Z), period = _r.StripeSize * _spread;
+        var middle = _a.SnakePoint(along);
+        // Around the body: 0 on the back, 1 on the belly.
+        float around = MathF.Atan2(MathF.Abs(p.X) / _a.SnakeFlat(along), p.Y - middle.Y) / MathF.PI;
+        float run = p.Z / period + 0.13f * Noise(p * 2.3f) * _r.StripeWild;
+        float wave = 1 - 2 * MathF.Abs(run - MathF.Floor(run) - 0.5f) * 2, mark = -1; // -1 to 1, in straight lines
+        if (_r.Diamonds > 0.01f) mark = MathF.Max(mark, _r.Diamonds * (0.29f + 0.29f * wave) - around + 0.02f);
+        if (_r.Zigzag > 0.01f) mark = MathF.Max(mark, 0.05f + 0.10f * _r.Zigzag - MathF.Abs((right ? -around : around) - wave * 0.13f));
+        if (_r.Lines > 0.01f) mark = MathF.Max(mark, 0.03f + 0.10f * _r.Lines - MathF.Min(around, MathF.Abs(around - 0.36f)));
+        if (_a.HoodWidth(p.Z) > _r.NeckThickness * 1.2f) mark = MathF.Min(mark, -1); // plain, or the marks would be drawn wide
+        if (_r.HoodMark > 0.01f && _r.Hood > 0.02f && p.Y > middle.Y)
+        {
+            // Two rings joined by a bow: the spectacles.
+            float size = _r.Hood * 0.30f, z = _a.ShoulderZ + _r.NeckLength * 0.34f;
+            var q = new Vector2(MathF.Abs(p.X) - _r.Hood * 0.44f, p.Z - z) / size;
+            float ring = 0.26f * _r.HoodMark - MathF.Abs(q.Length() - 0.72f);
+            var b = new Vector2(p.X, p.Z - z + size * 0.4f) / (_r.Hood * 0.44f);
+            float bow = p.Z < z - size * 0.5f ? 0.15f * _r.HoodMark - MathF.Abs(b.Length() - 0.85f) : -1;
+            mark = MathF.Max(mark, MathF.Max(ring, bow));
+        }
+        return mark;
+    }
+
     /// <summary>Markings only: what the simplifier should preserve.</summary>
     /// <param name="p">A point on the left half.</param>
     /// <param name="right">Asks for the matching point on the right instead.</param>
     /// <param name="inside">Whether to colour it as inside a marking; if left out, the point itself decides.</param>
-    public Vector3 Pattern(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool right = false, bool? inside = null)
+    public Vector3 Pattern(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool right = false, bool? inside = null, bool border = false)
     {
         bool mark = Marked && (inside ?? Mark(p, parts, right) > 0);
         if (_a.Bird) return Plumage(p, n, parts, mark);
-        if (_a.Reptile) return Scales(p, n, parts, mark);
+        if (_a.Reptile) return Scales(p, n, parts, mark, border);
         float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
         float along = Math.Clamp((p.Z - _a.HipZ) / _r.BodyLength, 0, 1);
@@ -250,7 +283,7 @@ public sealed class Coat
     public Vector3 Tongue => Geo.Color(_r.TongueColor);
     public Vector3 Frill => Geo.Color(_r.FrillColor);
 
-    private Vector3 Scales(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool mark)
+    private Vector3 Scales(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool mark, bool edge)
     {
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
         // The belly's colour reaches up the sides as far as asked for.
@@ -258,9 +291,13 @@ public sealed class Coat
         var c = Vector3.Lerp(_coat, _back, Smooth(1.05f - _r.BackStripe * 0.6f, 1.15f - _r.BackStripe * 0.35f, height) * (1 - legs));
         c = Vector3.Lerp(c, _leg, _r.SockHeight * legs);
         if (_r.FaceMask > 0) c = Vector3.Lerp(c, _muzzle, head * Smooth(1.0f - 1.3f * _r.FaceMask, 1.35f - 1.3f * _r.FaceMask, Vector3.Dot(p - _a.Skull, _a.HeadForward) / (_r.HeadSize + _r.MuzzleLength)));
-        if (mark) c = Striped || Spotted || Netted ? _stripe : _patch;
+        if (mark) c = Striped || Spotted || Netted || Scaled ? _stripe : _patch;
+        else if (edge) c = _edge;
         if (_r.BellyHeight > 0) c = Vector3.Lerp(c, _belly, Smooth(line + 0.12f, line - 0.08f, height));
         if (_r.TailTip > 0) c = Vector3.Lerp(c, _tailTip, Smooth(1 - _r.TailTip - 0.06f, 1 - _r.TailTip + 0.06f, (_a.TailRoot.Z - p.Z) / _r.TailLength) * parts[(int)Part.Torso]);
+        if (_a.Snake && _r.NeckRing > 0.01f) c = Vector3.Lerp(c, _blaze, Smooth(0.013f + 0.03f * _r.NeckRing, 0.005f + 0.03f * _r.NeckRing, MathF.Abs(_a.Along(p.Z) - 0.022f)) * Smooth(0.1f, 0.3f, height));
+        // The front of an open hood is pale.
+        if (_a.Snake && _a.HoodWidth(p.Z) > _r.NeckThickness) c = Vector3.Lerp(c, _belly, Smooth(0.1f, -0.4f, n.Y));
         return c * _tint;
     }
 

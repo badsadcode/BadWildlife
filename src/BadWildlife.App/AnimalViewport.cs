@@ -36,7 +36,16 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
     /// <summary>-1 shows every level side by side.</summary>
     public int Lod { get => _lod; set { bool reframe = (_lod < 0) != (value < 0); _lod = value; if (reframe) Frame(); RequestNextFrameRendering(); } }
     /// <summary>Name of the clip to play; anything unknown shows the rest pose.</summary>
-    public string Playing { get => _clip; set { _clip = value; _time = 0; RequestNextFrameRendering(); } }
+    public string Playing
+    {
+        get => _clip;
+        set
+        {
+            (_clip, _time) = (value, 0);
+            if (_animal?.Anatomy.Snake == true) Frame(); // coiled up it is a third as long as on its way
+            RequestNextFrameRendering();
+        }
+    }
     /// <summary>Playback speed; 0 freezes the current frame.</summary>
     public float Speed { get => _speed; set { _speed = value; RequestNextFrameRendering(); } }
 
@@ -60,11 +69,12 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
     public void Frame()
     {
         if (_animal is null) return;
-        var (min, max) = _animal.Lods[0].Bounds();
+        var clip = _animal.Anatomy.Snake ? _animal.Clips.FirstOrDefault(c => c.Name == _clip) : null;
+        var (min, max) = (clip is null ? _animal.Lods[0] : _animal.Lods[0].Skinned(Motion.Palette(_animal, clip, 0))).Bounds();
         float size = Vector3.Distance(min, max) + (_lod < 0 ? AnimalRenderer.Spacing(_animal) * (_animal.Lods.Count - 1) : 0);
         _target = new Vector3(0, (min.Y + max.Y) * 0.48f, (min.Z + max.Z) / 2);
         _distance = size * 1.75f;
-        (_yaw, _pitch) = (_lod < 0 ? 0.5f : 0.95f, 0.18f);
+        (_yaw, _pitch) = (_lod < 0 ? 0.5f : 0.95f, _animal.Anatomy.Snake ? 0.45f : 0.18f);
         RequestNextFrameRendering();
     }
 

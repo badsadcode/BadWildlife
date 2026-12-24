@@ -588,6 +588,7 @@ public static class Species
             (r.TriangleBudget, r.Mottle, r.FurShare, r.StrideLength) = (1700, 0.5f, 0.12f, 0.92f);
         }),
         .. ReptileSpecies.All,
+        .. SnakeSpecies.All,
     ];
 
     /// <summary>An African elephant; the others start from it.</summary>

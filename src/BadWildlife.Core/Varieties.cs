@@ -107,6 +107,136 @@ public static class Varieties
                 (r.StripeColor, r.Stripes, r.HornColor) = ("#3E6338", 0.28f, "#8A7448");
             }),
         ],
+        ["Cobra"] =
+        [
+            ("Indian", _ => { }),
+            ("King", r =>
+            {
+                // The longest venomous snake there is, with a narrow hood and no spectacles.
+                (r.Size, r.HoodMark, r.Hood, r.ChestDepth, r.ChestWidth, r.HeadSize) = (3.8f, 0, 0.16f, 0.140f, 0.145f, 0.076f);
+                Scales(r, "#6B6A42", "#5A5937", "#DCCB8E", "#857E4E", "#C9BE86");
+                (r.Stripes, r.StripeSize, r.StripeWild) = (0.14f, 0.30f, 0.15f);
+            }),
+            ("Black", r => { Scales(r, "#24211F", "#1A1817", "#5A5148", "#2A2624", "#1A1817"); (r.HoodMark, r.EyeColor) = (0, "#6E3A1C"); }),
+            ("Red", r => { Scales(r, "#B4532E", "#9E4426", "#E7B48A", "#BE6238", "#5A2414"); (r.HoodMark, r.Size) = (0, 1.1f); }),
+            ("Albino", r =>
+            {
+                Scales(r, "#F0DDA8", "#EBCF86", "#FBF3E0", "#F3E2B8", "#FFFFFF");
+                (r.EyeColor, r.Mottle) = ("#C2404A", 0.1f);
+            }),
+        ],
+        ["Rattlesnake"] =
+        [
+            ("Diamondback", _ => { }),
+            ("Timber", r =>
+            {
+                Scales(r, "#B79A5A", "#A98B4C", "#DCCB96", "#A9925C", "#231C16");
+                (r.Diamonds, r.Stripes, r.StripeSize, r.StripeWild, r.MarkEdge) = (0, 0.36f, 0.26f, 0.35f, 0);
+            }),
+            ("Mojave", r => { Scales(r, "#8E9468", "#7F865C", "#DDD9B4", "#959B70", "#4E5236"); (r.EdgeColor, r.Size) = ("#D8D8AE", 1.0f); }),
+        ],
+        ["Viper"] =
+        [
+            ("Adder", _ => { }),
+            ("Red", r => { Scales(r, "#A9643C", "#B06C42", "#6E4A34", "#A9643C", "#4A2012"); r.EyeColor = "#D8702E"; }),
+            ("Black", r => { Scales(r, "#1C1B1E", "#161518", "#28262A", "#1C1B1E", "#0C0B0D"); r.EyeColor = "#C4391C"; }),
+        ],
+        ["Bush viper"] =
+        [
+            ("Green", _ => { }),
+            ("Blue", r => { Scales(r, "#2F6FB8", "#255C9E", "#9FC4DC", "#3A7CC2", "#1B3E70"); r.SpikeColor = "#6FB0E0"; }),
+            ("Yellow", r => { Scales(r, "#E0B52C", "#D09F22", "#F1E0A0", "#E6C04A", "#8A5A18"); r.SpikeColor = "#F4DC78"; }),
+            ("Red", r => { Scales(r, "#B8371F", "#9C2C1A", "#E0A070", "#C24A2C", "#5A160E"); r.SpikeColor = "#E8763C"; }),
+        ],
+        ["Pit viper"] =
+        [
+            ("Blue", _ => { }),
+            ("Green", r => { Scales(r, "#4FA02E", "#3F8A28", "#D9E29A", "#5BAE36", "#2A5E1C"); r.EyeColor = "#C9502A"; }),
+            ("Eyelash", r =>
+            {
+                // Golden, with a row of scales like lashes over its eyes.
+                Scales(r, "#EBB92A", "#E0A61E", "#F6E7AC", "#F0C64A", "#A8541E");
+                (r.HornLength, r.HornThickness, r.HornSplay, r.HornTilt, r.HornCurl, r.HornSet, r.Size, r.TailTip) = (0.040f, 0.012f, 40, 5, 0, -0.45f, 0.6f, 0);
+            }),
+        ],
+        ["Coral snake"] =
+        [
+            ("Coral", _ => { }),
+            ("Milk snake", r =>
+            {
+                // Harmless, but dressed to frighten.
+                Scales(r, "#B8321E", "#B8321E", "#B8321E", "#1C1412", "#1C1412");
+                (r.EdgeColor, r.Stripes, r.StripeSize, r.MarkEdge, r.Fangs) = ("#EFE6D2", 0.22f, 0.44f, 0.42f, 0);
+            }),
+            ("Blue", r =>
+            {
+                Scales(r, "#1E2A6B", "#1E2A6B", "#C2402A", "#D8432A", "#8FC0E8");
+                (r.Stripes, r.MarkEdge, r.Lines, r.BellyHeight, r.FaceMask, r.TailTip, r.TailTipColor) = (0, 0, 0.12f, 0.25f, 1, 0.14f, "#D8432A");
+            }),
+        ],
+        ["Mamba"] =
+        [
+            ("Black", _ => { }),
+            ("Green", r => { Scales(r, "#58B032", "#46A02A", "#C7DE86", "#62B83C", "#2C6A1C"); (r.MouthColor, r.Size) = ("#D8A6A0", 1.9f); }),
+        ],
+        ["Grass snake"] =
+        [
+            ("Grass", _ => { }),
+            ("Garter", r =>
+            {
+                Scales(r, "#2E3228", "#24271F", "#B9C08A", "#4A4E38", "#D8C65A");
+                (r.Spots, r.NeckRing, r.Lines, r.Size) = (0, 0, 0.30f, 0.75f);
+            }),
+            ("Corn", r =>
+            {
+                Scales(r, "#D98A4A", "#D07E40", "#F0E2C8", "#D88C50", "#A8321C");
+                (r.Spots, r.NeckRing, r.Diamonds, r.StripeSize, r.MarkEdge, r.EdgeColor, r.Swims, r.Size) = (0, 0, 0.62f, 0.26f, 0.30f, "#2A1812", false, 1.2f);
+            }),
+        ],
+        ["Python"] =
+        [
+            ("Burmese", _ => { }),
+            ("Ball", r =>
+            {
+                (r.Size, r.ChestDepth, r.ChestWidth, r.Coil, r.HeadSize) = (1.3f, 0.260f, 0.265f, 1, 0.090f);
+                Scales(r, "#C0935A", "#A8804A", "#EFE4CC", "#5A3F28", "#2C1E16");
+                (r.Diamonds, r.StripeSize, r.StripeWild, r.MarkEdge, r.EdgeColor) = (1, 0.36f, 1, 0.20f, "#E2BE80");
+            }),
+            ("Albino", r =>
+            {
+                Scales(r, "#F6EBCB", "#F6EBCB", "#FFFBF0", "#F7E6B8", "#F0B82E");
+                (r.EdgeColor, r.EyeColor, r.Mottle) = ("#FFF8E4", "#C8505A", 0.1f);
+            }),
+            ("Green tree", r =>
+            {
+                (r.Size, r.ChestDepth, r.ChestWidth, r.Coil) = (1.6f, 0.190f, 0.180f, 1);
+                Scales(r, "#4DB02E", "#3E9C28", "#E2E07A", "#56B836", "#F2F0DC");
+                (r.Diamonds, r.MarkEdge, r.Spots, r.SpotSize) = (0, 0, 0.42f, 0.13f);
+            }),
+        ],
+        ["Boa"] =
+        [
+            ("Red-tailed", _ => { }),
+            ("Rainbow", r =>
+            {
+                Scales(r, "#B4511E", "#A6461A", "#E4C49A", "#B85A26", "#1E1210");
+                (r.Diamonds, r.MarkEdge, r.Spots, r.SpotSize, r.TailTip, r.Size) = (0, 0, 0.50f, 0.19f, 0, 1.7f);
+            }),
+            ("Emerald", r =>
+            {
+                Scales(r, "#2E9A4A", "#26883E", "#E8E58C", "#36A452", "#EAF2E0");
+                (r.Diamonds, r.MarkEdge, r.StripeSize, r.TailTip, r.Coil, r.Size) = (0.22f, 0, 0.30f, 0, 1, 1.8f);
+            }),
+        ],
+        ["Sea snake"] =
+        [
+            ("Banded", _ => { }),
+            ("Yellow-bellied", r =>
+            {
+                Scales(r, "#1C1B1C", "#141314", "#EFC52E", "#1C1B1C", "#141314");
+                (r.Stripes, r.BellyHeight, r.FaceMask) = (0, 0.80f, 0);
+            }),
+        ],
         ["Chicken"] =
         [
             ("Brown", _ => { }),
@@ -683,6 +813,9 @@ public static class Varieties
 
     private static void Skin(AnimalRecipe r, string coat, string back, string belly, string legs, string face, string spikes) =>
         (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.SpikeColor) = (coat, back, belly, legs, face, spikes);
+
+    private static void Scales(AnimalRecipe r, string coat, string back, string belly, string face, string marks) =>
+        (r.CoatColor, r.BackColor, r.BellyColor, r.MuzzleColor, r.StripeColor) = (coat, back, belly, face, marks);
 
     /// <summary>A copy with its variety's colours written into it, and none left to choose.</summary>
     public static AnimalRecipe Settle(AnimalRecipe recipe)
