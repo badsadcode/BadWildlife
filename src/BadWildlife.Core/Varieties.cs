@@ -9,6 +9,104 @@ public static class Varieties
     /// <summary>To add one: a name and what it changes. The first is the preset's own look.</summary>
     private static readonly Dictionary<string, (string Name, Action<AnimalRecipe> Change)[]> All = new(StringComparer.OrdinalIgnoreCase)
     {
+        ["Crocodile"] =
+        [
+            ("Nile", _ => { }),
+            ("Saltwater", r =>
+            {
+                (r.Size, r.ChestWidth, r.HipWidth, r.MuzzleThickness, r.Teeth, r.Scutes) = (1.7f, 0.62f, 0.52f, 0.090f, 0.038f, 0.8f);
+                Skin(r, "#6A6652", "#4A483E", "#CFC7A8", "#605D4B", "#6C6855", "#3B3A32");
+                (r.Stripes, r.Spots, r.SpotSize) = (0, 0.55f, 0.13f);
+            }),
+            ("Dwarf", r =>
+            {
+                (r.Size, r.MuzzleLength, r.MuzzleTaper, r.TailLength, r.EyeSize, r.Scutes) = (0.48f, 0.27f, 0.78f, 1.45f, 0.038f, 1.25f);
+                Skin(r, "#46402F", "#302C24", "#8D8057", "#3F3A2C", "#4A4433", "#272420");
+                r.Stripes = 0.15f;
+            }),
+        ],
+        ["Alligator"] =
+        [
+            ("American", _ => { }),
+            ("Banded", r => (r.Stripes, r.StripeSize, r.StripeColor) = (0.20f, 0.30f, "#7E7444")),
+            ("White", r =>
+            {
+                Skin(r, "#E9E1D2", "#E2D8C6", "#F3EDE2", "#E6DDCD", "#EBE3D5", "#D9CDB8");
+                (r.EyeColor, r.HornColor, r.Mottle) = ("#5E86A8", "#CDBFA8", 0.15f);
+            }),
+        ],
+        ["Iguana"] =
+        [
+            ("Green", _ => { }),
+            ("Red", r =>
+            {
+                Skin(r, "#A8502C", "#8E4024", "#D9A07A", "#9C4828", "#C07850", "#E0A878");
+                r.StripeColor = "#5A2A1A";
+            }),
+            ("Blue rock", r =>
+            {
+                Skin(r, "#5F8FA8", "#4E7C96", "#B4CBCB", "#587F92", "#7FA3AE", "#C2D6D2");
+                (r.StripeColor, r.Stripes, r.EyeColor, r.Dewlap) = ("#38586B", 0.22f, "#B03A24", 0.16f);
+            }),
+            ("Marine", r =>
+            {
+                Skin(r, "#3A3634", "#2C2A2B", "#6E5A4E", "#332F2E", "#57504A", "#8C7A66");
+                (r.StripeColor, r.Stripes, r.Dewlap, r.MuzzleLength, r.TailLength, r.TailFlat, r.SpikeSize) = ("#7C3B2C", 0.18f, 0.05f, 0.060f, 1.9f, 0.5f, 0.10f);
+            }),
+        ],
+        ["Lizard"] =
+        [
+            ("Green", _ => { }),
+            ("Wall", r =>
+            {
+                (r.Size, r.HeadFlat) = (0.065f, 1.15f);
+                Skin(r, "#8A7350", "#75603F", "#DCCBA2", "#7F6A4A", "#94805C", "#6B5A3E");
+                (r.Spots, r.SpotSize, r.StripeColor) = (0.65f, 0.10f, "#3E3222");
+            }),
+            ("Sand", r =>
+            {
+                (r.Size, r.TailLength) = (0.08f, 1.5f);
+                Skin(r, "#6FA03C", "#8A6A42", "#CFD79A", "#7C6A42", "#7E9A4C", "#8A6A42");
+                (r.BackStripe, r.Spots, r.SpotSize, r.StripeColor) = (1, 0.5f, 0.13f, "#3A2C1C");
+            }),
+            ("Blue-tailed", r =>
+            {
+                Skin(r, "#2E2A28", "#26221F", "#C9BE9C", "#332D2A", "#4A3C30", "#26221F");
+                (r.TailTip, r.TailTipColor, r.Mottle) = (0.75f, "#2F7FD0", 0.1f);
+            }),
+        ],
+        ["Gecko"] =
+        [
+            ("Tokay", _ => { }),
+            ("Leopard", r =>
+            {
+                (r.ToePads, r.Claws, r.TailFat, r.TailThickness, r.TailLength, r.EyeSize, r.LegLength) = (0, 0.012f, 0.85f, 0.120f, 0.95f, 0.050f, 0.48f);
+                Skin(r, "#E3BE5A", "#D9AE48", "#F2EBDD", "#E8D3A0", "#E9CE84", "#D9AE48");
+                (r.StripeColor, r.SpotSize, r.Spots, r.EyeColor) = ("#3B2B22", 0.10f, 0.66f, "#A8874A");
+            }),
+            ("Day", r =>
+            {
+                (r.Size, r.EyeSize, r.HeadFlat, r.TailFat) = (0.06f, 0.036f, 1.05f, 0.1f);
+                Skin(r, "#3FC048", "#35B040", "#E0E8B8", "#3FB848", "#48C850", "#35B040");
+                (r.StripeColor, r.SpotSize, r.Spots, r.EyeColor, r.Pupil) = ("#D03A22", 0.17f, 0.42f, "#1C1612", 0);
+            }),
+        ],
+        ["Chameleon"] =
+        [
+            ("Panther", _ => { }),
+            ("Veiled", r =>
+            {
+                (r.Casque, r.SpikeSize) = (1.7f, 0.045f);
+                Skin(r, "#6FA83C", "#5E9A3C", "#BFD08A", "#6FA83C", "#7FB04A", "#D9D28A");
+                (r.StripeColor, r.Stripes, r.StripeSize) = ("#D9A83A", 0.36f, 0.26f);
+            }),
+            ("Jackson's", r =>
+            {
+                (r.Casque, r.NoseHorn, r.HornLength, r.HornThickness, r.HornSplay, r.HornTilt, r.HornSet, r.SpikeSize) = (0.55f, 0.24f, 0.26f, 0.026f, 14, -72, 0, 0.05f);
+                Skin(r, "#5E9048", "#4E7E42", "#A9BC80", "#5A8A46", "#6E9C54", "#8AA868");
+                (r.StripeColor, r.Stripes, r.HornColor) = ("#3E6338", 0.28f, "#8A7448");
+            }),
+        ],
         ["Chicken"] =
         [
             ("Brown", _ => { }),
@@ -582,6 +680,9 @@ public static class Varieties
 
     /// <summary>Empty for a species that comes in one look.</summary>
     public static IReadOnlyList<string> Of(AnimalRecipe r) => All.TryGetValue(r.Species ?? "", out var list) ? [.. list.Select(v => v.Name)] : [];
+
+    private static void Skin(AnimalRecipe r, string coat, string back, string belly, string legs, string face, string spikes) =>
+        (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.SpikeColor) = (coat, back, belly, legs, face, spikes);
 
     /// <summary>A copy with its variety's colours written into it, and none left to choose.</summary>
     public static AnimalRecipe Settle(AnimalRecipe recipe)

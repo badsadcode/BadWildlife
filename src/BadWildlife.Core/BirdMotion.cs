@@ -27,7 +27,7 @@ public static partial class Motion
     {
         var walk = new Gait { Beat = [0f, 0.5f], HindGround = 0.62f, Stride = 1.05f, Froude = 0.10f, Lift = 0.13f, Crouch = 0.03f, Bounce = 0.018f, BouncePhase = 0.31f };
         var run = new Gait { Beat = [0f, 0.5f], HindGround = 0.40f, Stride = 2.0f, Froude = 1.0f, Lift = 0.17f, Crouch = 0.09f, Bounce = 0.045f, BouncePhase = 0.45f, Aerial = true };
-        return [BirdIdle(a), BirdMove(a, "Walk", walk), BirdMove(a, "Run", run), BirdEat(a), BirdLook(a), BirdFlap(a), .. a.Recipe.Flies ? [BirdTakeOff(a), BirdFly(a), BirdGlide(a), BirdLand(a)] : Array.Empty<Clip>(), .. a.Recipe.Crows ? [BirdCrow(a)] : Array.Empty<Clip>(), BirdDie(a, body)];
+        return [BirdIdle(a), BirdMove(a, "Walk", walk), BirdMove(a, "Run", run), BirdEat(a), BirdLook(a), BirdAttack(a), BirdFlap(a), .. a.Recipe.Flies ? [BirdTakeOff(a), BirdFly(a), BirdGlide(a), BirdLand(a)] : Array.Empty<Clip>(), .. a.Recipe.Crows ? [BirdCrow(a)] : Array.Empty<Clip>(), BirdDie(a, body)];
     }
 
     private static Clip BirdMove(Anatomy a, string name, Gait g)
@@ -339,7 +339,7 @@ public static partial class Motion
     private static Vector3 Carried(Anatomy a, in Body body)
     {
         var arm = a[a["Head"]] - a[a["Hips"]];
-        return new Vector3(body.Sway, body.Lift, 0) + Vector3.Transform(arm, Turn(body.Pitch, body.Yaw)) - arm;
+        return new Vector3(body.Sway, body.Lift, body.Ahead) + Vector3.Transform(arm, Turn(body.Pitch, body.Yaw)) - arm;
     }
 
     private static Foot[] Tiptoe(float up) => [new(default, 0.30f * up, 0), new(default, 0.30f * up, 0)];

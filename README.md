@@ -2,7 +2,7 @@
 
 Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad ideas receive suspiciously serious engineering.
 
-![Thirty-eight animals in both styles](docs/images/animals.png)
+![Thirty-eight of the animals in both styles](docs/images/animals.png)
 
 - **Woods and mountains:** deer, reindeer, moose, elk, roe, fallow, white-tailed, sika, axis and musk deer, muntjac, bison, ibex, boar, fox, wolf, lynx, bear, polar bear, rabbit
 - **Hot places:** lion, lioness, tiger, zebra, giraffe, rhino, elephant, Asian elephant
@@ -10,14 +10,15 @@ Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad 
 - **Farm:** horse, donkey, cow, bull, buffalo, sheep, ram, goat, pig, camel, llama, alpaca, dog, cat
 - **Farm birds:** chicken, rooster, duck, goose, turkey, pigeon; `Youth` makes the chicks
 - **Wild birds:** eagle, owl, crow, seagull
+- **Reptiles:** crocodile, alligator, gharial, caiman, lizard, iguana, Komodo dragon, gecko, chameleon, bearded dragon, frilled lizard, skink, thorny devil
 
 Each has:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, a mammoth 3,200, birds 900 to 1,400)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24
-- looping idle, walk, trot (not birds, rabbits or elephants), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, and a death that plays once
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24; reptiles have 34, or 42 with a frill
+- looping idle, walk, trot (not birds, rabbits, elephants or reptiles), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, swimming for reptiles at home in the water, an attack that suits the animal, and a death; the last two play once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -38,6 +39,53 @@ dotnet run -c Release --project src/BadWildlife.App
 ![The editor](docs/images/app.png)
 
 Pick an animal, move sliders, click a variation to breed the next batch from it, and press **Export GLB**. The lock beside a slider keeps that setting out of the variations.
+
+## Attacks
+
+![Nine attacks at the moment they hit, in Godot](docs/images/attacks.png)
+
+Every animal has an `Attack` clip that fits its body. **Attack** (Animal) picks another one it can do.
+
+| Attack | Who | What happens |
+|---|---|---|
+| Bite | wolf, fox, dog, pig, camel, most lizards | Crouches, lunges, bites and shakes its catch |
+| Swipe | cats, bears, rabbits | A cat strikes with one paw; a bear rears up and hits with both, and so does a rabbit |
+| Butt | anything with horns or antlers, sheep, boar, rhino | Scrapes the ground, lowers its head and rams; a rhino or boar strikes upwards |
+| Kick | horse, donkey, zebra, giraffe, llama, alpaca, musk deer | Weight on the forelegs, both hind feet out behind |
+| Tusks | elephants, mammoth | Ears wide, trunk rolled in, tusks driven up |
+| Peck | hens, ducks, geese, small birds | Two stabs with the wings half open |
+| Talons | eagle, owl, rooster | Leaps up beating its wings, feet first |
+| Snap | crocodiles, alligators | A bite with the whole jaw; `DeathRoll-loop` spins what it holds |
+| Lash | iguana | A blow with the tail |
+| Tongue | chameleon | Shoots its tongue farther than it is long |
+| Threat | frilled lizard | Opens mouth and frill, then rushes ahead |
+
+The clip starts and ends standing and stays in place, apart from the lunge itself. Its `contact` says how many seconds in the blow lands: deal the damage then. Only reptiles and roosters have a jaw that opens, so a wolf still bites with its mouth shut.
+
+## Reptiles
+
+![Crocodile, alligator, gharial and caiman in Godot](docs/images/crocodiles.png)
+
+![Nine lizards in Godot, the small ones enlarged](docs/images/lizards.png)
+
+Reptiles are a third kind of body: low, with legs out to the sides, and a spine and tail that swing from side to side as they walk. Their lengths are shares of the trunk, so **Trunk length** sets the size.
+
+- **Belly height**, **Leg length** and **Leg splay** go from a crocodile on its belly to a chameleon on stilts. **Sticky toes** makes a gecko's pads.
+- **Head width**, **Snout width**, **Eyes on top**, **Eye turrets** and **Teeth** shape the face. The mouth opens and has an inside and a tongue.
+- Plates, thorns, a fringe of spines, a throat flap, a casque and a folding frill dress it up.
+
+Some come in kinds, under **Colours**, **Variety** or with `--variety`:
+
+| Reptile | Varieties |
+|---|---|
+| Crocodile | Nile, Saltwater, Dwarf |
+| Alligator | American, Banded, White |
+| Iguana | Green, Red, Blue rock, Marine |
+| Lizard | Green, Wall, Sand, Blue-tailed |
+| Gecko | Tokay, Leopard, Day |
+| Chameleon | Panther, Veiled, Jackson's |
+
+`Swim-loop` belongs in the water with the back at the surface; like flying, it is up to the game to put the animal there. `Youth` makes hatchlings with big heads and eyes.
 
 ## Elephants and mammoths
 
@@ -215,7 +263,7 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, and animals with a trunk `Trumpet-loop`. Rabbits, birds and elephants have no trot. Godot reads the ending and loops them; `TakeOff`, `Land` and `Death` play once, and `Death` should hold its last frame.
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, animals with a trunk `Trumpet-loop`, and reptiles `Swim-loop` and `DeathRoll-loop` if they do that. Rabbits, birds and elephants have no trot. Godot reads the ending and loops them; `Attack`, `TakeOff`, `Land` and `Death` play once, and `Death` should hold its last frame.
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
@@ -224,9 +272,9 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 `AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features`, `Ornaments` and `WingFeatures` (ears, eyes, antlers, hooves, spikes…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
-`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared.
+`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared. The `Reptile…` files do the same for reptiles, and `AttackMotion` holds the attacks of beasts and birds.
 
-A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs).
+A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs), a new reptile one in [ReptileSpecies.cs](src/BadWildlife.Core/ReptileSpecies.cs).
 
 ## Tests
 
@@ -234,4 +282,4 @@ A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife
 dotnet test -c Release
 ```
 
-They take six to fifteen minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, swinging fur and the exported files.
+They take fifteen to twenty minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, smooth loops, falls that stay on the ground, attacks that come back to standing, swinging fur and the exported files.

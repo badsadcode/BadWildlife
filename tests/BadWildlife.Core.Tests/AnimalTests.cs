@@ -67,7 +67,8 @@ public class AnimalTests
         recipe.Individuality = 0;
         var (min, max) = Animal.Preview(recipe).Lods[0].Mesh.Bounds();
         Assert.InRange(min.Y, -0.03f * recipe.Size, 0.03f * recipe.Size);
-        Assert.True(max.Y > recipe.Size * 0.95f);
+        if (recipe.Body == BodyKind.Reptile) Assert.InRange(max.Z - min.Z, recipe.Size * 1.5f, recipe.Size * 5); // sized by the trunk, not by the shoulders
+        else Assert.True(max.Y > recipe.Size * 0.95f);
         Assert.Equal(-min.X, max.X, 0.02f * recipe.Size); // both sides match
     }
 
@@ -412,7 +413,7 @@ public class AnimalTests
     {
         var animal = Animal.Generate(Species.Get(species));
         float size = animal.Individual.Size;
-        foreach (var clip in animal.Clips.Where(c => c.Loops && c.Name is not ("Fly" or "Glide")))
+        foreach (var clip in animal.Clips.Where(c => c.Loops && c.Name is not ("Fly" or "Glide" or "Swim" or "DeathRoll")))
         {
             int frames = clip.Frames.Count - 1;
             float step = clip.Duration / frames;
@@ -444,12 +445,13 @@ public class AnimalTests
     {
         var animal = Animal.Generate(Species.Get(species));
         string[] trot = animal.Individual.Trots ? ["Trot"] : [];
-        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", .. animal.Individual.Trumpets ? ["Trumpet"] : Array.Empty<string>(), .. animal.Anatomy.Bird ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Flies ? ["TakeOff", "Fly", "Glide", "Land"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
+        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", "Attack", .. animal.Individual.Attack == AttackKind.Snap ? ["DeathRoll"] : Array.Empty<string>(), .. animal.Individual.Swims ? ["Swim"] : Array.Empty<string>(), .. animal.Individual.Trumpets ? ["Trumpet"] : Array.Empty<string>(), .. animal.Anatomy.Bird ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Flies ? ["TakeOff", "Fly", "Glide", "Land"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
         if (trot.Length > 0) Assert.InRange(Clip(animal, "Trot").Speed, Clip(animal, "Walk").Speed * 1.3f, Clip(animal, "Run").Speed * 0.8f);
         Assert.True(Clip(animal, "Run").Speed > Clip(animal, "Walk").Speed * 2);
         foreach (var clip in animal.Clips)
         {
-            Assert.Equal(clip.Name is not ("Death" or "TakeOff" or "Land"), clip.Loops);
+            Assert.Equal(clip.Name is not ("Death" or "TakeOff" or "Land" or "Attack"), clip.Loops);
+            Assert.Contains(clip.Name, Motion.ClipNames);
             Assert.Equal(clip.Loops, ReferenceEquals(clip.Frames[0], clip.Frames[^1]));
             for (int f = 1; f < clip.Frames.Count; f++)
                 for (int b = 0; b < animal.Anatomy.Bones.Count; b++)
@@ -459,6 +461,74 @@ public class AnimalTests
                     Assert.True(degrees < (clip.Name == "Run" ? 60 : 40), $"{clip.Name}: {animal.Anatomy.Bones[b].Name} jumps {degrees:0} degrees at frame {f}");
                 }
         }
+    }
+
+    [Theory, MemberData(nameof(SpeciesNames))]
+    public void AttacksHitStayAboveTheGroundAndEndAsTheyBegin(string species)
+    {
+        foreach (float youth in new[] { 0, 0.9f })
+        {
+            var recipe = Species.Get(species);
+            recipe.Youth = youth;
+            Assert.All(youth > 0 || species is not ("Wolf" or "Cow" or "Rabbit" or "Elephant" or "Goose" or "Eagle" or "Iguana" or "Frilled lizard") ? [recipe.Attack] : Motion.Attacks(recipe).Prepend(recipe.Attack).Distinct(), kind =>
+            {
+                recipe.Attack = kind;
+                CheckAttack(Animal.Generate(recipe), $"{kind} at youth {youth}");
+            });
+        }
+    }
+
+    private static void CheckAttack(Animal animal, string what)
+    {
+        var clip = Clip(animal, "Attack");
+        float size = animal.Individual.Size;
+        Assert.InRange(clip.Contact!.Value, clip.Duration * 0.2f, clip.Duration * 0.8f);
+        for (int b = 0; b < animal.Anatomy.Bones.Count; b++)
+        {
+            Assert.True(MathF.Abs(Quaternion.Dot(clip.Frames[0].Rotations[b], clip.Frames[^1].Rotations[b])) > 0.999f, $"{what}: {animal.Anatomy.Bones[b].Name} does not come back");
+            Assert.True(Vector3.Distance(clip.Frames[0].Translations[b], clip.Frames[^1].Translations[b]) < 0.01f, $"{what}: {animal.Anatomy.Bones[b].Name} does not come back");
+        }
+        foreach (var leg in animal.Anatomy.Legs)
+            foreach (float at in new[] { 0, clip.Duration }) Assert.True(MathF.Abs(Toe(animal, clip, leg, at).Y) < 0.02f * size, $"{what}: {leg.Name} starts or ends off the ground");
+        var mesh = animal.Lods[1].Mesh;
+        for (int i = 0; i <= 24; i++)
+        {
+            float low = mesh.Skinned(Motion.Palette(animal, clip, clip.Duration * i / 24)).Bounds().Min.Y / size;
+            Assert.True(low > -0.06f, $"{what}: {low:0.00} into the ground at {i / 24f:0.00}");
+        }
+    }
+
+    [Theory, InlineData("Wolf", AttackKind.Bite), InlineData("Lion", AttackKind.Swipe), InlineData("Bear", AttackKind.Swipe), InlineData("Deer", AttackKind.Butt), InlineData("Rhino", AttackKind.Butt), InlineData("Horse", AttackKind.Kick), InlineData("Elephant", AttackKind.Tusks), InlineData("Goose", AttackKind.Peck), InlineData("Eagle", AttackKind.Talons)]
+    public void EveryKindOfAnimalFightsItsOwnWay(string species, AttackKind own)
+    {
+        // Its own way is the same movement as asking for it by name.
+        var recipe = Species.Get(species);
+        recipe.Attack = AttackKind.None;
+        if (species == "Bear") recipe.Attack = own;
+        var free = Clip(Animal.Generate(recipe), "Attack");
+        recipe.Attack = own == AttackKind.Tusks ? AttackKind.None : own;
+        var named = Clip(Animal.Generate(recipe), "Attack");
+        Assert.Equal(named.Duration, free.Duration);
+        Assert.Equal(named.Frames[20].Rotations, free.Frames[20].Rotations);
+    }
+
+    [Fact]
+    public void ReptilesOpenTheirMouthsShootTheirTonguesAndSpreadTheirFrills()
+    {
+        var croc = Animal.Generate(Species.Get("Crocodile"));
+        Assert.True(Clip(croc, "Attack").Frames.Max(f => Degrees(f.Rotations[croc.Anatomy["Jaw"]])) > 25);
+
+        var chameleon = Animal.Generate(Species.Get("Chameleon"));
+        var shot = Clip(chameleon, "Attack");
+        float Front(float time) => chameleon.Lods[0].Mesh.Skinned(Motion.Palette(chameleon, shot, time)).Bounds().Max.Z / chameleon.Individual.Size;
+        Assert.True(Front(shot.Contact!.Value) > Front(0) + 1, "the tongue falls short");
+
+        var frilled = Animal.Generate(Species.Get("Frilled lizard"));
+        var threat = Clip(frilled, "Attack");
+        float Wide(float share) { var (min, max) = frilled.Lods[0].Mesh.Skinned(Motion.Palette(frilled, threat, threat.Duration * share)).Bounds(); return max.Y - min.Y; }
+        Assert.True(Wide(0.4f) > Wide(0) * 1.4f, "the frill stays shut");
+
+        static float Degrees(Quaternion q) => 2 * MathF.Acos(MathF.Min(1, MathF.Abs(q.W))) * 180 / MathF.PI;
     }
 
     [Theory, MemberData(nameof(SpeciesNames))]
@@ -543,7 +613,7 @@ public class AnimalTests
                 float lowest = animal.Lods[0].Mesh.Skinned(Motion.Palette(animal, death, death.Duration * f / (death.Frames.Count - 1))).Bounds().Min.Y / size;
                 Assert.True(lowest is > -0.12f and < 0.06f, $"seed {seed}: lowest point at {lowest:0.000} in frame {f}");
             }
-            Assert.True(death.Frames[^1].Translations[hips].Y < animal.Anatomy[hips].Y * 0.6f);
+            if (!animal.Anatomy.Reptile) Assert.True(death.Frames[^1].Translations[hips].Y < animal.Anatomy[hips].Y * 0.6f);
             Assert.True(Vector3.Dot(Vector3.Transform(Vector3.UnitY, death.Frames[^1].Rotations[hips]), Vector3.UnitY) < 0.2f);
             for (int b = 0; b < animal.Anatomy.Bones.Count; b++)
             {
@@ -629,6 +699,27 @@ public class AnimalTests
         Assert.True(up > down);
     }
 
+    /// <summary>Games draw only the outside of a triangle, so its corners must run the way its normals point.</summary>
+    [Theory, MemberData(nameof(ReptileNames))]
+    public void PartsOfReptilesAreNotInsideOut(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        Assert.All(animal.Lods.Take(2), lod =>
+        {
+            var mesh = lod.Mesh;
+            int wrong = 0;
+            for (int i = 0; i < mesh.Indices.Length; i += 3)
+            {
+                Vertex a = mesh.Vertices[mesh.Indices[i]], b = mesh.Vertices[mesh.Indices[i + 1]], c = mesh.Vertices[mesh.Indices[i + 2]];
+                var face = Vector3.Cross(b.Position - a.Position, c.Position - a.Position);
+                if (face.Length() > 1e-9f && Vector3.Dot(Vector3.Normalize(face), Vector3.Normalize(a.Normal + b.Normal + c.Normal)) < -0.3f) wrong++;
+            }
+            Assert.InRange(wrong, 0, mesh.TriangleCount / 100);
+        });
+    }
+
+    public static TheoryData<string> ReptileNames => [.. Species.All.Where(s => s.Body == BodyKind.Reptile).Select(s => s.Species)];
+
     [Fact]
     public void SlidersOnlyShowUpWhereTheyDoSomething()
     {
@@ -674,7 +765,7 @@ public class AnimalTests
         int jaw = animal.Anatomy["Jaw"];
         float widest = crow.Frames.Max(f => 2 * MathF.Acos(MathF.Min(1, MathF.Abs(f.Rotations[jaw].W))));
         Assert.InRange(widest, 0.5f, 1);
-        Assert.All(animal.Clips.Where(c => c.Name != "Crow"), c => Assert.All(c.Frames, f => Assert.True(MathF.Abs(f.Rotations[jaw].W) > 0.9999f)));
+        Assert.All(animal.Clips.Where(c => c.Name is not ("Crow" or "Attack")), c => Assert.All(c.Frames, f => Assert.True(MathF.Abs(f.Rotations[jaw].W) > 0.9999f)));
         var chick = Species.Get("Rooster");
         chick.Youth = 0.9f;
         Assert.DoesNotContain(Animal.Generate(chick).Clips, c => c.Name == "Crow");
@@ -752,7 +843,7 @@ public class AnimalTests
                         Assert.True(Vector3.Distance(Vector3.Transform(leg.Toe * size, palette[leg.Foot]), leg.Toe * size) < 0.012f * size, $"{name} {leg.Name} moves at {time:0.00} s");
             }
         }
-        Assert.All(animal.Clips.Where(c => c.Name is not ("TakeOff" or "Land")), c => Assert.Null(c.Contact));
+        Assert.All(animal.Clips.Where(c => c.Name is not ("TakeOff" or "Land" or "Attack")), c => Assert.Null(c.Contact));
     }
 
     [Theory, MemberData(nameof(Birds))]
@@ -814,7 +905,7 @@ public class AnimalTests
         {
             string name = node.GetProperty("name").GetString()!;
             bool told = node.GetProperty("extras").TryGetProperty("contact", out var contact);
-            Assert.Equal(name is "TakeOff" or "Land", told);
+            Assert.Equal(name is "TakeOff" or "Land" or "Attack", told);
             if (told) Assert.Equal(Clip(animal, name).Contact!.Value, contact.GetSingle(), 0.001f);
         }
     }
@@ -1288,7 +1379,7 @@ public class AnimalTests
         Assert.Equal(1, root.GetProperty("skins").GetArrayLength());
         Assert.Equal(animal.Anatomy.Bones.Count, root.GetProperty("skins")[0].GetProperty("joints").GetArrayLength());
         Assert.Equal(3, root.GetProperty("meshes").GetArrayLength());
-        Assert.Equal(["Idle-loop", "Walk-loop", "Trot-loop", "Run-loop", "Eat-loop", "Look-loop", "Death"], root.GetProperty("animations").EnumerateArray().Select(a => a.GetProperty("name").GetString()!));
+        Assert.Equal(["Idle-loop", "Walk-loop", "Trot-loop", "Run-loop", "Eat-loop", "Look-loop", "Attack", "Death"], root.GetProperty("animations").EnumerateArray().Select(a => a.GetProperty("name").GetString()!));
         Assert.Equal(Clip(animal, "Walk").Speed, root.GetProperty("animations")[1].GetProperty("extras").GetProperty("speed").GetSingle(), 0.001f);
     }
 

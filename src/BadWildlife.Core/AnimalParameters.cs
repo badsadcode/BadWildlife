@@ -10,13 +10,18 @@ public sealed record AnimalParameter(string Key, string Label, string Group, flo
 {
     private readonly PropertyInfo _property = typeof(AnimalRecipe).GetProperty(Key) ?? throw new ArgumentException($"No recipe property '{Key}'.");
 
-    public bool Fits(AnimalRecipe r) => Only is null || Only == r.Body;
+    public bool Fits(AnimalRecipe r) => r.Body == BodyKind.Reptile ? Only == BodyKind.Reptile || ReptileParameters.Shared.Contains(Key) : Only is null || Only == r.Body;
+
+    /// <summary>What the lengths mean differs between kinds of body, so their limits do too.</summary>
+    public (float Min, float Max) Range(AnimalRecipe r) => r.Body == BodyKind.Reptile && ReptileParameters.Ranges.TryGetValue(Key, out var range) ? range : (Min, Max);
+    public string LabelFor(AnimalRecipe r) => Key == "Size" && r.Body == BodyKind.Reptile ? "Trunk length" : Label;
 
     public float Get(AnimalRecipe r) => Convert.ToSingle(_property.GetValue(r));
 
     public void Set(AnimalRecipe r, float value)
     {
-        value = Math.Clamp(value, Min, Max);
+        var (least, most) = Range(r);
+        value = Math.Clamp(value, least, most);
         _property.SetValue(r, _property.PropertyType == typeof(int) ? (object)(int)MathF.Round(value) : value);
     }
 
@@ -234,6 +239,7 @@ public static class AnimalParameters
         new("BeakTip", "Beak tip", "Coat", 0, 1, 1, 0, BodyKind.Bird),
         new("WingTip", "Wing tips", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
         new("WingBar", "Wing bar", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        .. ReptileParameters.Own, // last, so that variations of older animals stay the same
     ];
 
     /// <summary>Throws if a number cannot be used. Recipes are edited by hand, so out-of-range values are clamped, not refused.</summary>
@@ -267,7 +273,7 @@ public static class AnimalParameters
             r.BellyFur = MathF.Max(r.BellyFur, 0.8f * r.Shaggy);
             r.FurLength = MathF.Max(r.FurLength, 0.05f + 0.13f * r.Shaggy);
             // Birds already spend much of their budget on feathers and need the rest for a round body.
-            r.FurShare = MathF.Max(r.FurShare, r.Body == BodyKind.Bird ? 0.10f + 0.12f * r.Shaggy : 0.24f + 0.26f * r.Shaggy);
+            r.FurShare = MathF.Max(r.FurShare, r.Body != BodyKind.Beast ? 0.10f + 0.12f * r.Shaggy : 0.24f + 0.26f * r.Shaggy);
         }
         if (r.Body == BodyKind.Bird)
         {
@@ -278,6 +284,7 @@ public static class AnimalParameters
             r.HipWidth = r.ChestWidth;
             if (y > 0) Chick(r, y);
         }
+        else if (r.Body == BodyKind.Reptile) ReptileParameters.Settle(r);
         else if (y > 0)
         {
             r.Size *= Lerp(1, 0.42f);

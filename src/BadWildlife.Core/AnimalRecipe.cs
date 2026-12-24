@@ -4,12 +4,14 @@ using System.Text.Json.Serialization;
 namespace BadWildlife.Core;
 
 public enum AnimalStyle { Stylized, LowPoly }
-/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers.</summary>
-public enum BodyKind { Beast, Bird }
+/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back.</summary>
+public enum BodyKind { Beast, Bird, Reptile }
 /// <summary>Pad: an elephant's round sole with toenails.</summary>
 public enum FootKind { Hoof, Paw, Pad }
-/// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together. Amble: a walk at any speed, like an elephant's.</summary>
-public enum GaitKind { Stride, Hop, Amble }
+/// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together. Amble: a walk at any speed, like an elephant's. Creep: a chameleon's hesitant rocking.</summary>
+public enum GaitKind { Stride, Hop, Amble, Creep }
+/// <summary>How an animal fights. None: whatever suits its body.</summary>
+public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons }
 
 /// <summary>
 /// Everything that defines an animal. Lengths are shares of the height at the withers (1 = shoulder height),
@@ -346,6 +348,46 @@ public sealed class AnimalRecipe
     public string CombColor { get; set; } = "#C22A22";
     /// <summary>What the young wear instead of feathers.</summary>
     public string DownColor { get; set; } = "#F2CF5B";
+
+    // Reptiles only. Their lengths are shares of the trunk, see Anatomy.
+    /// <summary>Air under the belly.</summary>
+    public float BellyClear { get; set; } = 0.12f;
+    /// <summary>Length of a hind leg, from the hip to the heel.</summary>
+    public float LegLength { get; set; } = 0.4f;
+    /// <summary>How far to the side the feet stand.</summary>
+    public float Sprawl { get; set; } = 0.55f;
+    public float ToeLength { get; set; } = 1;
+    /// <summary>A gecko's sticky discs at the ends of its toes.</summary>
+    public float ToePads { get; set; }
+    /// <summary>Width of the skull, and of the snout, relative to their height.</summary>
+    public float HeadFlat { get; set; } = 1.1f;
+    public float SnoutWidth { get; set; } = 1.1f;
+    /// <summary>0: eyes at the sides. 1: on top of the head, to look out of the water.</summary>
+    public float EyesHigh { get; set; }
+    /// <summary>A chameleon's turrets.</summary>
+    public float EyeBulge { get; set; }
+    public float Teeth { get; set; }
+    public float Dewlap { get; set; }
+    public float Casque { get; set; }
+    public float Frill { get; set; }
+    /// <summary>A crocodile's rows of bony plates, and the comb on its tail.</summary>
+    public float Scutes { get; set; }
+    public int ScuteRows { get; set; } = 4;
+    /// <summary>Spines scattered over the back, and a fringe of them along the flanks and behind the jaw.</summary>
+    public float Thorns { get; set; }
+    public float Fringe { get; set; }
+    /// <summary>Width of the tail relative to its height.</summary>
+    public float TailFlat { get; set; } = 1;
+    public float TailFat { get; set; }
+    /// <summary>How far the tongue shoots out; a short one only flicks.</summary>
+    public float TongueLength { get; set; } = 0.12f;
+    public bool TongueForked { get; set; }
+    public string TongueColor { get; set; } = "#C4606A";
+    public string MouthColor { get; set; } = "#D9938C";
+    public string FrillColor { get; set; } = "#C8602E";
+    /// <summary>At home in the water: legs folded back, driven by the tail.</summary>
+    public bool Swims { get; set; }
+    public AttackKind Attack { get; set; }
 
     // Movement
     /// <summary>Whatever has a trunk raises it and trumpets.</summary>

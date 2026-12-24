@@ -20,6 +20,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
     public void Build()
     {
         if (a.Bird) { BuildBird(); return; }
+        if (a.Reptile) { BuildReptile(); return; }
         if (a.Tails[0].Central) Tail(a.Tails[0]);
         if (_r.SpikeSize > 0.01f) Spikes();
         if (_r.Sail > 0.01f) Sail();
@@ -132,6 +133,12 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
 
     private (Vector3 At, Vector3 Normal) EyePlace()
     {
+        if (a.Reptile)
+        {
+            var (bump, _, look) = a.EyeSpot;
+            var on = Surface(bump, look);
+            return (on, Vector3.Normalize(field.Normal(on) * 0.4f + look));
+        }
         var direction = Vector3.Normalize(new Vector3(1.0f - 0.40f * _r.EyesForward, 0, 0) + a.HeadForward * (0.50f + 0.45f * _r.EyesForward) + a.HeadUp * 0.30f);
         var at = Surface(a.Skull + a.HeadForward * _r.HeadSize * 0.1f, direction);
         return (at, Vector3.Normalize(field.Normal(at) + direction * 0.3f));
@@ -269,8 +276,8 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
     private void NoseHorns()
     {
         float tip = _r.MuzzleThickness * _r.MuzzleTaper;
-        var up = Vector3.Normalize(a.HeadUp + a.HeadForward * 0.35f);
-        for (int i = 0; i < 2; i++)
+        var up = Vector3.Normalize(a.HeadUp + a.HeadForward * (a.Reptile ? 1.6f : 0.35f));
+        for (int i = 0; i < (a.Reptile ? 1 : 2); i++)
         {
             float size = _r.NoseHorn * (i == 0 ? 1 : 0.42f);
             var root = Surface(a.Nose - a.HeadForward * (tip * 0.25f + i * _r.MuzzleLength * 0.52f), a.HeadUp) with { X = 0 } - up * size * 0.16f;

@@ -94,7 +94,7 @@ public sealed class Coat
             float down = front ? _a.ShoulderZ + 0.55f - p.Y : _a.HipZ - 0.90f + p.Y;
             float run = p.Z * torso + up * parts[(int)Part.Neck] + ahead * head + down * legs;
             float wobble = Noise(p * 3.1f + new Vector3(0.7f, 0.2f, 0.4f)), breaks = Noise(p * new Vector3(6, 6, 9));
-            return MathF.Sin(MathF.Tau * (run / (_r.StripeSize * _spread) + wobble * (0.25f + 0.35f * _r.StripeWild))) - 1 + 2 * _r.Stripes + breaks * 1.6f * _r.StripeWild;
+            return MathF.Sin(MathF.Tau * (run / (_r.StripeSize * _spread) + wobble * (0.25f + 0.35f * _r.StripeWild))) - 1 + 2 * _r.Stripes + breaks * 1.6f * _r.StripeWild - (_a.Reptile ? 2.5f * head + 1.6f * legs : 0);
         }
         if (Netted)
         {
@@ -152,6 +152,7 @@ public sealed class Coat
     {
         bool mark = Marked && (inside ?? Mark(p, parts, right) > 0);
         if (_a.Bird) return Plumage(p, n, parts, mark);
+        if (_a.Reptile) return Scales(p, n, parts, mark);
         float torso = parts[(int)Part.Torso], neck = parts[(int)Part.Neck], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
         float along = Math.Clamp((p.Z - _a.HipZ) / _r.BodyLength, 0, 1);
@@ -241,6 +242,25 @@ public sealed class Coat
             float reach = _r.HeadSize * (0.35f + 0.35f * _r.EyeRing);
             c = Vector3.Lerp(c, _muzzle, Smooth(reach * 1.2f, reach * 0.8f, (q with { X = 0 }).Length()) * Smooth(0.35f, 0.6f, n.X) * head);
         }
+        return c * _tint;
+    }
+
+    public Vector3 Plain => _coat * _tint;
+    public Vector3 Mouth => Geo.Color(_r.MouthColor);
+    public Vector3 Tongue => Geo.Color(_r.TongueColor);
+    public Vector3 Frill => Geo.Color(_r.FrillColor);
+
+    private Vector3 Scales(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool mark)
+    {
+        float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle], legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
+        // The belly's colour reaches up the sides as far as asked for.
+        float height = n.Y * 0.5f + 0.5f, line = 0.04f + 0.55f * _r.BellyHeight;
+        var c = Vector3.Lerp(_coat, _back, Smooth(1.05f - _r.BackStripe * 0.6f, 1.15f - _r.BackStripe * 0.35f, height) * (1 - legs));
+        c = Vector3.Lerp(c, _leg, _r.SockHeight * legs);
+        if (_r.FaceMask > 0) c = Vector3.Lerp(c, _muzzle, head * Smooth(1.0f - 1.3f * _r.FaceMask, 1.35f - 1.3f * _r.FaceMask, Vector3.Dot(p - _a.Skull, _a.HeadForward) / (_r.HeadSize + _r.MuzzleLength)));
+        if (mark) c = Striped || Spotted || Netted ? _stripe : _patch;
+        if (_r.BellyHeight > 0) c = Vector3.Lerp(c, _belly, Smooth(line + 0.12f, line - 0.08f, height));
+        if (_r.TailTip > 0) c = Vector3.Lerp(c, _tailTip, Smooth(1 - _r.TailTip - 0.06f, 1 - _r.TailTip + 0.06f, (_a.TailRoot.Z - p.Z) / _r.TailLength) * parts[(int)Part.Torso]);
         return c * _tint;
     }
 

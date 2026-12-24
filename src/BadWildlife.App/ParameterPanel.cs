@@ -11,17 +11,17 @@ namespace BadWildlife.App;
 public sealed class ParameterPanel : StackPanel
 {
     private const string LockIcon = "M4 6V4a4 4 0 0 1 8 0v2h1v9H3V6h1zm2 0h4V4a2 2 0 0 0-4 0v2z";
-    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Head", "Colours"];
+    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Reptile", "Head", "Colours"];
 
     private readonly List<Action<AnimalRecipe>> _refresh = [];
     private bool _updating;
 
     public void Bind(EditorSession session)
     {
-        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group))
+        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group).OrderBy(g => g.Key switch { "Animal" => 0, "Body" => 1, "Reptile" => 2, _ => 3 }))
         {
             var rows = new StackPanel();
-            if (group.Key == "Animal") rows.Children.Add(SeedRow(session));
+            if (group.Key == "Animal") { rows.Children.Add(SeedRow(session)); rows.Children.Add(AttackRow(session)); }
             foreach (var p in group) rows.Children.Add(Row(session, p));
             var section = Section(group.Key, rows);
             var sliders = group.ToList();
@@ -53,6 +53,7 @@ public sealed class ParameterPanel : StackPanel
     private Grid Row(EditorSession session, AnimalParameter p)
     {
         int decimals = p.Step >= 1 ? 0 : p.Step >= 0.01f ? 2 : 3;
+        var (min, max) = (p.Min, p.Max);
         var slider = new Slider { Minimum = 0, Maximum = 1 };
         var box = Number((decimal)p.Min, (decimal)p.Max, (decimal)p.Step, "F" + decimals);
         bool curved = p.Key == "Size"; // from rabbit to moose: a squared slider gives small animals enough travel
@@ -60,16 +61,20 @@ public sealed class ParameterPanel : StackPanel
         {
             if (_updating) return;
             float t = (float)e.NewValue;
-            session.Edit(p.Key, r => Change(r, p.Min + (p.Max - p.Min) * (curved ? t * t : t)));
+            session.Edit(p.Key, r => Change(r, min + (max - min) * (curved ? t * t : t)));
         };
         box.ValueChanged += (_, e) => { if (!_updating && e.NewValue is { } v) session.Edit(p.Key, r => Change(r, (float)v)); };
         var row = Layout(p.Label, slider, box, p.Jitter > 0 ? Lock(session, p.Key, p.Label) : null);
+        var name = row.Children.OfType<TextBlock>().First();
         _refresh.Add(r =>
         {
             row.IsVisible = p.Fits(r);
-            float value = p.Get(r), t = Math.Clamp((value - p.Min) / (p.Max - p.Min), 0, 1);
+            (min, max) = p.Range(r);
+            (box.Minimum, box.Maximum) = ((decimal)min, (decimal)max);
+            name.Text = p.LabelFor(r);
+            float value = p.Get(r), t = Math.Clamp((value - min) / (max - min), 0, 1);
             slider.Value = curved ? MathF.Sqrt(t) : t;
-            box.Value = Math.Clamp(Math.Round((decimal)value, decimals), (decimal)p.Min, (decimal)p.Max);
+            box.Value = Math.Clamp(Math.Round((decimal)value, decimals), (decimal)min, (decimal)max);
         });
         return row;
 
@@ -95,6 +100,25 @@ public sealed class ParameterPanel : StackPanel
         };
         _refresh.Add(r => box.Value = r.Seed);
         return Layout("Seed", next, box, Lock(session, "Seed", "Seed"));
+    }
+
+    /// <summary>How the animal fights: its own way, or another that its body can do.</summary>
+    private Grid AttackRow(EditorSession session)
+    {
+        const string own = "Its own way";
+        var box = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        Avalonia.Automation.AutomationProperties.SetName(box, "Attack");
+        box.SelectionChanged += (_, _) =>
+        {
+            if (!_updating && box.SelectedItem is string pick) session.Edit("Attack", r => r.Attack = pick == own ? AttackKind.None : Enum.Parse<AttackKind>(pick));
+        };
+        _refresh.Add(r =>
+        {
+            string[] items = [own, .. Motion.Attacks(r).Select(k => k.ToString())];
+            if (box.ItemsSource is not string[] old || !old.SequenceEqual(items)) box.ItemsSource = items;
+            box.SelectedItem = items.Contains(r.Attack.ToString()) ? r.Attack.ToString() : own;
+        });
+        return Layout("Attack", box, null, null);
     }
 
     /// <summary>Which variety or breed a species with several comes in.</summary>
@@ -123,7 +147,7 @@ public sealed class ParameterPanel : StackPanel
 
     private IEnumerable<Control> ColorRows(EditorSession session)
     {
-        const BodyKind beast = BodyKind.Beast, bird = BodyKind.Bird;
+        const BodyKind beast = BodyKind.Beast, bird = BodyKind.Bird, reptile = BodyKind.Reptile;
         yield return Row("Coat", r => r.CoatColor, (r, c) => r.CoatColor = c);
         yield return Row("Back", r => r.BackColor, (r, c) => r.BackColor = c);
         yield return Row("Belly", r => r.BellyColor, (r, c) => r.BellyColor = c);
@@ -150,6 +174,11 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Wool", r => r.WoolColor, (r, c) => r.WoolColor = c, beast);
         yield return Row("Stripes", r => r.StripeColor, (r, c) => r.StripeColor = c, beast);
         yield return Row("Speckle, stripe", r => r.StripeColor, (r, c) => r.StripeColor = c, bird);
+        yield return Row("Stripes, spots", r => r.StripeColor, (r, c) => r.StripeColor = c, reptile);
+        yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, reptile);
+        yield return Row("Mouth", r => r.MouthColor, (r, c) => r.MouthColor = c, reptile);
+        yield return Row("Tongue", r => r.TongueColor, (r, c) => r.TongueColor = c, reptile);
+        yield return Row("Frill", r => r.FrillColor, (r, c) => r.FrillColor = c, reptile);
         yield return Row("Patches", r => r.PatchColor, (r, c) => r.PatchColor = c);
         yield return Row("Blaze, neck ring", r => r.BlazeColor, (r, c) => r.BlazeColor = c);
         yield return Row("Spikes, plates, sail", r => r.SpikeColor, (r, c) => r.SpikeColor = c, beast);

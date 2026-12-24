@@ -18,6 +18,9 @@ public sealed class Field
         float LengthSquared, float Slope, float A2, float InverseLengthSquared, float Scale);
 
     private readonly List<Cone> _cones = [];
+    /// <summary>A mouth: everything ahead of the hinge and below the lip is taken away from the shapes added before it.</summary>
+    private (int After, Vector3 Hinge, Vector3 Ahead, Vector3 Up, float Deep) _mouth = (-1, default, default, default, 0);
+    public void CutMouth(Vector3 hinge, Vector3 ahead, Vector3 up, float deep) => _mouth = (_cones.Count, hinge, ahead, up, deep);
     /// <summary>Depth and size of the lumps in the wool; no wool if 0.</summary>
     private float _lumpDepth, _lumpSize;
     public int BoneCount { get; }
@@ -91,8 +94,15 @@ public sealed class Field
     {
         float d = 1e6f;
         float crease = -1;
+        int index = 0;
         foreach (ref readonly var c in System.Runtime.InteropServices.CollectionsMarshal.AsSpan(_cones))
         {
+            if (index++ == _mouth.After)
+            {
+                var q = p - _mouth.Hinge;
+                float ahead = Vector3.Dot(q, _mouth.Ahead), below = -Vector3.Dot(q, _mouth.Up);
+                d = MathF.Max(d, MathF.Min(MathF.Min(ahead, below), _mouth.Deep - below));
+            }
             float e = Distance(c, p);
             if (c.Part == Part.Wool)
             {

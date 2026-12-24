@@ -11,11 +11,14 @@ public sealed class Pose(int bones)
 
 /// <summary>A movement, sampled at even steps. If it loops, the first and last frames are the same pose.</summary>
 /// <param name="Speed">Metres per second the animal must travel for its feet to stay planted. The clip itself stays in place.</param>
-/// <param name="Contact">Seconds until the feet leave the ground, or come down on it. Only for take-off and landing.</param>
+/// <param name="Contact">Seconds until the moment that matters: the feet leave the ground or come down on it, or an attack hits.</param>
 public sealed record Clip(string Name, float Duration, float Speed, IReadOnlyList<Pose> Frames, bool Loops = true, float? Contact = null);
 
 public static partial class Motion
 {
+    /// <summary>Every movement there is; each animal has those it can do.</summary>
+    public static IReadOnlyList<string> ClipNames { get; } = ["Idle", "Walk", "Trot", "Run", "Eat", "Look", "Attack", "DeathRoll", "Swim", "Trumpet", "Flap", "TakeOff", "Fly", "Glide", "Land", "Crow", "Death"];
+
     private const float FramesPerSecond = 30;
     /// <summary>Standing around is slow, and those clips are long; fewer keys keep the files small.</summary>
     private const float CalmFramesPerSecond = 16;
@@ -54,6 +57,7 @@ public static partial class Motion
     public static IReadOnlyList<Clip> Build(Anatomy a, AnimalMesh body)
     {
         if (a.Bird) return BuildBird(a, body);
+        if (a.Reptile) return BuildReptile(a, body);
         bool hop = a.Recipe.Gait == GaitKind.Hop;
         // Walk: lateral sequence, hind foot leading the front foot of the same side by a quarter.
         // Run: gallop, hind pair then front pair, with a gathered flight in between.
@@ -68,7 +72,7 @@ public static partial class Motion
         bool amble = a.Recipe.Gait == GaitKind.Amble;
         // Too heavy to leave the ground: the walk's order of steps, only quicker and longer.
         if (amble) run = walk with { HindGround = 0.50f, FrontGround = 0.48f, Stride = 1.45f, Froude = 0.55f, Lift = 0.13f, Crouch = 0.05f, Bounce = 0.014f };
-        return [Idle(a), Move(a, "Walk", walk), .. hop || amble ? Array.Empty<Clip>() : [Move(a, "Trot", trot)], Move(a, "Run", run), a.Recipe.Trunked ? TrunkEat(a) : Eat(a), Look(a), .. a.Recipe.Trumpets ? [Trumpet(a)] : Array.Empty<Clip>(), .. a.Wings is null ? Array.Empty<Clip>() : BeastWings(a), Die(a, body)];
+        return [Idle(a), Move(a, "Walk", walk), .. hop || amble ? Array.Empty<Clip>() : [Move(a, "Trot", trot)], Move(a, "Run", run), a.Recipe.Trunked ? TrunkEat(a) : Eat(a), Look(a), Attack(a), .. a.Recipe.Trumpets ? [Trumpet(a)] : Array.Empty<Clip>(), .. a.Wings is null ? Array.Empty<Clip>() : BeastWings(a), Die(a, body)];
     }
 
     private static float LegLength(Anatomy a) => (a[a.Legs[0].Upper].Y + a[a.Legs[1].Upper].Y) / 2;
@@ -296,9 +300,11 @@ public static partial class Motion
     private struct Body
     {
         public float Lift, Sway, Pitch, Yaw, Flex, Head, Look, NeckReach, TailLift, TailSwing, TailWave, EarBack, EarFlick;
-        /// <summary>Extra bends of the neck and head, on top of what they do to stay level.</summary>
+        /// <summary>Moved forwards over the feet.</summary>
+        public float Ahead;
         /// <summary>Leaning to the right.</summary>
         public float Roll;
+        /// <summary>Extra bends of the neck and head, on top of what they do to stay level.</summary>
         public float Stoop, NeckBend, Neck2Bend, HeadBend, NeckSwing;
         /// <summary>An elephant's trunk: raised from its root, rolled in towards the mouth, swinging sideways. Its ears spread out.</summary>
         public float TrunkRaise, TrunkCurl, TrunkSwing, EarFan;
@@ -319,7 +325,7 @@ public static partial class Motion
         for (int i = 0; i < n; i++) pose.Translations[i] = i == 0 ? default : a[i] - a[a.Bones[i].Parent];
 
         int hips = a["Hips"];
-        pose.Translations[hips] += new Vector3(body.Sway, body.Lift, 0);
+        pose.Translations[hips] += new Vector3(body.Sway, body.Lift, body.Ahead);
         local[hips] = Turn(body.Pitch - body.Flex * 0.9f, body.Yaw);
         if (body.Roll != 0) local[hips] *= Quaternion.CreateFromAxisAngle(Vector3.UnitZ, body.Roll);
         Bend("Spine", Turn(body.Flex * 0.9f, -body.Yaw));

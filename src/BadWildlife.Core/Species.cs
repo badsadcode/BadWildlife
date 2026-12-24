@@ -54,7 +54,7 @@ public static class Species
         },
         new()
         {
-            Name = "Bear", Species = "Bear", Size = 1.05f, TriangleBudget = 1700,
+            Name = "Bear", Species = "Bear", Attack = AttackKind.Swipe, Size = 1.05f, TriangleBudget = 1700,
             BodyLength = 0.92f, ChestDepth = 0.60f, ChestWidth = 0.50f, WaistDepth = 0.58f, HipHeight = 0.97f, HipWidth = 0.50f, Hump = 0.09f, Arch = 0.02f,
             LegThickness = 0.105f, ThighSize = 0.21f, WristHeight = 0.13f, HockHeight = 0.13f, HockBack = 0.17f, HindSet = 0.06f, KneeBend = 0.30f, ElbowBend = 0.24f,
             Foot = FootKind.Paw, FootSize = 0.105f, Claws = 0.06f, Toes = 5,
@@ -70,7 +70,7 @@ public static class Species
         },
         new()
         {
-            Name = "Boar", Species = "Boar", Size = 0.85f, TriangleBudget = 1600,
+            Name = "Boar", Species = "Boar", Attack = AttackKind.Butt, Size = 0.85f, TriangleBudget = 1600,
             BodyLength = 0.8f, ChestDepth = 0.62f, ChestWidth = 0.40f, WaistDepth = 0.48f, HipHeight = 0.88f, HipWidth = 0.33f, Hump = 0.06f, Arch = 0.02f,
             LegThickness = 0.05f, ThighSize = 0.15f, WristHeight = 0.22f, HockHeight = 0.27f, HockBack = 0.06f, HindSet = -0.05f, KneeBend = 0.32f, ElbowBend = 0.2f,
             Foot = FootKind.Hoof, FootSize = 0.043f,
@@ -86,7 +86,7 @@ public static class Species
         },
         new()
         {
-            Name = "Rabbit", Species = "Rabbit", Size = 0.20f, TriangleBudget = 1200,
+            Name = "Rabbit", Species = "Rabbit", Attack = AttackKind.Swipe, Size = 0.20f, TriangleBudget = 1200,
             BodyLength = 0.68f, ChestDepth = 0.8f, ChestWidth = 0.56f, WaistDepth = 1.0f, HipHeight = 1.16f, HipWidth = 0.7f, Arch = 0.08f,
             LegThickness = 0.062f, ThighSize = 0.33f, WristHeight = 0.13f, HockHeight = 0.12f, HockBack = 0.33f, HindSet = 0.04f, KneeBend = 0.7f, ElbowBend = 0.35f,
             Foot = FootKind.Paw, FootSize = 0.075f,
@@ -102,7 +102,7 @@ public static class Species
         },
         new()
         {
-            Name = "Polar bear", Species = "Polar bear", Size = 1.35f, TriangleBudget = 1700,
+            Name = "Polar bear", Species = "Polar bear", Attack = AttackKind.Swipe, Size = 1.35f, TriangleBudget = 1700,
             BodyLength = 0.92f, ChestDepth = 0.60f, ChestWidth = 0.50f, WaistDepth = 0.58f, HipHeight = 0.97f, HipWidth = 0.50f, Hump = 0.02f, Arch = 0.02f,
             LegThickness = 0.105f, ThighSize = 0.21f, WristHeight = 0.13f, HockHeight = 0.13f, HockBack = 0.17f, HindSet = 0.06f, KneeBend = 0.30f, ElbowBend = 0.24f,
             Foot = FootKind.Paw, FootSize = 0.105f, Claws = 0.06f, Toes = 5,
@@ -243,7 +243,7 @@ public static class Species
         },
         new()
         {
-            Name = "Giraffe", Species = "Giraffe", Size = 2.90f, TriangleBudget = 2600,
+            Name = "Giraffe", Species = "Giraffe", Attack = AttackKind.Kick, Size = 2.90f, TriangleBudget = 2600,
             BodyLength = 0.52f, ChestDepth = 0.36f, ChestWidth = 0.23f, WaistDepth = 0.28f, HipHeight = 0.86f, HipWidth = 0.21f, Hump = 0.02f,
             LegThickness = 0.031f, ThighSize = 0.105f, WristHeight = 0.33f, HockHeight = 0.36f, HockBack = 0.05f, HindSet = -0.03f, KneeBend = 0.22f, ElbowBend = 0.2f,
             Foot = FootKind.Hoof, FootSize = 0.040f,
@@ -313,7 +313,7 @@ public static class Species
         }),
         new()
         {
-            Name = "Pig", Species = "Pig", Size = 0.80f, TriangleBudget = 1500,
+            Name = "Pig", Species = "Pig", Attack = AttackKind.Bite, Size = 0.80f, TriangleBudget = 1500,
             BodyLength = 1.02f, ChestDepth = 0.62f, ChestWidth = 0.50f, WaistDepth = 0.63f, HipHeight = 1.0f, HipWidth = 0.50f, Arch = 0.04f,
             LegThickness = 0.056f, ThighSize = 0.18f, WristHeight = 0.18f, HockHeight = 0.24f, HockBack = 0.06f, HindSet = -0.04f, KneeBend = 0.28f, ElbowBend = 0.2f,
             Foot = FootKind.Hoof, FootSize = 0.046f,
@@ -587,6 +587,7 @@ public static class Species
             (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.HornColor) = ("#5E4836", "#47352A", "#8E7762", "#4C3A2D", "#7E6955", "#F0E8D6");
             (r.TriangleBudget, r.Mottle, r.FurShare, r.StrideLength) = (1700, 0.5f, 0.12f, 0.92f);
         }),
+        .. ReptileSpecies.All,
     ];
 
     /// <summary>An African elephant; the others start from it.</summary>
@@ -707,7 +708,7 @@ public static class Species
     {
         var r = new AnimalRecipe
         {
-            Name = name, Species = name, Size = size, TriangleBudget = 2000,
+            Name = name, Species = name, Size = size, TriangleBudget = 2000, Attack = AttackKind.Butt,
             BodyLength = 0.88f, ChestDepth = 0.48f, ChestWidth = 0.36f, WaistDepth = 0.46f, HipHeight = 1.0f, HipWidth = 0.36f,
             LegThickness = 0.042f, ThighSize = 0.14f, WristHeight = 0.26f, HockHeight = 0.33f, HockBack = 0.06f, HindSet = -0.05f, KneeBend = 0.30f, ElbowBend = 0.2f,
             Foot = FootKind.Hoof, FootSize = 0.048f,

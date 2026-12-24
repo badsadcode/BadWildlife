@@ -20,7 +20,7 @@ public sealed record TailChain(int[] Bones, Quaternion Turn, bool Mirrored)
 /// Where every joint sits, in units of shoulder height: x is the animal's left, y is up, z is forwards, the ground is y = 0.
 /// Flesh, ears, coat and movement are all placed relative to this, so it is the only file that knows proportions.
 /// </summary>
-public sealed class Anatomy
+public sealed partial class Anatomy
 {
     public AnimalRecipe Recipe { get; }
     public IReadOnlyList<Bone> Bones { get; }
@@ -62,7 +62,7 @@ public sealed class Anatomy
 
     public bool Bird => Recipe.Body == BodyKind.Bird;
     /// <summary>A bird's tail is stiff and hangs on one bone.</summary>
-    public int TailBones => Bird ? 1 : 4;
+    public int TailBones => Bird ? 1 : Reptile ? ReptileTailBones : 4;
     public int this[string name] => _index[name];
     /// <summary>-1 if this kind of animal has no such bone.</summary>
     public int Find(string name) => _index.GetValueOrDefault(name, -1);
@@ -80,13 +80,14 @@ public sealed class Anatomy
         float raised = Radians(r.Posture);
         Vector3 ahead = new(0, MathF.Sin(raised), MathF.Cos(raised)), above = new(0, ahead.Z, -ahead.Y);
         Trunk = (trunk, ahead, above);
-        int hips = Bird ? Add("Hips", root, trunk) : Add("Hips", root, new(0, r.HipHeight - r.WaistDepth * 0.32f, HipZ));
-        int spine = Bird ? hips : Add("Spine", hips, new(0, (1 + r.HipHeight) / 2 - (r.ChestDepth + r.WaistDepth) * 0.15f + r.Arch, HipZ + r.BodyLength * 0.36f));
-        int chest = Bird ? hips : Add("Chest", spine, new(0, 1 - r.ChestDepth * 0.32f + r.Arch * 0.5f, HipZ + r.BodyLength * 0.68f));
+        PlaceTrunk(r);
+        int hips = Bird ? Add("Hips", root, trunk) : Reptile ? Add("Hips", root, HipMiddle) : Add("Hips", root, new(0, r.HipHeight - r.WaistDepth * 0.32f, HipZ));
+        int spine = Bird ? hips : Reptile ? Add("Spine", hips, Vector3.Lerp(HipMiddle, ChestMiddle, 0.34f)) : Add("Spine", hips, new(0, (1 + r.HipHeight) / 2 - (r.ChestDepth + r.WaistDepth) * 0.15f + r.Arch, HipZ + r.BodyLength * 0.36f));
+        int chest = Bird ? hips : Reptile ? Add("Chest", spine, Vector3.Lerp(HipMiddle, ChestMiddle, 0.67f)) : Add("Chest", spine, new(0, 1 - r.ChestDepth * 0.32f + r.Arch * 0.5f, HipZ + r.BodyLength * 0.68f));
 
         float neckAngle = Radians(r.NeckAngle), headAngle = Radians(r.HeadAngle);
         var neckDirection = new Vector3(0, MathF.Sin(neckAngle), MathF.Cos(neckAngle));
-        var neckBase = Bird ? trunk + ahead * r.BodyLength * 0.34f + above * r.ChestDepth * 0.14f : new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
+        var neckBase = Bird ? trunk + ahead * r.BodyLength * 0.34f + above * r.ChestDepth * 0.14f : Reptile ? ChestMiddle + new Vector3(0, r.ChestDepth * 0.06f, r.ChestDepth * 0.30f) : new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
         int neck = Add("Neck", chest, neckBase);
         int neck2 = Add("Neck2", neck, neckBase + neckDirection * r.NeckLength * 0.52f - new Vector3(0, neckDirection.Z, -neckDirection.Y) * r.NeckDip);
         var headJoint = neckBase + neckDirection * r.NeckLength;
@@ -94,26 +95,34 @@ public sealed class Anatomy
         HeadForward = new Vector3(0, -MathF.Sin(headAngle), MathF.Cos(headAngle));
         HeadUp = new Vector3(0, MathF.Cos(headAngle), MathF.Sin(headAngle));
         Skull = headJoint + HeadForward * r.HeadSize * 0.4f + HeadUp * r.HeadSize * 0.1f;
-        Nose = Bird ? Skull + HeadForward * (r.HeadSize * 0.8f + r.MuzzleLength) - HeadUp * (r.HeadSize * 0.12f + r.MuzzleLength * 0.12f) : Skull + HeadForward * (r.HeadSize * 0.7f + r.MuzzleLength) - HeadUp * r.HeadSize * 0.3f;
+        Nose = Bird ? Skull + HeadForward * (r.HeadSize * 0.8f + r.MuzzleLength) - HeadUp * (r.HeadSize * 0.12f + r.MuzzleLength * 0.12f) : Reptile ? HeadPoint(0, Mouth.Height + r.MuzzleThickness * r.MuzzleTaper * 0.6f, r.HeadSize * 0.7f + r.MuzzleLength) : Skull + HeadForward * (r.HeadSize * 0.7f + r.MuzzleLength) - HeadUp * r.HeadSize * 0.3f;
         if (r.Trunked)
         {
             _proboscis = Proboscis(r);
             for (int i = 0, last = head; i < TrunkBones; i++) last = Add($"Trunk{i + 1}", last, TrunkPoint(i / (float)TrunkBones));
         }
+        if (Reptile)
+        {
+            Add("Jaw", head, HeadPoint(0, Mouth.Height, Mouth.Hinge));
+            Add("TongueTip", Add("Tongue", head, HeadPoint(0, Mouth.Height, r.HeadSize * 0.25f)), HeadPoint(0, Mouth.Height, r.HeadSize * 0.45f + r.MuzzleLength * 0.45f));
+            for (int i = 0; i < FrillRibs && r.Frill > 0.02f; i++)
+                for (int side = 1; side >= -1; side -= 2) Add(Side($"Frill{i + 1}", side), head, Flip(FrillRib(i).At, side));
+        }
         if (r.Crows) Add("Jaw", head, Skull + HeadForward * r.HeadSize * 0.55f - HeadUp * r.HeadSize * 0.12f);
         var (back, top) = MathF.SinCos(r.EarSet * 1.2f);
-        for (int side = 1; side >= -1 && !Bird; side -= 2)
+        for (int side = 1; side >= -1 && !Bird && !Reptile; side -= 2)
             Add(Side("Ear", side), head, r.EarFlap > 0.05f ? Skull + HeadUp * r.HeadSize * 0.15f - HeadForward * r.HeadSize * 0.25f + Vector3.UnitX * side * r.HeadSize * 0.70f : Skull + HeadUp * r.HeadSize * (0.66f * top - 0.12f * back) - HeadForward * r.HeadSize * (0.12f * top + 0.66f * back) + Vector3.UnitX * side * r.HeadSize * 0.52f);
 
         float droop = Radians(r.TailAngle);
         TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop));
-        TailRoot = Bird ? trunk - ahead * r.BodyLength * 0.46f + above * r.ChestDepth * 0.10f : new Vector3(0, r.HipHeight - r.WaistDepth * 0.27f, HipZ - r.WaistDepth * 0.38f);
+        TailRoot = Bird ? trunk - ahead * r.BodyLength * 0.46f + above * r.ChestDepth * 0.10f : Reptile ? HipMiddle - Vector3.UnitZ * r.WaistDepth * 0.2f : new Vector3(0, r.HipHeight - r.WaistDepth * 0.27f, HipZ - r.WaistDepth * 0.38f);
+        if (Reptile) _tail = ReptileTail(r);
         // A tail with something heavy at its end is carried clear of the ground.
         float end = MathF.Max(MathF.Max(r.TailClub * 1.8f, r.TailSpikes * 0.6f), r.TailFin * 0.9f);
-        for (; !Bird && end > 0.01f && droop > -1 && Enumerable.Range(1, 8).Min(i => TailPoint(i / 8f).Y) < end + 0.08f; TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop))) droop -= 0.03f;
+        for (; !Bird && !Reptile && end > 0.01f && droop > -1 && Enumerable.Range(1, 8).Min(i => TailPoint(i / 8f).Y) < end + 0.08f; TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop))) droop -= 0.03f;
         int previous = hips;
         for (int i = 0; i < TailBones; i++) previous = Add($"Tail{i + 1}", previous, TailPoint(i / (float)TailBones));
-        int count = Bird ? 1 : r.Tails;
+        int count = Bird || Reptile ? 1 : r.Tails;
         var tails = new List<TailChain>();
         var beside = new List<(int[], Quaternion, float)>();
         if (count % 2 == 1) tails.Add(new([.. Enumerable.Range(1, TailBones).Select(i => _index[$"Tail{i}"])], Quaternion.Identity, false));
@@ -156,6 +165,13 @@ public sealed class Anatomy
             }
             // Draws the belly up in flight, or a bird would fly as the egg it stands as.
             if (r.Flies) Add("Keel", hips, trunk - above * r.ChestDepth * 0.5f);
+            FurBones = new Dictionary<int, int>();
+            (Bones, Legs) = (bones, legs);
+            return;
+        }
+        if (Reptile)
+        {
+            Limbs(r, hips, chest, AddLeg);
             FurBones = new Dictionary<int, int>();
             (Bones, Legs) = (bones, legs);
             return;
@@ -262,6 +278,7 @@ public sealed class Anatomy
     /// <summary>A point along the resting tail, which curls slightly back up towards its end.</summary>
     public Vector3 TailPoint(float t)
     {
+        if (Reptile) return ReptileTailPoint(t);
         var up = new Vector3(0, -TailDirection.Z, TailDirection.Y); // perpendicular, upwards for a level tail
         float along = t, rise = 0, bend = Radians(Recipe.TailCurl);
         if (MathF.Abs(bend) > 0.01f) (along, rise) = (MathF.Sin(bend * t) / bend, (1 - MathF.Cos(bend * t)) / bend);
@@ -274,6 +291,7 @@ public sealed class Anatomy
 
     public float TailRadius(float t)
     {
+        if (Reptile) return ReptileTailRadius(t);
         float thin = 1 - 0.72f * t, brush = 0.40f + 0.60f * MathF.Sin(MathF.PI * MathF.Pow(t, 0.9f) * 0.90f);
         return Recipe.TailThickness * (thin + (brush - thin) * Recipe.TailBrush);
     }

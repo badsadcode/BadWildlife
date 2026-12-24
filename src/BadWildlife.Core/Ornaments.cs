@@ -23,6 +23,7 @@ internal sealed partial class Features
             return (a.TailPoint(-u), Vector3.Normalize(Vector3.Cross(Vector3.UnitX, axis)));
         }
         Vector3 rump = new(0, _r.HipHeight - _r.WaistDepth * 0.45f, a.HipZ), withers = new(0, 1 - _r.ChestDepth * 0.42f, a.ShoulderZ - 0.05f);
+        if (a.Reptile) (rump, withers) = (a.HipMiddle, a.ChestMiddle);
         if (u <= 1) return (Vector3.Lerp(rump, withers, u) + Vector3.UnitY * _r.Arch * MathF.Sin(u * MathF.PI), Vector3.UnitY);
         Vector3 middle = a[a["Neck2"]], poll = a.Skull - a.HeadForward * _r.HeadSize * 0.15f;
         float t = u - 1;
@@ -36,7 +37,7 @@ internal sealed partial class Features
     {
         var (inside, up) = Core(u);
         var direction = Vector3.Normalize(up + Vector3.UnitX * aside);
-        if (u >= 0) return field.Surface(inside, direction);
+        if (u >= 0 || a.Reptile) return field.Surface(inside, direction);
         // Next to the body the tail runs straight from its sunken start, and part of it is still inside the rump.
         const float Clear = 0.16f;
         if (-u < Clear) inside = Vector3.Lerp(TailStart, a.TailPoint(Clear), -u / Clear);
@@ -66,7 +67,7 @@ internal sealed partial class Features
             var up = Vector3.Normalize(Core(u).Up + Vector3.UnitX * aside);
             up = Vector3.Normalize(up - ahead * Vector3.Dot(up, ahead));
             uint joints; Vector4 weights;
-            if (u < 0) (joints, weights) = TailWeights(-u, a.Tails[0]);
+            if (u < 0 && !a.Reptile) (joints, weights) = TailWeights(-u, a.Tails[0]);
             else
             {
                 field.Describe(at with { X = MathF.Abs(at.X) }, bones, parts);
