@@ -60,6 +60,7 @@ public static class AnimalParameters
         new("FootScale", "Oversized paws", "Legs", 0.5f, 2.5f, 0.01f, 0),
         new("ClawScale", "Oversized claws", "Legs", 0.5f, 3, 0.01f, 0),
         new("FootSize", "Foot size", "Legs", 0.02f, 0.15f, 0.001f, 0.15f),
+        new("Toes", "Toes", "Legs", 2, 5, 1, 0, BodyKind.Beast),
         new("Claws", "Claws", "Legs", 0, 0.12f, 0.005f, 0.2f, BodyKind.Beast),
 
         new("NeckLength", "Length", "Neck", 0.1f, 1.2f, 0.01f, 0.15f),
@@ -80,6 +81,9 @@ public static class AnimalParameters
         new("Snout", "Snout disc", "Head", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
         new("Nostrils", "Nostrils", "Head", 0, 1.5f, 0.01f, 0.1f, BodyKind.Beast),
         new("CatFace", "Cat muzzle", "Head", 0, 1, 0.01f, 0.05f, BodyKind.Beast),
+        new("HeadDome", "High forehead", "Head", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
+        new("TrunkLength", "Trunk", "Head", 0, 1.4f, 0.01f, 0.04f, BodyKind.Beast),
+        new("TrunkThickness", "Trunk thickness", "Head", 0.03f, 0.2f, 0.005f, 0.08f, BodyKind.Beast),
         new("Beard", "Beard", "Head", 0, 0.4f, 0.005f, 0.3f, BodyKind.Beast),
         new("EyeSize", "Eyes", "Head", 0.008f, 0.08f, 0.001f, 0.1f),
         new("Pupil", "Pupils", "Head", -1, 1, 0.01f, 0),
@@ -92,6 +96,8 @@ public static class AnimalParameters
         new("EarSet", "Set back", "Ears", 0, 1, 0.01f, 0.05f, BodyKind.Beast),
         new("EarTuft", "Tip brush", "Ears", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("EarRoundness", "Roundness", "Ears", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+
+        new("EarFlap", "Elephant ears", "Ears", 0, 1.2f, 0.01f, 0.06f, BodyKind.Beast),
 
         new("TailLength", "Length", "Tail", 0.03f, 1.4f, 0.01f, 0.2f),
         new("TailThickness", "Thickness", "Tail", 0.01f, 0.25f, 0.005f, 0.25f, BodyKind.Beast),
@@ -118,23 +124,25 @@ public static class AnimalParameters
         new("WingsWidth", "Width", "Wings", 0.5f, 1.6f, 0.01f, 0.05f, BodyKind.Beast),
         new("WingsSkin", "Leathery", "Wings", 0, 1, 1, 0, BodyKind.Beast),
 
-        new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0, BodyKind.Beast),
-        new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f, BodyKind.Beast),
-        new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f, BodyKind.Beast),
+        new("Shaggy", "Furry all over", "Fur", 0, 1, 0.01f, 0),
+        new("FurShare", "Share of triangles", "Fur", 0, 0.6f, 0.01f, 0),
+        new("FurLength", "Length", "Fur", 0, 0.4f, 0.005f, 0.25f),
+        new("FurLift", "Fluffed up", "Fur", 0, 1, 0.01f, 0.25f),
+        new("FurHang", "Hangs down", "Fur", 0, 1, 0.01f, 0.1f),
         new("FurSway", "Bounce, with tail", "Fur", 0, 2, 0.01f, 0.2f),
         new("Wool", "Wool", "Fur", 0, 0.25f, 0.005f, 0.3f, BodyKind.Beast),
         new("WoolLumps", "Wool lumps", "Fur", 0.06f, 0.3f, 0.005f, 0.1f, BodyKind.Beast),
         new("WoolCap", "Wool on the head", "Fur", 0, 1, 0.01f, 0.3f, BodyKind.Beast),
         new("ManeLength", "Long mane", "Fur", 0, 0.7f, 0.01f, 0.25f, BodyKind.Beast),
         new("TailHair", "Long tail hair", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
-        new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("NeckFur", "Neck", "Fur", 0, 1, 0.01f, 0.2f),
         new("BackFur", "Back crest", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("NeckCrest", "Standing mane", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
-        new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("BellyFur", "Belly", "Fur", 0, 1, 0.01f, 0.2f),
         new("TailFur", "Tail", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
         new("TailFurStart", "Tail tassel", "Fur", 0, 0.9f, 0.01f, 0.05f, BodyKind.Beast),
         new("LegFur", "Above the feet", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
-        new("BodyFur", "Whole body", "Fur", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
+        new("BodyFur", "Whole body", "Fur", 0, 1, 0.01f, 0.2f),
 
         new("LionMane", "Length", "Lion's mane", 0, 0.7f, 0.01f, 0.15f, BodyKind.Beast),
         new("ManeFullness", "Fullness", "Lion's mane", 0, 1, 0.01f, 0.4f, BodyKind.Beast),
@@ -147,8 +155,13 @@ public static class AnimalParameters
         new("AntlerSize", "Antler size", "Weapons", 0, 1.6f, 0.01f, 0.4f),
         new("AntlerPoints", "Antler points", "Weapons", 1, 8, 1, 0.5f),
         new("AntlerPalm", "Antler shovels", "Weapons", 0, 1, 0.01f, 0.2f),
+        new("AntlerForward", "Antlers sweep ahead", "Weapons", 0, 1, 0.01f, 0.1f),
+        new("AntlerUpright", "Shovels upright", "Weapons", 0, 1, 0.01f, 0.1f),
         new("NoseHorn", "Nose horn", "Weapons", 0, 0.6f, 0.005f, 0.3f, BodyKind.Beast),
         new("TuskSize", "Tusks", "Weapons", 0, 0.3f, 0.005f, 0.4f, BodyKind.Beast),
+        new("TuskLength", "Elephant tusks", "Weapons", 0, 1.6f, 0.01f, 0.2f, BodyKind.Beast),
+        new("TuskCurl", "Tusks curl up", "Weapons", -60, 300, 1, 0.1f, BodyKind.Beast),
+        new("TuskSpread", "Tusk spread", "Weapons", 0, 60, 1, 0.1f, BodyKind.Beast),
         new("HornLength", "Horn length", "Weapons", 0, 1.5f, 0.01f, 0.3f),
         new("HornThickness", "Horn thickness", "Weapons", 0.01f, 0.12f, 0.001f, 0.2f),
         new("HornSplay", "Horn splay", "Weapons", 0, 110, 1, 0.1f),
@@ -201,6 +214,7 @@ public static class AnimalParameters
         new("StripeWild", "Ragged stripes", "Coat", 0, 1, 0.01f, 0.3f),
         new("Spots", "Spots", "Coat", 0, 1, 0.01f, 0.1f),
         new("SpotSize", "Spot distance", "Coat", 0.06f, 0.4f, 0.005f, 0.1f),
+        new("SpotsHigh", "Spots on back only", "Coat", 0, 1, 1, 0, BodyKind.Beast),
         new("Net", "Net", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Beast),
         new("Collar", "Mane colour", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Beast),
         new("Belt", "Belt", "Coat", 0, 1, 0.01f, 0.2f, BodyKind.Beast),
@@ -247,10 +261,18 @@ public static class AnimalParameters
             if (jitter != 0) p.Set(r, p.Get(r) * (1 + jitter));
         }
         float y = r.Youth;
+        if (r.Shaggy > 0.01f)
+        {
+            r.BodyFur = MathF.Max(r.BodyFur, 0.4f + 0.6f * r.Shaggy);
+            r.BellyFur = MathF.Max(r.BellyFur, 0.8f * r.Shaggy);
+            r.FurLength = MathF.Max(r.FurLength, 0.05f + 0.13f * r.Shaggy);
+            // Birds already spend much of their budget on feathers and need the rest for a round body.
+            r.FurShare = MathF.Max(r.FurShare, r.Body == BodyKind.Bird ? 0.10f + 0.12f * r.Shaggy : 0.24f + 0.26f * r.Shaggy);
+        }
         if (r.Body == BodyKind.Bird)
         {
-            // Feathers instead of fur, and nothing of a mammal's underside.
-            r.FurShare = r.FurLength = r.ManeLength = r.LionMane = r.TailHair = r.Wool = r.WoolCap = r.Udder = r.CamelHump = r.Hump = r.Arch = r.Net = 0;
+            // Nothing of a mammal's manes or underside.
+            r.BackFur = r.NeckCrest = r.TailFur = r.LegFur = r.ManeLength = r.LionMane = r.TailHair = r.Wool = r.WoolCap = r.Udder = r.CamelHump = r.Hump = r.Arch = r.Net = 0;
             r.HipHeight = 1;
             r.WaistDepth = r.ChestDepth;
             r.HipWidth = r.ChestWidth;
@@ -277,6 +299,7 @@ public static class AnimalParameters
             r.LionMane *= MathF.Max(0, 1 - y * 1.6f);
             r.TuskSize *= MathF.Max(0, 1 - y * 1.6f);
             r.HornLength *= MathF.Max(0, 1 - y * 1.6f);
+            r.TuskLength *= MathF.Max(0, 1 - y * 1.6f); r.TrunkLength *= Lerp(1, 0.75f); r.EarFlap *= Lerp(1, 0.9f);
             r.MiddleHorn *= Lerp(1, 0.25f); r.Fangs *= Lerp(1, 0.25f); r.SpikeSize *= Lerp(1, 0.35f); r.Sail *= Lerp(1, 0.4f); r.TailClub *= Lerp(1, 0.5f); r.TailSpikes *= Lerp(1, 0.3f); r.Wings *= Lerp(1, 0.45f);
             r.Wool *= Lerp(1, 0.4f);
             r.Beard *= MathF.Max(0, 1 - y * 1.6f);
@@ -288,7 +311,7 @@ public static class AnimalParameters
         float Lerp(float a, float b) => a + (b - a) * y;
     }
 
-    private static readonly System.Reflection.PropertyInfo[] HeadLengths = Lengths("HeadSize MuzzleLength MuzzleThickness EyeSize EarLength EarWidth Beard AntlerSize TuskSize NoseHorn HornLength HornThickness MiddleHorn Fangs");
+    private static readonly System.Reflection.PropertyInfo[] HeadLengths = Lengths("TrunkLength TrunkThickness EarFlap TuskLength HeadSize MuzzleLength MuzzleThickness EyeSize EarLength EarWidth Beard AntlerSize TuskSize NoseHorn HornLength HornThickness MiddleHorn Fangs");
     private static readonly System.Reflection.PropertyInfo[] OtherLengths = Lengths("BodyLength ChestDepth ChestWidth WaistDepth HipWidth Hump Arch CamelHump LegThickness ThighSize HindSet FootSize Claws NeckLength NeckThickness NeckDip Mane TailLength TailThickness TailClub TailSpikes TailFin FurLength Wool WoolLumps ManeLength LionMane SpikeSize Sail Wings PatchSize StripeSize SpotSize");
     private static System.Reflection.PropertyInfo[] Lengths(string names) => [.. names.Split(' ').Select(n => typeof(AnimalRecipe).GetProperty(n)!)];
 

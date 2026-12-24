@@ -4,8 +4,9 @@ Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad 
 
 ![Thirty-eight animals in both styles](docs/images/animals.png)
 
-- **Woods and mountains:** deer, reindeer, moose, bison, ibex, boar, fox, wolf, lynx, bear, polar bear, rabbit
-- **Hot places:** lion, lioness, tiger, zebra, giraffe, rhino
+- **Woods and mountains:** deer, reindeer, moose, elk, roe, fallow, white-tailed, sika, axis and musk deer, muntjac, bison, ibex, boar, fox, wolf, lynx, bear, polar bear, rabbit
+- **Hot places:** lion, lioness, tiger, zebra, giraffe, rhino, elephant, Asian elephant
+- **Ice age:** mammoth
 - **Farm:** horse, donkey, cow, bull, buffalo, sheep, ram, goat, pig, camel, llama, alpaca, dog, cat
 - **Farm birds:** chicken, rooster, duck, goose, turkey, pigeon; `Youth` makes the chicks
 - **Wild birds:** eagle, owl, crow, seagull
@@ -14,9 +15,9 @@ Each has:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
-- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, birds 900 to 1,400)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail and 14 for a pair of wings; birds need only 23, and a rooster 24
-- looping idle, walk, trot (not birds or rabbits), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, and a death that plays once
+- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, a mammoth 3,200, birds 900 to 1,400)
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24
+- looping idle, walk, trot (not birds, rabbits or elephants), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, and a death that plays once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -38,7 +39,33 @@ dotnet run -c Release --project src/BadWildlife.App
 
 Pick an animal, move sliders, click a variation to breed the next batch from it, and press **Export GLB**. The lock beside a slider keeps that setting out of the variations.
 
+## Elephants and mammoths
+
+![Mammoth, African and Asian elephant in Godot](docs/images/elephants.png)
+
+- **Trunk** (Head) hangs from the face on six bones of its own and keeps clear of the ground. It swings in a walk. In `Eat` it picks something up and rolls it to the mouth, and in `Trumpet` it goes up while the ears spread.
+- **Elephant tusks**, **Tusks curl up** and **Tusk spread** (Weapons) go from an Asian elephant's short pair to a mammoth's spirals.
+- **Elephant ears** replace the usual ears with flat ones; **Round** goes from the Asian shape to the big African one.
+- An elephant never trots or gallops: its run is a fast walk with a foot always on the ground.
+
+Trunk, tusks and ears work on every four-legged animal. Yes, on the cat too.
+
+## Deer
+
+![Nine kinds of deer in Godot](docs/images/deer.png)
+
+**Antlers sweep ahead** bends the beams forwards like a white-tailed deer's, and **Shovels upright** raises a moose's shovels into a fallow buck's. **Spots on back only** keeps pale spots off neck, legs and belly.
+
+## Paws
+
+![Paws of a dog, a cat and a camel](docs/images/paws.png)
+
+Paws have separate toes: four for dogs and cats, five for bears, two broad ones with a nail for a camel. **Toes** (Legs) changes the number. Farther away three toes stand for them, then one.
+
 ## Fur
+
+**Furry all over** covers any animal, birds included, with one slider. **Hangs down** turns the coat from lying back to a mammoth's curtain.
+
 
 Tufts are flat cards rooted in the skin. They take their colour and light from the skin below, so one grey texture serves every animal. The **Fur** sliders set where they grow, how long they are and which share of the triangles they get; a share of 0 leaves them out, and with them the texture and the second material. The low-poly style uses solid pointed tufts without a texture. The farthest level of detail has no fur.
 
@@ -104,7 +131,7 @@ For farm birds and pigeons the seed picks one, so a flock is mixed by itself, an
 
 **Speckles** are small two-triangle kites lying on body and wings, so they stay sharp without a texture. The farthest level of detail has none.
 
-Birds wear no fur, so they have one material and no texture.
+Birds wear no fur unless you raise **Furry all over**, so they have one material and no texture.
 
 In `Flap` a bird rears up on its toes, beats its open wings five times and folds them again, all on the spot. The folded wing itself swings out. A sheet of flight feathers lies hidden inside it and slides out behind, so the open wing is broad; that takes 16 to 28 triangles a wing, less farther away. The outer half has a bone of its own: it bends when the wings beat, and slides outwards by `WingReach`, so that an eagle's wing opens to nearly twice its folded length. Long wings stop short of the ground while the bird stands, but in `Fly` they swing below its feet, so keep it well above the ground.
 
@@ -188,7 +215,7 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, and roosters `Crow-loop`. Rabbits and birds have no trot. Godot reads the ending and loops them; `TakeOff`, `Land` and `Death` play once, and `Death` should hold its last frame.
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, and animals with a trunk `Trumpet-loop`. Rabbits, birds and elephants have no trot. Godot reads the ending and loops them; `TakeOff`, `Land` and `Death` play once, and `Death` should hold its last frame.
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.

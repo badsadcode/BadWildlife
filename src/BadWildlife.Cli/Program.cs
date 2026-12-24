@@ -73,7 +73,7 @@ static void Sheet(Dictionary<string, string> o)
         Console.WriteLine($"{species.Species,-8} {clock.ElapsedMilliseconds,4} ms  triangles {string.Join(" / ", animal.Lods.Select(l => l.TriangleCount)),-18} vertices {string.Join(" / ", animal.Lods.Select(l => l.VertexCount)),-18} up to {string.Join(" / ", animal.Lods.Select(l => $"{l.MaxDistance:0} m"))}  {string.Join(", ", animal.Clips.Select(c => $"{c.Name} {c.Duration:0.00}s {c.Speed:0.0}m/s"))}");
         var mesh = animal.Lods[0];
         string view = o.GetValueOrDefault("view", "styles").ToLowerInvariant();
-        if (shown.Count > 1 && (view == "trot" && !recipe.Trots || view == "flap" && recipe.Body != BodyKind.Bird || view == "crow" && !recipe.Crows || view is "takeoff" or "fly" or "glide" or "land" && !recipe.Flies)) continue;
+        if (shown.Count > 1 && (view == "trot" && !recipe.Trots || view == "flap" && recipe.Body != BodyKind.Bird || view == "crow" && !recipe.Crows || view == "trumpet" && !recipe.Trumpets || view is "takeoff" or "fly" or "glide" or "land" && !recipe.Flies)) continue;
         rows.Add(view switch
         {
             "styles" => [.. Enum.GetValues<AnimalStyle>().SelectMany(s =>

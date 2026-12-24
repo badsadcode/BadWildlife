@@ -24,23 +24,25 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         if (_r.SpikeSize > 0.01f) Spikes();
         if (_r.Sail > 0.01f) Sail();
         if (_r.MiddleHorn > 0.02f) MiddleHorn();
-        Nose();
+        if (_r.Trunked) TrunkTip(); else Nose();
         if (_r.Beard > 0.01f && detail >= 1) Beard();
         if (_r.NoseHorn > 0.02f) NoseHorns();
         var left = mesh.Mark;
         foreach (var tail in a.Tails.Where(t => t.Mirrored)) Tail(tail);
         if (a.Wings is not null) Wings(a.Wings);
         if (_r.Fangs > 0.01f && detail >= 1) Fangs();
-        Ear();
+        if (_r.EarFlap > 0.05f) FlapEar(); else Ear();
         if (detail >= 1) Eye();
         if (_r.AntlerSize > 0.05f) Antler();
         if (_r.HornLength > 0.02f) Horn();
         if (_r.Udder > 0.2f && detail >= 3) Teats();
         if (_r.TuskSize > 0.02f && detail >= 1) Tusk();
+        if (_r.TuskLength > 0.03f) LongTusk();
         foreach (var leg in a.Legs.Where(l => l.Left))
         {
             if (_r.Foot == FootKind.Hoof && detail >= 2) Hoof(leg);
-            if (_r.Foot == FootKind.Paw && _r.Claws > 0.03f && detail >= 3) Claws(leg);
+            if (_r.Foot == FootKind.Pad && detail >= 2) Sole(leg);
+            if (_r.Foot == FootKind.Paw && detail >= 1) Toes(leg);
         }
         mesh.Mirror(left, Opposite);
     }
@@ -256,19 +258,6 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
             detail == 3 ? 6 : 4, (_, _) => coat.Foot, bottom, coat.Foot, bone, Whole);
     }
 
-    private void Claws(Leg leg)
-    {
-        float size = _r.FootSize;
-        for (int i = 0; i < 4; i++)
-        {
-            float side = (i - 1.5f) / 1.5f;
-            var root = new Vector3(leg.Toe.X + side * size * 0.42f, size * 0.40f, leg.Toe.Z - size * (0.22f + 0.16f * side * side));
-            var tip = root + new Vector3(side * size * 0.08f, -size * 0.36f, _r.Claws);
-            Tube([new(root, Vector3.UnitX * size * 0.10f, Vector3.Normalize(new Vector3(0, tip.Z - root.Z, root.Y - tip.Y)) * size * 0.12f, (uint)leg.Foot, Whole)],
-                3, (_, _) => coat.Horn, tip, coat.Horn, (uint)leg.Foot, Whole);
-        }
-    }
-
     private void Tusk()
     {
         float tip = _r.MuzzleThickness * _r.MuzzleTaper, size = _r.TuskSize;
@@ -387,24 +376,28 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
             float t = tines == 1 ? 0.1f : 0.07f + 0.75f * i / (tines - 1);
             float length = size * (0.40f - 0.14f * t) * (0.85f + 0.3f * new Rng(Rng.Key(_r.Seed, 300 + i)).Value());
             var from = Beam(t);
-            // Tines leave the front of the beam and turn upwards.
-            var ahead = Vector3.Normalize(new Vector3(-0.10f + 0.1f * t, 0.30f + 0.6f * t, 0.95f - 0.35f * t));
+            // Tines leave the front of the beam and turn upwards. On a beam that sweeps forwards they stand on top of it.
+            var ahead = Vector3.Normalize(Vector3.Lerp(new Vector3(-0.10f + 0.1f * t, 0.30f + 0.6f * t, 0.95f - 0.35f * t), new Vector3(-0.12f, 1, 0.12f), _r.AntlerForward));
             Vector3[] path = detail >= 3 ? [from, from + ahead * length * 0.55f, from + ahead * length * 0.85f + Vector3.UnitY * length * 0.35f] : [from, from + ahead * length * 0.85f + Vector3.UnitY * length * 0.3f];
             Limb(path, thick * (0.75f - 0.25f * t), thick * 0.4f, 3 + (detail >= 3 ? 1 : 0), coat.Horn * 0.85f, tipColor);
         }
 
-        Vector3 Beam(float t) => root + new Vector3(
-            size * (0.44f * MathF.Sin(t * 2.0f) + 0.04f * t),
-            size * (0.95f * t + 0.05f * MathF.Sin(t * MathF.PI)),
-            size * (-0.42f * MathF.Sin(t * 2.6f) + 0.10f * t));
+        Vector3 Beam(float t) => root + size * Vector3.Lerp(new(
+            0.44f * MathF.Sin(t * 2.0f) + 0.04f * t,
+            0.95f * t + 0.05f * MathF.Sin(t * MathF.PI),
+            -0.42f * MathF.Sin(t * 2.6f) + 0.10f * t), new(
+            0.62f * MathF.Sin(t * 2.5f) - 0.12f * t,
+            0.60f * MathF.Sin(t * 1.7f),
+            -0.42f * MathF.Sin(t * 2.2f) + 0.95f * t * t), _r.AntlerForward);
     }
 
     /// <summary>A moose's antler: a short stem, a flat blade that leans out and back, and spikes along its upper edge.</summary>
     private void Shovel(Vector3 root, float thick, Vector3 tipColor)
     {
         float size = _r.AntlerSize, wide = size * 0.30f * _r.AntlerPalm;
-        var stem = Vector3.Normalize(new Vector3(1, 0.22f, 0.05f));
-        var along = Vector3.Normalize(new Vector3(0.62f, 0.62f, -0.48f));
+        float upright = _r.AntlerUpright;
+        var stem = Vector3.Normalize(Vector3.Lerp(new Vector3(1, 0.22f, 0.05f), new Vector3(0.62f, 0.85f, -0.30f), upright));
+        var along = Vector3.Normalize(Vector3.Lerp(new Vector3(0.62f, 0.62f, -0.48f), new Vector3(0.30f, 0.95f, -0.10f), upright));
         var across = Vector3.Normalize(Vector3.Cross(along, new Vector3(-0.55f, 0.75f, 0.1f))); // forwards, along the width of the blade
         if (across.Z < 0) across = -across;
         var face = Vector3.Cross(along, across);
@@ -415,6 +408,12 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
             rings.Add(new(Blade((i + 0.3f) / widths.Length, 0), across * MathF.Max(thick, wide * widths[i]), face * thick * 0.55f, _head, Whole));
         Tube(rings, detail >= 2 ? 6 : 4, (s, _) => Vector3.Lerp(coat.Horn * 0.8f, coat.Horn, s / (float)rings.Count), Blade(1.12f, 0), tipColor, _head, Whole);
         if (detail == 0) return;
+        if (upright > 0.3f) // a fallow buck's tines at brow and half-way up
+            for (int i = 0; i < 2; i++)
+            {
+                var from = root + stem * size * (0.05f + 0.24f * i);
+                Limb([from, from + new Vector3(0.05f, 0.30f, 0.95f) * size * 0.16f, from + new Vector3(0.08f, 0.75f, 1.1f) * size * 0.24f], thick * 0.8f, thick * 0.4f, 3, coat.Horn * 0.85f, tipColor);
+            }
         int spikes = Math.Max(2, detail >= 3 ? _r.AntlerPoints : _r.AntlerPoints / 2);
         for (int i = 0; i < spikes; i++)
         {

@@ -6,9 +6,10 @@ namespace BadWildlife.Core;
 public enum AnimalStyle { Stylized, LowPoly }
 /// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers.</summary>
 public enum BodyKind { Beast, Bird }
-public enum FootKind { Hoof, Paw }
-/// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together.</summary>
-public enum GaitKind { Stride, Hop }
+/// <summary>Pad: an elephant's round sole with toenails.</summary>
+public enum FootKind { Hoof, Paw, Pad }
+/// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together. Amble: a walk at any speed, like an elephant's.</summary>
+public enum GaitKind { Stride, Hop, Amble }
 
 /// <summary>
 /// Everything that defines an animal. Lengths are shares of the height at the withers (1 = shoulder height),
@@ -63,6 +64,8 @@ public sealed class AnimalRecipe
     public FootKind Foot { get; set; }
     public float FootSize { get; set; } = 0.05f;
     public float Claws { get; set; }
+    /// <summary>Toes on a paw: 4 for a dog, 5 for a bear, and 2 broad ones for a camel.</summary>
+    public int Toes { get; set; } = 4;
 
     // Neck and head
     public float NeckLength { get; set; } = 0.4f;
@@ -97,7 +100,16 @@ public sealed class AnimalRecipe
     /// <summary>0 looks sideways like prey, 1 looks ahead like a hunter.</summary>
     public float EyesForward { get; set; } = 0.5f;
 
+    /// <summary>Length of an elephant's trunk; 0 for none.</summary>
+    public float TrunkLength { get; set; }
+    /// <summary>Radius where the trunk leaves the face.</summary>
+    public float TrunkThickness { get; set; } = 0.085f;
+    /// <summary>A high forehead.</summary>
+    public float HeadDome { get; set; }
+
     // Ears and tail
+    /// <summary>Height of an elephant's flat ears, which replace the usual ones. <see cref="EarRoundness"/> goes from an Asian elephant's to an African one's.</summary>
+    public float EarFlap { get; set; }
     public float EarLength { get; set; } = 0.14f;
     public float EarWidth { get; set; } = 0.06f;
     /// <summary>0 stands straight up, 90 sticks out sideways, 150 hangs down.</summary>
@@ -112,6 +124,8 @@ public sealed class AnimalRecipe
     public float Spots { get; set; }
     /// <summary>From one spot to the next.</summary>
     public float SpotSize { get; set; } = 0.12f;
+    /// <summary>Keeps spots on back and flanks, like a fawn's.</summary>
+    public float SpotsHigh { get; set; }
     /// <summary>A lynx's brush on the tip.</summary>
     public float EarTuft { get; set; }
     public float EarRoundness { get; set; } = 0.3f;
@@ -128,6 +142,10 @@ public sealed class AnimalRecipe
     /// <summary>Share of the triangle budget spent on tufts; 0 leaves them out.</summary>
     public float FurShare { get; set; } = 0.25f;
     public float FurLength { get; set; }
+    /// <summary>One setting that covers any animal in fur, whatever the settings below say.</summary>
+    public float Shaggy { get; set; }
+    /// <summary>0 lies back along the body, 1 hangs straight down like a mammoth's.</summary>
+    public float FurHang { get; set; }
     /// <summary>0 lies flat, 1 stands on end.</summary>
     public float FurLift { get; set; } = 0.35f;
     /// <summary>Neck, throat, breast and cheeks.</summary>
@@ -183,7 +201,17 @@ public sealed class AnimalRecipe
     public int AntlerPoints { get; set; } = 4;
     /// <summary>Flattens antlers into a moose's shovels.</summary>
     public float AntlerPalm { get; set; }
+    /// <summary>0 leans the beams back like a stag's, 1 sweeps them forwards like a white-tailed deer's.</summary>
+    public float AntlerForward { get; set; }
+    /// <summary>0 holds antler shovels out sideways like a moose, 1 raises them like a fallow deer.</summary>
+    public float AntlerUpright { get; set; }
     public float TuskSize { get; set; }
+    /// <summary>An elephant's tusks, along their curve.</summary>
+    public float TuskLength { get; set; }
+    /// <summary>Degrees they bend upwards on their way to the tip.</summary>
+    public float TuskCurl { get; set; } = 60;
+    /// <summary>Degrees they lean outwards at the root; the tips turn back in.</summary>
+    public float TuskSpread { get; set; } = 14;
     /// <summary>A rhino's horn on the nose, with a smaller one behind it.</summary>
     public float NoseHorn { get; set; }
     /// <summary>Along the curve of the horn.</summary>
@@ -320,7 +348,10 @@ public sealed class AnimalRecipe
     public string DownColor { get; set; } = "#F2CF5B";
 
     // Movement
-    /// <summary>Hoppers and birds do not trot.</summary>
+    /// <summary>Whatever has a trunk raises it and trumpets.</summary>
+    public bool Trumpets => Trunked && TrunkLength > 0.25f;
+    internal bool Trunked => Body == BodyKind.Beast && TrunkLength > 0.05f;
+    /// <summary>Hoppers, amblers and birds do not trot.</summary>
     public bool Trots => Body == BodyKind.Beast && Gait == GaitKind.Stride;
     /// <summary>Whatever is dressed as a grown rooster crows, and has a beak that opens.</summary>
     public bool Crows => Body == BodyKind.Bird && Sickles > 0.3f && Comb > 0.3f;

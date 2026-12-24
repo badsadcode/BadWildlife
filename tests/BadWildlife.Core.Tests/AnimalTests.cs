@@ -444,7 +444,7 @@ public class AnimalTests
     {
         var animal = Animal.Generate(Species.Get(species));
         string[] trot = animal.Individual.Trots ? ["Trot"] : [];
-        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", .. animal.Anatomy.Bird ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Flies ? ["TakeOff", "Fly", "Glide", "Land"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
+        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", .. animal.Individual.Trumpets ? ["Trumpet"] : Array.Empty<string>(), .. animal.Anatomy.Bird ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Flies ? ["TakeOff", "Fly", "Glide", "Land"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
         if (trot.Length > 0) Assert.InRange(Clip(animal, "Trot").Speed, Clip(animal, "Walk").Speed * 1.3f, Clip(animal, "Run").Speed * 0.8f);
         Assert.True(Clip(animal, "Run").Speed > Clip(animal, "Walk").Speed * 2);
         foreach (var clip in animal.Clips)
@@ -471,10 +471,59 @@ public class AnimalTests
         for (int i = 0; i < 60; i++)
         {
             var palette = Motion.Palette(animal, eat, eat.Duration * i / 60);
-            nearest = MathF.Min(nearest, Vector3.Transform(a.Nose * size, palette[a["Head"]]).Y / size);
+            // An elephant's nose is the tip of its trunk.
+            var nose = animal.Individual.Trumpets ? Vector3.Transform(a.TrunkPoint(1) * size, palette[a["Trunk6"]]) : Vector3.Transform(a.Nose * size, palette[a["Head"]]);
+            nearest = MathF.Min(nearest, nose.Y / size);
             Assert.True(animal.Lods[0].Mesh.Skinned(palette).Bounds().Min.Y > -0.04f * size, $"sinks into the ground at {i / 60f:0.00}");
         }
         Assert.InRange(nearest, 0, 0.16f);
+    }
+
+    [Theory, InlineData("Elephant"), InlineData("Asian elephant"), InlineData("Mammoth")]
+    public void TrunksHangClearOfTheGroundFeedTheMouthAndRiseToTrumpet(string species)
+    {
+        for (ulong seed = 1; seed <= 4; seed++)
+        {
+            var recipe = Species.Get(species);
+            (recipe.Seed, recipe.Youth) = (seed, seed == 4 ? 0.8f : 0);
+            var animal = Animal.Generate(recipe);
+            var a = animal.Anatomy;
+            float size = animal.Individual.Size;
+            Assert.InRange(a.TrunkPoint(1).Y, 0.05f, 0.35f);
+            Vector3 Tip(Clip clip, float t) => Vector3.Transform(a.TrunkPoint(1) * size, Motion.Palette(animal, clip, clip.Duration * t)[a["Trunk6"]]) / size;
+            var eat = Clip(animal, "Eat");
+            float reach = Enumerable.Range(0, 60).Min(i => Vector3.Distance(Tip(eat, i / 60f), a.TrunkPoint(0)));
+            Assert.True(reach < 0.45f, $"the trunk stays {reach:0.00} away from the mouth");
+            Assert.True(Tip(Clip(animal, "Trumpet"), 0.5f).Y > a.TrunkPoint(0).Y + 0.05f, "the trunk is not raised");
+        }
+    }
+
+    [Fact]
+    public void OneSliderCoversAnyAnimalInFur()
+    {
+        foreach (string species in Species.All.Select(s => s.Species))
+        {
+            var recipe = Species.Get(species);
+            var plain = Animal.Generate(recipe).Lods[0];
+            recipe.Shaggy = 1;
+            var furry = Animal.Generate(recipe).Lods[0];
+            Assert.True(furry.Fur is not null, $"{recipe.Species} stays bare");
+            Assert.True(furry.Fur!.TriangleCount >= Math.Max(80, plain.Fur?.TriangleCount * 0.8 ?? 0), $"{recipe.Species} has only {furry.Fur.TriangleCount} fur triangles");
+            Assert.True(furry.TriangleCount <= recipe.TriangleBudget);
+        }
+    }
+
+    [Theory, InlineData("Dog", 4), InlineData("Bear", 5), InlineData("Camel", 2)]
+    public void PawsHaveSeparateToes(string species, int toes)
+    {
+        var recipe = Species.Get(species);
+        Assert.Equal(toes, recipe.Toes);
+        int Count(int wanted)
+        {
+            recipe.Toes = wanted;
+            return Animal.Generate(recipe).Lods[0].TriangleCount;
+        }
+        for (int wanted = 2; wanted <= 5; wanted++) Assert.InRange(Count(wanted), recipe.TriangleBudget * 0.95, recipe.TriangleBudget);
     }
 
     [Theory, MemberData(nameof(SpeciesNames))]

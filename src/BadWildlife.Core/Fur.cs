@@ -138,8 +138,9 @@ internal sealed class Fur
     {
         var neck = Vector3.Normalize(_a[_a["Neck"]] - _a[_a["Head"]]);
         float legs = parts[(int)Part.Leg] + parts[(int)Part.Foot];
-        return parts[(int)Part.Torso] * new Vector3(0, -0.35f - 1.5f * MathF.Max(0, n.Z), -1)
-            + parts[(int)Part.Neck] * (neck + new Vector3(0, -0.45f, 0))
+        var down = new Vector3(0, -1, -0.12f);
+        return parts[(int)Part.Torso] * Vector3.Lerp(new Vector3(0, -0.35f - 1.5f * MathF.Max(0, n.Z), -1), down, _r.FurHang)
+            + parts[(int)Part.Neck] * Vector3.Lerp(neck + new Vector3(0, -0.45f, 0), down, _r.FurHang)
             + (parts[(int)Part.Head] + parts[(int)Part.Muzzle]) * (new Vector3(0, -0.4f, 0) - _a.HeadForward)
             + legs * new Vector3(0, -1, -0.25f);
     }

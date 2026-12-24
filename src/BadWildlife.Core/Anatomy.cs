@@ -95,10 +95,15 @@ public sealed class Anatomy
         HeadUp = new Vector3(0, MathF.Cos(headAngle), MathF.Sin(headAngle));
         Skull = headJoint + HeadForward * r.HeadSize * 0.4f + HeadUp * r.HeadSize * 0.1f;
         Nose = Bird ? Skull + HeadForward * (r.HeadSize * 0.8f + r.MuzzleLength) - HeadUp * (r.HeadSize * 0.12f + r.MuzzleLength * 0.12f) : Skull + HeadForward * (r.HeadSize * 0.7f + r.MuzzleLength) - HeadUp * r.HeadSize * 0.3f;
+        if (r.Trunked)
+        {
+            _proboscis = Proboscis(r);
+            for (int i = 0, last = head; i < TrunkBones; i++) last = Add($"Trunk{i + 1}", last, TrunkPoint(i / (float)TrunkBones));
+        }
         if (r.Crows) Add("Jaw", head, Skull + HeadForward * r.HeadSize * 0.55f - HeadUp * r.HeadSize * 0.12f);
         var (back, top) = MathF.SinCos(r.EarSet * 1.2f);
         for (int side = 1; side >= -1 && !Bird; side -= 2)
-            Add(Side("Ear", side), head, Skull + HeadUp * r.HeadSize * (0.66f * top - 0.12f * back) - HeadForward * r.HeadSize * (0.12f * top + 0.66f * back) + Vector3.UnitX * side * r.HeadSize * 0.52f);
+            Add(Side("Ear", side), head, r.EarFlap > 0.05f ? Skull + HeadUp * r.HeadSize * 0.15f - HeadForward * r.HeadSize * 0.25f + Vector3.UnitX * side * r.HeadSize * 0.70f : Skull + HeadUp * r.HeadSize * (0.66f * top - 0.12f * back) - HeadForward * r.HeadSize * (0.12f * top + 0.66f * back) + Vector3.UnitX * side * r.HeadSize * 0.52f);
 
         float droop = Radians(r.TailAngle);
         TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop));
@@ -155,8 +160,8 @@ public sealed class Anatomy
             (Bones, Legs) = (bones, legs);
             return;
         }
-        float ball = r.Foot == FootKind.Hoof ? r.FootSize * 1.9f : r.FootSize * 0.62f;
-        var toe = r.Foot == FootKind.Hoof ? new Vector3(0, -ball, r.FootSize * 1.0f) : new Vector3(0, -ball, r.FootSize * 1.5f);
+        var (ball, tiptoe) = r.Foot switch { FootKind.Hoof => (r.FootSize * 1.9f, r.FootSize * 1.0f), FootKind.Pad => (r.FootSize * 1.0f, r.FootSize * 0.7f), _ => (r.FootSize * 0.62f, r.FootSize * 1.25f) };
+        var toe = new Vector3(0, -ball, tiptoe);
         foreach (int side in new[] { 1, -1 })
         {
             float x = r.ChestWidth * 0.5f * 0.62f;
@@ -210,6 +215,41 @@ public sealed class Anatomy
             _index[name] = bones.Count;
             bones.Add(new Bone(name, parent, position));
             return bones.Count - 1;
+        }
+    }
+
+    /// <summary>Joints of an elephant's trunk, called Trunk1 and so on.</summary>
+    public const int TrunkBones = 6;
+    private const int TrunkSteps = 48;
+    private readonly Vector3[] _proboscis = [];
+
+    /// <summary>A point along the hanging trunk, from the face to its tip.</summary>
+    public Vector3 TrunkPoint(float t)
+    {
+        float at = Math.Clamp(t, 0, 1) * TrunkSteps;
+        int low = Math.Min((int)at, TrunkSteps - 1);
+        return Vector3.Lerp(_proboscis[low], _proboscis[low + 1], at - low);
+    }
+
+    public float TrunkRadius(float t) => Recipe.TrunkThickness * (1 - 0.66f * MathF.Pow(t, 0.75f));
+
+    /// <summary>Leaves the face in its direction, hangs down and turns ahead at the end. Shorter than asked for if it would reach the ground.</summary>
+    private Vector3[] Proboscis(AnimalRecipe r)
+    {
+        var points = new Vector3[TrunkSteps + 1];
+        float length = r.TrunkLength, start = Radians(90 - r.HeadAngle);
+        while (true)
+        {
+            points[0] = Nose - HeadForward * r.MuzzleThickness * 0.8f;
+            for (int i = 0; i < TrunkSteps; i++)
+            {
+                float t = (i + 0.5f) / TrunkSteps;
+                // From straight down, positive ahead.
+                float angle = start * (1 - Coat.Smooth(0, 0.42f, t)) - 0.10f * Coat.Smooth(0.2f, 0.6f, t) + 0.75f * Coat.Smooth(0.74f, 1, t);
+                points[i + 1] = points[i] + new Vector3(0, -MathF.Cos(angle), MathF.Sin(angle)) * length / TrunkSteps;
+            }
+            if (points.Min(p => p.Y) > 0.09f || length < 0.06f) return points;
+            length *= 0.97f;
         }
     }
 

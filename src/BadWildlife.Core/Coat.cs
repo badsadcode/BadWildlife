@@ -27,6 +27,7 @@ public sealed class Coat
     public Vector3 Head => _headColor * _tint;
     public Vector3 Face => _muzzle * _tint;
     public Vector3 Leg => _leg;
+    public Vector3 Sole => _leg * _tint;
     public Vector3 Wing { get; }
     public Vector3 WingTip { get; }
     public Vector3 WingBar { get; }
@@ -123,7 +124,14 @@ public sealed class Coat
                 var rng = new Rng(Rng.Key(Rng.Key(Rng.Key(_r.Seed, (int)c.X), (int)c.Y), (int)c.Z));
                 near = MathF.Min(near, Vector3.Distance(q, c + new Vector3(0.2f) + 0.6f * new Vector3(rng.Value(), rng.Value(), rng.Value())));
             }
-            return _r.Spots * 0.7f - near - 2 * head;
+            float only = 0;
+            if (_r.SpotsHigh > 0.5f)
+            {
+                float along = Math.Clamp((p.Z - _a.HipZ) / _r.BodyLength, 0, 1), depth = Mix(_r.WaistDepth, _r.ChestDepth, along);
+                float height = (p.Y - Mix(_r.HipHeight, 1, along) + depth) / depth;
+                only = Smooth(0.95f, 0.6f, parts[(int)Part.Torso] + 0.6f * parts[(int)Part.Leg]) + Smooth(0.46f, 0.32f, height);
+            }
+            return _r.Spots * 0.7f - near - 2 * head - only;
         }
         float belt = -1;
         if (_r.Belt > 0.01f)
@@ -201,6 +209,7 @@ public sealed class Coat
             float d = Vector3.Distance(p with { X = MathF.Abs(p.X) }, pad - _a.HeadUp * size * 0.35f);
             c = Vector3.Lerp(c, _muzzle, Smooth(size * 1.75f, size * 1.25f, d) * Smooth(0.75f, 0.45f, Vector3.Dot(n, _a.HeadUp)) * _r.CatFace);
         }
+        c = Vector3.Lerp(c, _muzzle, parts[(int)Part.Trunk]);
         c = Vector3.Lerp(c, InnerEar, parts[(int)Part.Udder]);
         // The locks lie over it, so it is a little darker, like hair seen from the side of its roots.
         if (parts[(int)Part.Mane] > 0.01f) c = Vector3.Lerp(c, Mane(p) * 0.85f / _tint, Smooth(0.35f, 0.65f, parts[(int)Part.Mane]));

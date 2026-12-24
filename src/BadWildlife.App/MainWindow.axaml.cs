@@ -115,7 +115,8 @@ public sealed partial class MainWindow : Window
     {
         var picture = new AvaloniaImage { Height = caption ? 44 : 84 };
         var content = new StackPanel { Children = { picture } };
-        if (caption) content.Children.Add(new TextBlock { Text = name, FontSize = 10.5, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(-5, 0, -5, 3) });
+        // Long names shrink to the width of the tile.
+        if (caption) content.Children.Add(new Viewbox { Height = 15, StretchDirection = Avalonia.Media.StretchDirection.DownOnly, Margin = new Thickness(-5, 0, -5, 2), Child = new TextBlock { Text = name, FontSize = 10.5 } });
         var button = new Button { Classes = { "tile" }, Content = content, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         AutomationProperties.SetName(button, name);
         return (button, picture);

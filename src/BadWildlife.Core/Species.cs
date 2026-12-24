@@ -57,7 +57,7 @@ public static class Species
             Name = "Bear", Species = "Bear", Size = 1.05f, TriangleBudget = 1700,
             BodyLength = 0.92f, ChestDepth = 0.60f, ChestWidth = 0.50f, WaistDepth = 0.58f, HipHeight = 0.97f, HipWidth = 0.50f, Hump = 0.09f, Arch = 0.02f,
             LegThickness = 0.105f, ThighSize = 0.21f, WristHeight = 0.13f, HockHeight = 0.13f, HockBack = 0.17f, HindSet = 0.06f, KneeBend = 0.30f, ElbowBend = 0.24f,
-            Foot = FootKind.Paw, FootSize = 0.105f, Claws = 0.06f,
+            Foot = FootKind.Paw, FootSize = 0.105f, Claws = 0.06f, Toes = 5,
             NeckLength = 0.33f, NeckAngle = 12, NeckThickness = 0.215f, Ruff = 0.4f,
             HeadSize = 0.19f, HeadAngle = 26, MuzzleLength = 0.17f, MuzzleThickness = 0.105f, MuzzleTaper = 0.82f, Brow = 0.8f, Cheeks = 0.6f, EyeSize = 0.023f, EyesForward = 0.9f,
             EarLength = 0.125f, EarWidth = 0.072f, EarSplay = 38, EarTilt = 10, EarRoundness = 1,
@@ -105,7 +105,7 @@ public static class Species
             Name = "Polar bear", Species = "Polar bear", Size = 1.35f, TriangleBudget = 1700,
             BodyLength = 0.92f, ChestDepth = 0.60f, ChestWidth = 0.50f, WaistDepth = 0.58f, HipHeight = 0.97f, HipWidth = 0.50f, Hump = 0.02f, Arch = 0.02f,
             LegThickness = 0.105f, ThighSize = 0.21f, WristHeight = 0.13f, HockHeight = 0.13f, HockBack = 0.17f, HindSet = 0.06f, KneeBend = 0.30f, ElbowBend = 0.24f,
-            Foot = FootKind.Paw, FootSize = 0.105f, Claws = 0.06f,
+            Foot = FootKind.Paw, FootSize = 0.105f, Claws = 0.06f, Toes = 5,
             NeckLength = 0.46f, NeckAngle = 14, NeckThickness = 0.185f, Ruff = 0.4f,
             HeadSize = 0.155f, HeadAngle = 26, MuzzleLength = 0.18f, MuzzleThickness = 0.105f, MuzzleTaper = 0.82f, Brow = 0.8f, Cheeks = 0.6f, EyeSize = 0.023f, EyesForward = 0.9f,
             EarLength = 0.085f, EarWidth = 0.055f, EarSplay = 38, EarTilt = 10, EarRoundness = 1,
@@ -348,7 +348,7 @@ public static class Species
             Name = "Camel", Species = "Camel", Size = 1.85f, TriangleBudget = 2300,
             BodyLength = 0.74f, ChestDepth = 0.42f, ChestWidth = 0.28f, WaistDepth = 0.33f, HipHeight = 0.97f, HipWidth = 0.26f, CamelHump = 0.20f, Arch = 0.02f,
             LegThickness = 0.040f, ThighSize = 0.12f, WristHeight = 0.29f, HockHeight = 0.36f, HockBack = 0.05f, HindSet = -0.05f, KneeBend = 0.24f, ElbowBend = 0.2f,
-            Foot = FootKind.Paw, FootSize = 0.056f,
+            Foot = FootKind.Paw, FootSize = 0.062f, Toes = 2,
             NeckLength = 0.72f, NeckAngle = 40, NeckThickness = 0.076f, NeckDip = 0.15f,
             HeadSize = 0.082f, HeadAngle = 14, MuzzleLength = 0.165f, MuzzleThickness = 0.052f, MuzzleTaper = 0.95f, Brow = 0.3f, Cheeks = 0.4f, Nostrils = 1, EyeSize = 0.020f, EyesForward = 0.15f,
             EarLength = 0.07f, EarWidth = 0.026f, EarSplay = 40, EarTilt = 40, EarSet = 0.6f, EarRoundness = 0.8f,
@@ -513,7 +513,128 @@ public static class Species
             (r.BeakTip, r.HeadCap, r.Hackle, r.BreastPatch, r.BackStripe, r.Mottle) = (1, 0.3f, 0.45f, 0.35f, 1, 0.1f);
             (r.HeadBob, r.Waddle) = (0.2f, 0.7f);
         }),
+        Trunked("Elephant", 3.1f, _ => { }),
+        Trunked("Asian elephant", 2.6f, r =>
+        {
+            (r.EarFlap, r.EarRoundness, r.HeadDome, r.Arch, r.HipHeight, r.Hump) = (0.36f, 0, 0.55f, 0.05f, 0.93f, 0);
+            (r.TuskLength, r.TuskSpread, r.TrunkThickness, r.HeadSize) = (0.34f, 10, 0.098f, 0.190f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.InnerEarColor) = ("#6F6A67", "#625D5B", "#77706C", "#66615E", "#8A7770", "#B08C80");
+        }),
+        Trunked("Mammoth", 3.0f, r =>
+        {
+            (r.TriangleBudget, r.HipHeight, r.Hump, r.HeadDome, r.HeadSize, r.NeckLength, r.NeckAngle, r.Arch) = (3200, 0.86f, 0.08f, 0.95f, 0.195f, 0.24f, 18, 0.02f);
+            (r.EarFlap, r.EarRoundness, r.TailLength) = (0.17f, 0.4f, 0.26f);
+            (r.TuskLength, r.TuskCurl, r.TuskSpread) = (1.15f, 165, 38);
+            (r.FurShare, r.FurLength, r.FurLift, r.FurHang, r.BodyFur, r.NeckFur, r.BellyFur, r.LegFur, r.TailFur, r.FurSway) = (0.52f, 0.24f, 0.18f, 0.9f, 1, 1, 1, 0.5f, 0.9f, 0.8f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.TailTipColor, r.InnerEarColor) = ("#6B432A", "#7F5434", "#4B2E1E", "#4F3324", "#5E4030", "#2F1E15", "#7A5A48");
+            (r.BackStripe, r.BellyHeight, r.Mottle, r.SockHeight) = (0.6f, 0.3f, 0.4f, 0.35f);
+        }),
+        Cervid("Roe deer", 0.72f, r =>
+        {
+            (r.HipHeight, r.Arch, r.NeckLength, r.NeckThickness, r.Ruff, r.NeckFur) = (1.05f, 0.02f, 0.52f, 0.080f, 0.1f, 0.3f);
+            (r.HeadSize, r.MuzzleLength, r.EyeSize, r.EarLength, r.EarWidth, r.EarSplay) = (0.105f, 0.165f, 0.030f, 0.25f, 0.080f, 52);
+            (r.AntlerSize, r.AntlerPoints, r.TailLength, r.TailFur, r.RumpPatch) = (0.34f, 3, 0.05f, 0, 0.5f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.HornColor) = ("#AC6636", "#8E4F28", "#E4CDA8", "#A56A3E", "#D8C6AC", "#7A6248");
+        }),
+        Cervid("Fallow deer", 0.92f, r =>
+        {
+            (r.AntlerSize, r.AntlerPoints, r.AntlerPalm, r.AntlerUpright, r.TailLength, r.TailFur) = (0.72f, 7, 0.75f, 1, 0.22f, 0.8f);
+            (r.Spots, r.SpotSize, r.SpotsHigh, r.StripeColor) = (0.48f, 0.092f, 1, "#F0E3CC");
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.TailTipColor, r.TailTip) = ("#B4703A", "#6E4024", "#EAD9BC", "#B98A5C", "#C9A27A", "#2A1D16", 0.5f);
+            (r.TriangleBudget, r.BellyHeight, r.BackStripe) = (2300, 0.28f, 0.45f);
+        }),
+        Cervid("White-tailed deer", 1.0f, r =>
+        {
+            (r.AntlerSize, r.AntlerPoints, r.AntlerForward, r.NeckLength, r.NeckFur) = (0.52f, 5, 1, 0.52f, 0.35f);
+            (r.EarLength, r.EarWidth, r.EarSplay, r.TailLength, r.TailThickness, r.TailFur) = (0.23f, 0.078f, 60, 0.28f, 0.040f, 1);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.TailTipColor) = ("#A0744C", "#7C5636", "#F2EADB", "#9C7450", "#D9CBB6", "#F5EFE4");
+            (r.EyeRing, r.Bib, r.RumpPatch, r.TailTip) = (0.35f, 0.45f, 0.35f, 0.25f);
+        }),
+        Cervid("Elk", 1.5f, r =>
+        {
+            (r.AntlerSize, r.AntlerPoints, r.NeckLength, r.NeckThickness, r.Ruff, r.NeckFur, r.FurLength) = (0.92f, 6, 0.48f, 0.105f, 0.5f, 1, 0.14f);
+            (r.TriangleBudget, r.FurShare, r.Collar, r.HairColor, r.RumpPatch, r.TailLength) = (2100, 0.24f, 0.95f, "#4A2E1F", 0.75f, 0.12f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.TailTipColor) = ("#B08C62", "#9A7750", "#E2CFA9", "#5A3D2B", "#5E4030", "#E2CFA9");
+            (r.BellyHeight, r.Bib, r.SockHeight, r.FaceMask) = (0.05f, 0, 0.45f, 0.4f);
+        }),
+        Cervid("Sika deer", 0.90f, r =>
+        {
+            (r.AntlerSize, r.AntlerPoints, r.EarLength, r.EarWidth) = (0.56f, 4, 0.17f, 0.066f);
+            (r.Spots, r.SpotSize, r.SpotsHigh, r.StripeColor) = (0.44f, 0.105f, 1, "#E8D6B8");
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor) = ("#8A4F2E", "#4F2E1E", "#D3BC99", "#80543A", "#A5815F");
+            (r.TriangleBudget, r.RumpPatch, r.TailLength) = (2200, 0.65f, 0.16f);
+        }),
+        Cervid("Axis deer", 0.90f, r =>
+        {
+            (r.AntlerSize, r.AntlerPoints, r.NeckFur, r.TailLength, r.Ruff) = (0.86f, 3, 0.2f, 0.26f, 0.1f);
+            (r.Spots, r.SpotSize, r.SpotsHigh, r.StripeColor) = (0.52f, 0.086f, 1, "#F8F0E0");
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.TailTipColor) = ("#C07A40", "#8A4E28", "#F6EEDF", "#CFA070", "#8A6040", "#F6EEDF");
+            (r.TriangleBudget, r.Bib, r.RumpPatch) = (2300, 0.6f, 0);
+        }),
+        Cervid("Muntjac", 0.48f, r =>
+        {
+            (r.HipHeight, r.Arch, r.ChestDepth, r.NeckLength, r.NeckAngle, r.NeckThickness, r.Ruff) = (1.08f, 0.04f, 0.46f, 0.42f, 42, 0.095f, 0.1f);
+            (r.HeadSize, r.MuzzleLength, r.EyeSize, r.EarLength, r.EarWidth, r.EarSplay) = (0.125f, 0.20f, 0.034f, 0.20f, 0.075f, 50);
+            (r.AntlerSize, r.AntlerPoints, r.Fangs, r.TailLength, r.NeckFur, r.TailFur) = (0.24f, 1, 0.055f, 0.26f, 0, 0.8f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.HornColor) = ("#94603A", "#784A2B", "#E0CFB6", "#553A2A", "#A9754C", "#A08A6C");
+            r.TriangleBudget = 1700;
+        }),
+        Cervid("Musk deer", 0.55f, r =>
+        {
+            (r.HipHeight, r.Arch, r.ThighSize, r.NeckLength, r.NeckAngle, r.Ruff, r.NeckFur) = (1.08f, 0.05f, 0.17f, 0.40f, 50, 0.15f, 0.2f);
+            (r.HeadSize, r.MuzzleLength, r.EyeSize, r.EarLength, r.EarWidth, r.EarSplay, r.EarRoundness) = (0.120f, 0.155f, 0.032f, 0.25f, 0.085f, 30, 0.6f);
+            (r.AntlerSize, r.Fangs, r.TailLength, r.TailFur, r.RumpPatch, r.BackFur) = (0, 0.15f, 0.05f, 0, 0, 0.4f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.LegColor, r.MuzzleColor, r.HornColor) = ("#5E4836", "#47352A", "#8E7762", "#4C3A2D", "#7E6955", "#F0E8D6");
+            (r.TriangleBudget, r.Mottle, r.FurShare, r.StrideLength) = (1700, 0.5f, 0.12f, 0.92f);
+        }),
     ];
+
+    /// <summary>An African elephant; the others start from it.</summary>
+    private static AnimalRecipe Trunked(string name, float size, Action<AnimalRecipe> change)
+    {
+        var r = new AnimalRecipe
+        {
+            Name = name, Species = name, Size = size, TriangleBudget = 2600,
+            BodyLength = 0.74f, ChestDepth = 0.52f, ChestWidth = 0.44f, WaistDepth = 0.52f, HipHeight = 0.96f, HipWidth = 0.43f, Hump = 0.01f, Arch = -0.03f,
+            LegThickness = 0.082f, ThighSize = 0.175f, WristHeight = 0.25f, HockHeight = 0.25f, HockBack = 0.02f, HindSet = -0.02f, KneeBend = 0.14f, ElbowBend = 0.14f,
+            Foot = FootKind.Pad, FootSize = 0.080f, Gait = GaitKind.Amble,
+            NeckLength = 0.25f, NeckAngle = 24, NeckThickness = 0.19f,
+            HeadSize = 0.190f, HeadAngle = 58, HeadDome = 0.25f, MuzzleLength = 0.09f, MuzzleThickness = 0.10f, MuzzleTaper = 0.9f, Brow = 0.1f, Cheeks = 0.3f, EyeSize = 0.016f, EyesForward = 0.1f,
+            TrunkLength = 0.95f, TrunkThickness = 0.106f, TuskLength = 0.52f, TuskCurl = 62, TuskSpread = 16,
+            EarFlap = 0.60f, EarRoundness = 1,
+            TailLength = 0.42f, TailThickness = 0.020f, TailAngle = 84, TailFur = 0.9f, TailFurStart = 0.8f, TailTip = 0.2f,
+            SpineFlex = 0.1f, StepHeight = 0.7f,
+            FurShare = 0.04f, FurLength = 0.09f, FurSway = 0.6f,
+            CoatColor = "#857C74", BackColor = "#786F68", BellyColor = "#8E837A", LegColor = "#7B726B", MuzzleColor = "#7E756E", TailTipColor = "#24201E",
+            InnerEarColor = "#96857B", NoseColor = "#4A3C37", EyeColor = "#24160E", HornColor = "#EDE3CC", FootColor = "#B9AC9C", HairColor = "#24201E",
+            BellyHeight = 0.15f, BackStripe = 0.3f, SockHeight = 0.2f, FaceMask = 0, Bib = 0, Mottle = 0.45f,
+        };
+        change(r);
+        return r;
+    }
+
+    /// <summary>A small slender deer to start from.</summary>
+    private static AnimalRecipe Cervid(string name, float size, Action<AnimalRecipe> change)
+    {
+        var r = new AnimalRecipe
+        {
+            Name = name, Species = name, Size = size, TriangleBudget = 1900,
+            BodyLength = 0.76f, ChestDepth = 0.43f, ChestWidth = 0.27f, WaistDepth = 0.35f, HipHeight = 1.01f, HipWidth = 0.26f,
+            LegThickness = 0.040f, ThighSize = 0.14f, WristHeight = 0.32f, HockHeight = 0.39f, HockBack = 0.05f, HindSet = -0.06f, KneeBend = 0.34f, ElbowBend = 0.24f,
+            Foot = FootKind.Hoof, FootSize = 0.038f,
+            NeckLength = 0.50f, NeckAngle = 54, NeckThickness = 0.088f, Ruff = 0.2f,
+            HeadSize = 0.095f, HeadAngle = 32, MuzzleLength = 0.18f, MuzzleThickness = 0.056f, MuzzleTaper = 0.72f, Brow = 0.25f, Cheeks = 0.25f, EyeSize = 0.026f, EyesForward = 0.1f,
+            EarLength = 0.19f, EarWidth = 0.066f, EarSplay = 64, EarTilt = 22, EarRoundness = 0.4f,
+            TailLength = 0.18f, TailThickness = 0.034f, TailAngle = 70, AntlerSize = 0.5f, AntlerPoints = 4,
+            SpineFlex = 0.5f,
+            FurShare = 0.16f, FurLength = 0.10f, FurLift = 0.3f, NeckFur = 0.6f, TailFur = 0.6f, FurSway = 1,
+            CoatColor = "#9A6238", BackColor = "#74452A", BellyColor = "#E4D3B6", LegColor = "#8A5F3E", MuzzleColor = "#C7A987", TailTipColor = "#EDE2CE",
+            InnerEarColor = "#D8BDA2", HornColor = "#A88C68", FootColor = "#2B2420",
+            BellyHeight = 0.24f, BackStripe = 0.35f, SockHeight = 0.30f, FaceMask = 0.25f, Bib = 0.3f, RumpPatch = 0.5f, TailTip = 0.4f,
+        };
+        change(r);
+        return r;
+    }
 
     private static AnimalRecipe BigCat(string name, float size, Action<AnimalRecipe> change)
     {

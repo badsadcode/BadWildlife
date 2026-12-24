@@ -88,6 +88,20 @@ public static class Flesh
             f.Add(Part.Muzzle, skull + forward * hs * 0.40f - up * hs * 0.30f + new Vector3(hs * 0.28f, 0, 0), mt * 0.95f, pad, padSize, 0.95f, 0.022f, head, head);
             f.Add(Part.Muzzle, skull - up * hs * 0.52f, hs * 0.42f, nose - up * tip * 1.05f - forward * tip * 1.25f, tip * 0.60f, 1, 0.02f, head, head);
         }
+        else if (r.Trunked)
+        {
+            // The face runs straight into the trunk; the lower lip is a small wedge behind it.
+            var root = a.TrunkPoint(0);
+            f.Add(Part.Head, skull + forward * hs * 0.1f, hs * 0.86f, root, r.TrunkThickness * 1.06f, 0.88f, 0.05f, head, head);
+            f.Add(Part.Head, skull - up * hs * 0.55f - forward * hs * 0.05f, hs * 0.44f, root - up * (r.TrunkThickness * 1.35f) - forward * hs * 0.30f, hs * 0.13f, 0.8f, 0.03f, head, head);
+            // One cone from the middle of each bone to the middle of the next, so that the skin bends evenly at every joint.
+            const int joints = Anatomy.TrunkBones;
+            for (int i = 0; i <= joints; i++)
+            {
+                float t0 = MathF.Max(0, (i - 0.5f) / joints), t1 = MathF.Min(1, (i + 0.5f) / joints);
+                f.Add(Part.Trunk, a.TrunkPoint(t0), a.TrunkRadius(t0), a.TrunkPoint(t1), a.TrunkRadius(t1), 1, 0.012f, i == 0 ? head : a[$"Trunk{i}"], a[$"Trunk{Math.Min(i + 1, joints)}"]);
+            }
+        }
         else
         {
             f.Add(Part.Head, skull + forward * hs * 0.1f, hs * (0.92f - 0.34f * r.Brow), nose - forward * tip * 0.6f, tip * 0.95f, 0.78f, 0.03f, head, head);
@@ -95,6 +109,7 @@ public static class Flesh
             f.Add(Part.Muzzle, skull - up * hs * 0.52f, hs * 0.42f, nose - up * tip * 0.62f - forward * tip * 1.1f, tip * 0.62f, 0.8f, 0.025f, head, head);
         }
         f.Ball(Part.Head, skull + new Vector3(hs * 0.46f, 0, 0) - up * hs * 0.34f - forward * hs * 0.12f, hs * (0.42f + 0.32f * r.Cheeks), 0.8f, 0.04f, head);
+        if (r.HeadDome > 0.02f) f.Ball(Part.Head, skull + up * hs * (0.25f + 0.60f * r.HeadDome) - forward * hs * 0.22f, hs * 0.74f, 0.9f, 0.06f, head);
         // Brow bone, so the eye sits under something.
         f.Add(Part.Head, skull + new Vector3(hs * 0.42f, 0, 0) + up * hs * 0.38f + forward * hs * 0.42f, hs * 0.3f, skull + new Vector3(hs * 0.3f, 0, 0) + up * hs * 0.4f, hs * 0.36f, 1, 0.03f, head, head);
 
@@ -129,10 +144,12 @@ public static class Flesh
                 f.Ball(Part.Leg, foot - Vector3.UnitZ * lt * 0.1f, lt * 0.80f, 0.95f, 0.015f, leg.Foot);
                 f.Add(Part.Foot, foot, lt * 0.66f, Vector3.Lerp(foot, leg.Toe, 0.55f), fs * 0.62f, 0.95f, 0.012f, leg.Foot, leg.Foot);
             }
+            else if (r.Foot == FootKind.Pad) f.Add(Part.Foot, foot + Vector3.UnitY * fs * 0.6f, lt * 0.80f, foot - new Vector3(0, fs * 0.16f, -fs * 0.06f), fs * 0.82f, 1, 0.03f, leg.Foot, leg.Foot);
             else
             {
-                var heel = new Vector3(foot.X, fs * 0.5f, foot.Z - fs * 0.25f);
-                f.Add(Part.Foot, heel, fs * 0.5f, new(foot.X, fs * 0.46f, leg.Toe.Z - fs * 0.46f), fs * 0.46f, 1.35f, 0.03f, leg.Foot, leg.Foot);
+                // Only the palm; toes are separate shapes in front of it.
+                var heel = new Vector3(foot.X, fs * 0.5f, foot.Z - fs * 0.12f);
+                f.Add(Part.Foot, heel, fs * 0.5f, new(foot.X, fs * 0.42f, foot.Z + fs * 0.42f), fs * 0.42f, 1.55f, 0.03f, leg.Foot, leg.Foot);
             }
         }
         if (ManeShape.Wanted(r)) ManeShape.Sculpt(a, f);

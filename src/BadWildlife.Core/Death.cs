@@ -89,7 +89,9 @@ internal sealed class Death
         foreach (var leg in _a.Legs) Sink(pose, [leg.Upper], leg.Lower, -Vector3.UnitY, -0.35f, leg.Left ? 0.30f : 0.45f);
         Sink(pose, [_a["Neck"], _a["Neck2"]], _a["Head"], Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]), -0.9f, 0.7f);
         Sink(pose, [_a["Head"]], _a["Head"], _a.HeadForward, -0.3f, 0.5f);
-        foreach (string ear in _a.Bird ? [] : new[] { "EarL", "EarR" }) Sink(pose, [_a[ear]], _a[ear], _a.Recipe.EarSplay > 110 ? -_a.HeadUp : _a.HeadUp, -1.4f, 0.3f); // hanging ears fold the other way
+        for (int i = 1; i < Anatomy.TrunkBones && _a.Find("Trunk1") >= 0; i += 2)
+            Sink(pose, [_a[$"Trunk{i}"], _a[$"Trunk{i + 1}"]], _a[$"Trunk{i}"], -Vector3.UnitY, -0.8f, 0.8f);
+        foreach (string ear in _a.Bird ? [] : new[] { "EarL", "EarR" }) Sink(pose, [_a[ear]], _a[ear], _a.Recipe.EarFlap > 0.05f ? -Vector3.UnitZ : _a.Recipe.EarSplay > 110 ? -_a.HeadUp : _a.HeadUp, -1.4f, 0.3f); // hanging ears fold the other way
         // A spread fan would stand in the ground; it turns until it lies flat.
         if (_a.Bird) Sink(pose, [_a["Tail1"]], _a["Tail1"], Vector3.UnitZ, 1.45f, 0);
         if (!_a.Bird) Sink(pose, [_a["Tail1"], _a["Tail2"]], _a["Tail2"], _a.TailDirection, _a.Recipe.TailClub + _a.Recipe.TailSpikes + _a.Recipe.TailFin > 0.01f ? -1 : -0.5f, 0.6f);
@@ -108,7 +110,7 @@ internal sealed class Death
     /// <summary>Bends a chain of bones towards the ground, or up out of it, until the part that starts at <paramref name="tip"/> just touches.</summary>
     private void Sink(Pose pose, int[] chain, int tip, Vector3 direction, float least, float most)
     {
-        var points = Points(b => Under(b, tip) && (tip != _a["Head"] || !IsEar(b)));
+        var points = Points(b => Under(b, tip) && (tip != _a["Head"] || !IsEar(b) && !Under(b, _a.Find("Trunk1"))));
         if (points.Length == 0) return;
         var axis = Geo.SafeNormalize(Vector3.Cross(direction, Vector3.UnitX), Vector3.UnitZ);
         var start = chain.Select(b => pose.Rotations[b]).ToArray();

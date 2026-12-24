@@ -65,7 +65,10 @@ public static partial class Motion
         var run = hop
             ? new Gait { Beat = [0.44f, 0.02f, 0.50f, 0f], HindGround = 0.28f, FrontGround = 0.14f, Stride = 2.8f, Froude = 1.7f, Lift = 0.28f, Crouch = 0.02f, Bounce = 0.09f, BouncePhase = 0.36f, Pitch = 0.20f, PitchPhase = 0.58f, Flex = 0.32f, FlexPhase = 0.52f, Nod = 0.6f, Aerial = true }
             : new Gait { Beat = [0.42f, 0f, 0.53f, 0.10f], HindGround = 0.27f, FrontGround = 0.24f, Stride = 2.7f, Froude = 2.6f, Lift = 0.24f, Crouch = 0.07f, Bounce = 0.05f, BouncePhase = 0.93f, Pitch = 0.08f, PitchPhase = 0.58f, Flex = 0.24f, FlexPhase = 0.45f, Nod = 0.7f, Aerial = true };
-        return [Idle(a), Move(a, "Walk", walk), .. hop ? Array.Empty<Clip>() : [Move(a, "Trot", trot)], Move(a, "Run", run), Eat(a), Look(a), .. a.Wings is null ? Array.Empty<Clip>() : BeastWings(a), Die(a, body)];
+        bool amble = a.Recipe.Gait == GaitKind.Amble;
+        // Too heavy to leave the ground: the walk's order of steps, only quicker and longer.
+        if (amble) run = walk with { HindGround = 0.50f, FrontGround = 0.48f, Stride = 1.45f, Froude = 0.55f, Lift = 0.13f, Crouch = 0.05f, Bounce = 0.014f };
+        return [Idle(a), Move(a, "Walk", walk), .. hop || amble ? Array.Empty<Clip>() : [Move(a, "Trot", trot)], Move(a, "Run", run), a.Recipe.Trunked ? TrunkEat(a) : Eat(a), Look(a), .. a.Recipe.Trumpets ? [Trumpet(a)] : Array.Empty<Clip>(), .. a.Wings is null ? Array.Empty<Clip>() : BeastWings(a), Die(a, body)];
     }
 
     private static float LegLength(Anatomy a) => (a[a.Legs[0].Upper].Y + a[a.Legs[1].Upper].Y) / 2;
@@ -102,6 +105,9 @@ public static partial class Motion
             body.TailWave = MathF.Sin((t - 0.2f) * MathF.Tau * (g.Paired ? 2 : 1)) * (0.02f + 0.14f * rush);
             body.EarBack = 0.06f + rush * (0.29f + 0.08f * bounce);
             body.EarFlick = 0;
+            body.TrunkSwing = MathF.Sin((t - 0.12f) * MathF.Tau) * 0.16f;
+            body.TrunkCurl = 0.10f + 0.07f * MathF.Sin((t - 0.2f) * MathF.Tau * 2);
+            body.EarFan = 0.12f + 0.10f * MathF.Sin((t - 0.1f) * MathF.Tau * 2);
 
             var feet = new Foot[4];
             for (int i = 0; i < 4; i++)
@@ -158,6 +164,9 @@ public static partial class Motion
                 TailWave = MathF.Sin(t * MathF.Tau) * 0.03f,
                 EarFlick = Bump(t, 0.46f, 0.03f) * 0.5f + Bump(t, 0.53f, 0.03f) * 0.35f,
                 EarBack = Bump(t, 0.85f, 0.08f) * 0.3f,
+                TrunkSwing = MathF.Sin(t * MathF.Tau * 2) * 0.10f,
+                TrunkCurl = Bump(t, 0.40f, 0.16f) * 0.7f + Bump(t, 0.80f, 0.13f) * 0.45f,
+                EarFan = Fanning(t, 0.12f) + Fanning(t, 0.58f),
             };
             return Solve(a, body, new Foot[4]);
         });
@@ -240,6 +249,8 @@ public static partial class Motion
                 EarBack = -0.12f * alert,
                 EarFlick = Bump(t, 0.24f, 0.03f) * 0.4f + Bump(t, 0.66f, 0.03f) * 0.4f,
                 TailSwing = MathF.Sin(t * MathF.Tau * 2) * 0.05f,
+                EarFan = 0.75f * alert,
+                TrunkCurl = 0.5f * alert + 0.1f * breath,
             }, new Foot[4]);
         });
     }
@@ -289,6 +300,8 @@ public static partial class Motion
         /// <summary>Leaning to the right.</summary>
         public float Roll;
         public float Stoop, NeckBend, Neck2Bend, HeadBend, NeckSwing;
+        /// <summary>An elephant's trunk: raised from its root, rolled in towards the mouth, swinging sideways. Its ears spread out.</summary>
+        public float TrunkRaise, TrunkCurl, TrunkSwing, EarFan;
     }
 
     /// <param name="Offset">Toe position relative to where it rests.</param>
@@ -315,8 +328,17 @@ public static partial class Motion
         local[a["Neck"]] = Turn(-trunk * 0.5f + body.NeckReach + body.Head * 0.4f + body.NeckBend, body.Yaw * 0.5f + body.Look * 0.35f + body.NeckSwing);
         local[a["Neck2"]] = Turn(-trunk * 0.3f + body.NeckReach * 0.5f + body.Neck2Bend, body.Look * 0.35f);
         local[a["Head"]] = Turn(-trunk * 0.2f - body.NeckReach * 1.5f + body.Head * 0.6f + body.HeadBend, body.Yaw * 0.5f + body.Look * 0.4f);
-        Bend("EarL", Turn(-body.EarBack - body.EarFlick, 0));
-        Bend("EarR", Turn(-body.EarBack, 0));
+        if (a.Recipe.EarFlap > 0.05f)
+        {
+            Bend("EarL", Turn(0, body.EarBack * 0.2f - body.EarFan - body.EarFlick * 0.4f));
+            Bend("EarR", Turn(0, body.EarFan - body.EarBack * 0.2f));
+        }
+        else
+        {
+            Bend("EarL", Turn(-body.EarBack - body.EarFlick, 0));
+            Bend("EarR", Turn(-body.EarBack, 0));
+        }
+        if (a.Recipe.Trunked) PoseTrunk(a, body, local);
         for (int i = 1; i <= a.TailBones; i++)
             local[a[$"Tail{i}"]] = Turn((i == 1 ? body.TailLift * MathF.Max(0, a.Recipe.TailAngle) / 90 - body.Pitch + body.Flex * 0.9f : 0) + body.TailWave * (i == 1 ? 0.6f : 1), body.TailSwing * (0.5f + 0.35f * i));
 
