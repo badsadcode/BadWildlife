@@ -398,6 +398,7 @@ public static class Species
         Fowl("Chicken", 0.30f, r => r.Variety = Varieties.BySeed),
         Fowl("Rooster", 0.36f, r =>
         {
+            r.Variety = Varieties.BySeed;
             r.TriangleBudget = 1200;
             (r.Posture, r.NeckLength, r.NeckAngle, r.NeckThickness, r.HockHeight, r.ChestDepth) = (24, 0.42f, 74, 0.090f, 0.31f, 0.50f);
             (r.Comb, r.Wattles, r.BareFace, r.TailFan, r.TailLength, r.TailAngle, r.Sickles) = (1.1f, 1.1f, 0.5f, 60, 0.40f, -48, 0.95f);
@@ -407,6 +408,7 @@ public static class Species
         }),
         Fowl("Duck", 0.24f, r =>
         {
+            r.Variety = Varieties.BySeed;
             r.TriangleBudget = 1000;
             Waterfowl(r);
             (r.HeadColor, r.NeckColor, r.BreastColor, r.CoatColor, r.BackColor, r.BellyColor) = ("#0F5A36", "#5A3524", "#5A3524", "#B4AFA6", "#8A8078", "#D2CEC6");
@@ -416,6 +418,7 @@ public static class Species
         }),
         Fowl("Goose", 0.46f, r =>
         {
+            r.Variety = Varieties.BySeed;
             r.TriangleBudget = 900;
             Waterfowl(r);
             (r.NeckLength, r.NeckThickness, r.NeckAngle, r.HeadSize, r.HockHeight, r.Posture) = (0.66f, 0.072f, 76, 0.088f, 0.18f, 10);
@@ -425,6 +428,7 @@ public static class Species
         }),
         Fowl("Turkey", 0.62f, r =>
         {
+            r.Variety = Varieties.BySeed;
             r.TriangleBudget = 1400;
             (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness) = (0.62f, 0.60f, 0.66f, 26, 0.26f, 0.13f, 0.042f);
             (r.NeckLength, r.NeckAngle, r.NeckThickness, r.NeckDip, r.HeadSize) = (0.50f, 66, 0.072f, 0.07f, 0.068f);
@@ -436,6 +440,7 @@ public static class Species
         }),
         Fowl("Pigeon", 0.20f, r =>
         {
+            r.Variety = Varieties.BySeed;
             r.TriangleBudget = 900;
             (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness) = (0.66f, 0.56f, 0.78f, 22, 0.17f, 0.09f, 0.042f);
             (r.NeckLength, r.NeckAngle, r.NeckThickness, r.HeadSize, r.EyeSize, r.HindSet) = (0.34f, 66, 0.115f, 0.112f, 0.027f, 0.05f);
@@ -449,6 +454,7 @@ public static class Species
         }),
         Fowl("Eagle", 0.62f, r =>
         {
+            r.Variety = "Bald"; // other kinds are other species, so the seed does not choose
             r.TriangleBudget = 1400;
             (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness, r.HindSet) = (0.56f, 0.50f, 0.80f, 38, 0.17f, 0.135f, 0.060f, 0.06f);
             (r.NeckLength, r.NeckAngle, r.NeckThickness, r.NeckDip, r.HeadSize, r.EyeSize, r.EyesForward) = (0.32f, 66, 0.125f, 0.02f, 0.118f, 0.024f, 0.35f);
@@ -463,6 +469,7 @@ public static class Species
         }),
         Fowl("Owl", 0.44f, r =>
         {
+            r.Variety = "Eagle owl"; // other kinds are other species, so the seed does not choose
             r.TriangleBudget = 1400;
             (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness, r.HindSet) = (0.66f, 0.56f, 0.86f, 50, 0.11f, 0.105f, 0.062f, 0.06f);
             (r.NeckLength, r.NeckAngle, r.NeckThickness, r.NeckDip, r.HeadSize, r.EyeSize, r.EyesForward, r.HeadAngle) = (0.24f, 72, 0.20f, 0, 0.205f, 0.052f, 1, 2);
@@ -478,6 +485,7 @@ public static class Species
         }),
         Fowl("Crow", 0.30f, r =>
         {
+            r.Variety = "Black"; // other kinds are other species, so the seed does not choose
             r.TriangleBudget = 900;
             (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness) = (0.56f, 0.46f, 0.76f, 26, 0.24f, 0.115f, 0.046f);
             (r.NeckLength, r.NeckAngle, r.NeckThickness, r.HeadSize, r.EyeSize, r.HindSet) = (0.32f, 62, 0.120f, 0.118f, 0.025f, 0.05f);
@@ -490,6 +498,7 @@ public static class Species
         }),
         Fowl("Seagull", 0.30f, r =>
         {
+            r.Variety = "Herring"; // other kinds are other species, so the seed does not choose
             r.TriangleBudget = 1200;
             (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness, r.HindSet) = (0.58f, 0.48f, 0.84f, 13, 0.24f, 0.090f, 0.042f, 0.04f);
             (r.NeckLength, r.NeckAngle, r.NeckThickness, r.HeadSize, r.EyeSize, r.FootSize, r.Webbed) = (0.34f, 64, 0.115f, 0.118f, 0.023f, 0.12f, 1);

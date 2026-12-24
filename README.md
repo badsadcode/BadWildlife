@@ -74,7 +74,23 @@ A bird is a different body: two legs, folded wings, a beak and a short stiff tai
 - **Head colour**, **Neck ring**, **Neck colour**, **Breast colour** and **Wing bar** paint a mallard or a pigeon.
 - **Head bob** holds the head still over the ground while the body walks on; **Waddle** rolls it from foot to foot.
 
-Hens come in seven **varieties**: brown, white, black, speckled, Light Sussex, buff and blue, each with its own chicks. The seed picks one, so a flock is mixed by itself; choose one under **Colours**, or change a colour and the look becomes your own.
+Every bird comes in several **varieties**. Choose one under **Colours** (or with `--variety`), or change a colour and the look becomes your own.
+
+| Bird | Varieties |
+|---|---|
+| Chicken, rooster | Brown, White, Black, Speckled, Light Sussex, Buff, Blue |
+| Duck | Mallard, Brown, White, Black, Blue |
+| Goose | White, Grey, Saddleback |
+| Turkey | Bronze, White, Red |
+| Pigeon | Blue bar, Chequered, Red, White, Black, Pied |
+| Eagle | Bald, Golden, White-tailed |
+| Owl | Eagle owl, Snowy, Barn, Tawny |
+| Crow | Black, Hooded, Rook |
+| Seagull | Herring, Black-headed, Black-backed |
+
+For farm birds and pigeons the seed picks one, so a flock is mixed by itself, and a hen and a rooster with the same seed are the same breed. Wild birds keep theirs until you change it, because there they are different species. Those share one size and build, apart from the ear tufts.
+
+![Every variety except the hens, in Godot](docs/images/bird_colours.png)
 
 ![Seven hens and their chicks](docs/images/hens.png)
 

@@ -890,6 +890,44 @@ public class AnimalTests
             }
     }
 
+    [Theory, MemberData(nameof(Birds))]
+    public void EveryBirdHasVarietiesAndTheFirstIsItsPreset(string species)
+    {
+        var recipe = Species.Get(species);
+        var names = Varieties.Of(recipe);
+        Assert.True(names.Count >= 3);
+        Assert.Equal(names.Count, names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        var looks = new HashSet<string>();
+        foreach (string name in names)
+        {
+            recipe.Variety = name;
+            var settled = Varieties.Settle(recipe);
+            Assert.True(looks.Add(settled.ToJson()), $"{name} looks like another one");
+            Assert.InRange(Animal.Preview(recipe).Lods[0].TriangleCount, recipe.TriangleBudget * 0.95, recipe.TriangleBudget);
+        }
+        var preset = Species.Get(species);
+        preset.Variety = "";
+        recipe.Variety = names[0];
+        Assert.Equal(preset.ToJson(), Varieties.Settle(recipe).ToJson());
+        Assert.Equal(preset.ToJson(), Varieties.Settle(Species.Get(species)).ToJson());
+    }
+
+    /// <summary>A flock on a farm is mixed, but a new seed must not turn one wild species into another.</summary>
+    [Fact]
+    public void OnlyFarmBirdsAreMixedByTheSeed()
+    {
+        string[] wild = ["Eagle", "Owl", "Crow", "Seagull"];
+        foreach (var recipe in Species.All.Where(s => s.Body == BodyKind.Bird).Select(s => s.Clone()))
+        {
+            recipe.Seed = 1;
+            string first = Look();
+            recipe.Seed = 2;
+            Assert.Equal(wild.Contains(recipe.Species), first == Look());
+            string Look() { var r = Varieties.Settle(recipe); return r.CoatColor + r.WingColor; }
+        }
+        Assert.Equal(Varieties.Of(Species.Get("Chicken")), Varieties.Of(Species.Get("Rooster"))); // so that they can be paired
+    }
+
     [Fact]
     public void SpecklesLieOnBodyAndWingsButNotOnTheFace()
     {
