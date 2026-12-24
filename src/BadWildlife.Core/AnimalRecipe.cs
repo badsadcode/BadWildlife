@@ -186,12 +186,24 @@ public sealed class AnimalRecipe
     public float Posture { get; set; } = 10;
     /// <summary>From a pointed beak to a duck's flat bill.</summary>
     public float Bill { get; set; }
+    /// <summary>How far the upper beak curves down over the lower one, like an eagle's.</summary>
+    public float Hook { get; set; }
+    /// <summary>Strong toes with hooked claws, in the horn colour.</summary>
+    public float Talons { get; set; }
+    /// <summary>An owl's flat round face, in the muzzle colour with a rim in the stripe colour.</summary>
+    public float FaceDisc { get; set; }
+    /// <summary>Feathers that stand up like ears.</summary>
+    public float EarTufts { get; set; }
+    /// <summary>A ridge over the eyes.</summary>
+    public float Frown { get; set; }
     public float Comb { get; set; }
     public float Wattles { get; set; }
     /// <summary>The flap of skin over a turkey's beak.</summary>
     public float Snood { get; set; }
     public float WingLength { get; set; } = 0.75f;
     public float WingDepth { get; set; } = 0.35f;
+    /// <summary>How much longer the wing gets when it opens, as a share of its folded length.</summary>
+    public float WingReach { get; set; }
     /// <summary>Angle between the outermost tail feathers.</summary>
     public float TailFan { get; set; } = 40;
     /// <summary>0 spreads the tail flat, 1 folds it into a hen's upright tent.</summary>
@@ -223,6 +235,9 @@ public sealed class AnimalRecipe
     public string WingBarColor { get; set; } = "#EFE9DD";
     public string TailColor { get; set; } = "#2B211E";
     public string BeakColor { get; set; } = "#D9A441";
+    /// <summary>Above 0 a hooked beak ends in <see cref="BeakTipColor"/>.</summary>
+    public float BeakTip { get; set; }
+    public string BeakTipColor { get; set; } = "#2B2522";
     public string CombColor { get; set; } = "#C22A22";
     /// <summary>What the young wear instead of feathers.</summary>
     public string DownColor { get; set; } = "#F2CF5B";

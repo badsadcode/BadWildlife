@@ -16,7 +16,7 @@ internal static class Speckles
     public static void Scatter(MeshBuilder mesh, Anatomy a, int count, float size, Vector3 color)
     {
         if (count == 0) return;
-        int left = a["WingL"], right = a["WingR"];
+        int[] left = [a["WingL"], a.Find("HandL")], right = [a["WingR"], a.Find("HandR")];
         int[] plain = [a["Hips"], a["Neck"], a["Neck2"]];
         var faces = new List<(int A, int B, int C, float Sum)>();
         var wings = new List<(Vector3 A, Vector3 B, Vector3 C)>();
@@ -29,10 +29,10 @@ internal static class Speckles
             float area = cross.Length() / 2;
             if (area < size * size * 0.6f) continue;
             int bone = Main(p);
-            bool wing = bone == left || bone == right;
+            bool wing = left.Contains(bone) || right.Contains(bone);
             if (wing) wings.Add((p.Position, q.Position, s.Position));
             // Only the outside of a wing, and no speckles on the face or under the belly.
-            if (wing ? cross.X * (bone == left ? 1 : -1) < area * 0.5f : !plain.Contains(bone) || !plain.Contains(Main(q)) || !plain.Contains(Main(s)) || cross.Y < -area * 1.5f) continue;
+            if (wing ? cross.X * (left.Contains(bone) ? 1 : -1) < area * 0.5f : !plain.Contains(bone) || !plain.Contains(Main(q)) || !plain.Contains(Main(s)) || cross.Y < -area * 1.5f) continue;
             faces.Add((ia, ib, ic, total += area));
         }
         if (faces.Count == 0) return;
@@ -57,7 +57,7 @@ internal static class Speckles
                 if (space <= room) continue;
                 var normal = Vector3.Normalize(Vector3.Cross(q - p, s - p));
                 int bone = Main(mesh[faces[face].A]);
-                if (bone != left && bone != right && wings.Any(w => Hits(center, normal, w))) continue;
+                if (!left.Contains(bone) && !right.Contains(bone) && wings.Any(w => Hits(center, normal, w))) continue;
                 (best, room) = ((face, u, v, fit, center), space);
             }
             if (room < 0) continue;

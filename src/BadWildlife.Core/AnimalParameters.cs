@@ -124,11 +124,17 @@ public static class AnimalParameters
 
         new("Posture", "Breast up", "Bird", -20, 60, 1, 0.15f, BodyKind.Bird),
         new("Bill", "Flat bill", "Bird", 0, 1, 0.01f, 0.05f, BodyKind.Bird),
+        new("Hook", "Hooked beak", "Bird", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        new("Talons", "Talons", "Bird", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        new("FaceDisc", "Owl face", "Bird", 0, 1.2f, 0.01f, 0.05f, BodyKind.Bird),
+        new("EarTufts", "Ear tufts", "Bird", 0, 1.5f, 0.01f, 0.2f, BodyKind.Bird),
+        new("Frown", "Frown", "Bird", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
         new("Comb", "Comb", "Bird", 0, 1.5f, 0.01f, 0.25f, BodyKind.Bird),
         new("Wattles", "Wattles", "Bird", 0, 1.5f, 0.01f, 0.25f, BodyKind.Bird),
         new("Snood", "Snood", "Bird", 0, 1, 0.01f, 0.3f, BodyKind.Bird),
         new("WingLength", "Wing length", "Bird", 0.2f, 1.4f, 0.01f, 0.06f, BodyKind.Bird),
         new("WingDepth", "Wing depth", "Bird", 0.1f, 0.6f, 0.01f, 0.08f, BodyKind.Bird),
+        new("WingReach", "Wing unfolds", "Bird", 0, 1.2f, 0.01f, 0.06f, BodyKind.Bird),
         new("TailFan", "Tail spread", "Bird", 0, 240, 1, 0.15f, BodyKind.Bird),
         new("TailTent", "Tail folded up", "Bird", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
         new("Sickles", "Sickle feathers", "Bird", 0, 1.2f, 0.01f, 0.15f, BodyKind.Bird),
@@ -168,6 +174,7 @@ public static class AnimalParameters
         new("BreastPatch", "Breast colour", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
         new("BareFace", "Bare face", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
         new("Speckles", "Speckles", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
+        new("BeakTip", "Beak tip", "Coat", 0, 1, 1, 0, BodyKind.Bird),
         new("WingTip", "Wing tips", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
         new("WingBar", "Wing bar", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
     ];
@@ -254,6 +261,7 @@ public static class AnimalParameters
         r.TailFan = Lerp(r.TailFan, 20);
         float grown = MathF.Max(0, 1 - y * 1.6f), feathered = MathF.Min(1, y * 1.5f);
         r.Comb *= grown; r.Wattles *= grown; r.Snood *= grown; r.Sickles *= grown; r.BareFace *= grown; r.NeckRing *= grown; r.WingBar *= grown; r.Spots *= grown; r.Speckles *= grown;
+        r.Hook *= Lerp(1, 0.6f); r.Talons *= grown; r.EarTufts *= grown; r.Frown *= grown;
         (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor) = (Down(r.CoatColor), Down(r.BackColor), Down(r.BellyColor), Down(r.HeadColor), Down(r.NeckColor));
         (r.BreastColor, r.WingColor, r.WingTipColor, r.TailColor, r.TailTipColor) = (Down(r.BreastColor), Down(r.WingColor), Down(r.WingTipColor), Down(r.TailColor), Down(r.TailTipColor));
 

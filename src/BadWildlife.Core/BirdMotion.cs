@@ -15,6 +15,8 @@ public static partial class Motion
         public float Wings;
         /// <summary>1 opens the wings out to the sides, at <see cref="Beat"/> above level.</summary>
         public float Spread, Beat;
+        /// <summary>The open wing's outer half: raised above the inner one, and swept back.</summary>
+        public float Tip, Sweep;
         /// <summary>Pitch of the trunk that open wings do not follow.</summary>
         public float Level;
         public float Jaw;
@@ -116,18 +118,18 @@ public static partial class Motion
             down = new Vector3(0, low, from.Z + MathF.Min(reach, neck * 0.8f)) - a[head];
             if (reach > neck * 0.45f) break;
         }
-        const int Pecks = 8;
+        int pecks = r.Hook > 0.6f ? 4 : 8; // birds of prey pull at their food instead of picking up grains
         return Sample(a, "Eat", 4.6f, 0, t =>
         {
             float glance = Hold(t, 0.47f, 0.76f, 0.08f);
-            float up = MathF.Max(0.15f * MathF.Pow(MathF.Abs(MathF.Sin(t * MathF.PI * Pecks)), 1.5f), glance * 0.62f);
+            float up = MathF.Max(0.15f * MathF.Pow(MathF.Abs(MathF.Sin(t * MathF.PI * pecks)), 1.5f), glance * 0.62f);
             var stoop = body;
             stoop.Pitch *= 1 - 0.72f * glance;
             stoop.Lift *= 1 - 0.72f * glance;
             return Perch(a, stoop, new Bird
             {
-                // Around the breast, not through it.
-                Head = down * (1 - up) + Vector3.UnitZ * MathF.Sin(MathF.PI * up) * r.NeckLength * 0.35f,
+                // Around the breast, not through it; a short neck under an upright body needs more room.
+                Head = down * (1 - up) + Vector3.UnitZ * MathF.Sin(MathF.PI * up) * r.NeckLength * (0.35f + 0.9f * Math.Clamp((r.Posture - 26) / 12, 0, 1)),
                 HeadPitch = bend * (1 - MathF.Min(1, up * 1.5f)),
                 HeadYaw = MathF.Sin(t * MathF.Tau) * 0.10f + Hold(t, 0.52f, 0.62f, 0.03f) * 0.5f - Hold(t, 0.61f, 0.72f, 0.03f) * 0.5f,
                 TailLift = 0.12f,
@@ -146,14 +148,15 @@ public static partial class Motion
         {
             float now = t * duration, count = (now - Rise) / beat, after = (now - Rise - Beats * beat) / Settle;
             float up = Ease(now / Rise) * (1 - Ease(after / 0.45f)), spread = Ease((now - Rise * 0.45f) / (Rise * 0.55f)) * (1 - Ease(after / 0.35f));
-            float stroke = MathF.Cos(MathF.Tau * Math.Clamp(count, 0, Beats));
+            var (sin, stroke) = MathF.SinCos(MathF.Tau * Math.Clamp(count, 0, Beats));
+            var flex = Wrist(MathF.Max(0, sin), MathF.Max(0, -sin));
             var body = new Body { Pitch = -0.30f * up, Lift = (0.05f * up - 0.02f * stroke * spread) * LegLength(a) - 0.10f * Bump(t, 0.05f, 0.05f) * LegLength(a) };
             return Perch(a, body, new Bird
             {
                 Head = Carried(a, body) + new Vector3(0, 0.04f, 0.10f) * a.Recipe.NeckLength * up,
                 HeadPitch = -0.06f * up,
                 Spread = spread,
-                Beat = 0.30f + 0.66f * stroke,
+                Beat = Grounded(a, 0.30f, 0.66f, stroke), Tip = flex.Tip, Sweep = flex.Sweep,
                 TailLift = 0.20f * up,
                 TailSwing = Hold(after, 0.40f, 0.95f, 0.12f) * MathF.Sin(after * MathF.Tau * 4) * 0.25f,
             }, Tiptoe(up));
@@ -163,22 +166,33 @@ public static partial class Motion
     /// <summary>One beat of the wings. The clip stays where the bird stands; the game carries it into the air.</summary>
     private static Clip BirdFly(Anatomy a) => Sample(a, "Fly", WingBeat(a.Recipe), FlightSpeed(a.Recipe), t => Flying(a, t));
 
-    /// <summary>Seconds per beat; small birds beat faster.</summary>
-    private static float WingBeat(AnimalRecipe r) => 1 / Math.Clamp(2.6f / MathF.Sqrt(r.Size), 2, 7);
+    /// <summary>The angle of beating wings while the bird stands: long ones stop before they hit the ground.</summary>
+    private static float Grounded(Anatomy a, float middle, float swing, float stroke)
+    {
+        var r = a.Recipe;
+        float high = middle + swing, lowest = -MathF.Asin(Math.Clamp(a[a["WingL"]].Y * 0.62f / (r.WingLength * (1 + r.WingReach) * 1.05f), 0, 1));
+        return high + (MathF.Max(middle - swing, lowest) - high) * (1 - stroke) / 2;
+    }
+
+    /// <summary>Seconds per beat; small birds beat faster, long wings slower.</summary>
+    private static float WingBeat(AnimalRecipe r) => 1 / Math.Clamp(2.6f / MathF.Sqrt(r.Size) / (1 + 0.5f * r.WingReach), 2, 7);
 
     /// <summary>Starts with the wings up. Down slowly with the wing wide, up quickly with it drawn in.</summary>
-    private static (float Stroke, float Rising) Beating(float t)
+    private static (float Stroke, float Falling, float Rising) Beating(float t)
     {
         t = Wrap(t);
         float turn = t < 0.56f ? t / 0.56f / 2 : 0.5f + (t - 0.56f) / 0.44f / 2;
-        return (MathF.Cos(turn * MathF.Tau), MathF.Max(0, -MathF.Sin(turn * MathF.Tau)));
+        return (MathF.Cos(turn * MathF.Tau), MathF.Max(0, MathF.Sin(turn * MathF.Tau)), MathF.Max(0, -MathF.Sin(turn * MathF.Tau)));
     }
 
     private static Pose Flying(Anatomy a, float t)
     {
-        var (stroke, rising) = Beating(t);
-        return Airborne(a, -0.05f * MathF.Cos((t - 0.12f) * MathF.Tau), 0.03f * MathF.Sin(t * MathF.Tau), 0, 1 - 0.22f * rising, 0.16f + 0.80f * stroke, 0.04f * stroke);
+        var (stroke, falling, rising) = Beating(t);
+        return Airborne(a, -0.05f * MathF.Cos((t - 0.12f) * MathF.Tau), 0.03f * MathF.Sin(t * MathF.Tau), 0, 1 - 0.22f * rising, 0.16f + 0.80f * stroke, 0.04f * stroke, Wrist(falling, rising));
     }
+
+    /// <summary>The air bends the tips up on the way down; on the way up the hand hangs and folds back.</summary>
+    private static (float Tip, float Sweep) Wrist(float falling, float rising) => (0.20f * falling - 0.60f * rising, 0.45f * rising);
 
     /// <summary>From standing to the first frame of flight: crouch with the wings up, jump on the first downstroke, then tuck the feet.</summary>
     private static Clip BirdTakeOff(Anatomy a)
@@ -191,12 +205,14 @@ public static partial class Motion
         {
             float now = t * duration, beats = (now - ready) / beat;
             float crouch = Ease(now / (0.75f * ready)), push = Ease((now - 0.80f * ready) / (0.20f * ready + Leave * beat)), air = Ease((beats - Leave) / 1.9f);
+            var (stroke, falling, rising) = Beating(MathF.Max(0, beats));
+            var flex = Wrist(falling, rising);
             var body = new Body { Lift = Standing * (1 - crouch) + (-0.30f * crouch * (1 - push) + 0.10f * push) * leg, Pitch = 0.22f * crouch * (1 - push) - 0.38f * push };
             var ground = Perch(a, body, new Bird
             {
                 Head = Carried(a, body) + new Vector3(0, -0.10f * crouch * (1 - push), 0.16f * crouch) * r.NeckLength - Vector3.UnitY * Standing * (1 - crouch),
                 Spread = Ease((now - 0.25f * ready) / (0.75f * ready)),
-                Beat = 0.16f + 0.80f * Beating(MathF.Max(0, beats)).Stroke,
+                Beat = Grounded(a, 0.16f, 0.80f, stroke), Tip = flex.Tip, Sweep = flex.Sweep,
                 TailLift = -0.15f * push,
             }, Tiptoe(1.6f * push));
             return Mix(a, ground, Flying(a, MathF.Max(0, beats)), air, Clearance(a, air));
@@ -213,12 +229,14 @@ public static partial class Motion
         {
             float now = t * duration, beats = now / beat, flare = Ease(beats / 1.7f), after = MathF.Max(0, (now - touch) / settle);
             float rear = 1 - Ease(after / 0.45f), sink = MathF.Sin(MathF.PI * Math.Clamp(after / 0.6f, 0, 1));
+            var (stroke, falling, rising) = Beating(MathF.Min(beats, Beats));
+            var flex = Wrist(falling, rising);
             var body = new Body { Lift = Standing * Ease(after / 0.5f) + (0.08f * rear - 0.24f * sink) * leg, Pitch = -0.50f * rear + 0.10f * sink };
             var ground = Perch(a, body, new Bird
             {
                 Head = Carried(a, body) * (1 - 0.35f * rear) + new Vector3(0, -0.04f * sink, 0.10f * sink) * r.NeckLength - Vector3.UnitY * Standing * Ease(after / 0.5f),
                 Spread = 1 - Ease((after - 0.12f) / 0.50f),
-                Beat = 0.20f + 0.76f * Beating(MathF.Min(beats, Beats)).Stroke,
+                Beat = Grounded(a, 0.20f, 0.76f, stroke), Tip = flex.Tip, Sweep = flex.Sweep,
                 TailLift = -0.25f * rear,
                 TailSwing = Hold(after, 0.62f, 1, 0.10f) * MathF.Sin(after * MathF.Tau * 5) * 0.16f,
             }, Tiptoe(1.2f * (1 - Ease(after / 0.15f))));
@@ -248,13 +266,13 @@ public static partial class Motion
     private static Clip BirdGlide(Anatomy a) => Sample(a, "Glide", 4, FlightSpeed(a.Recipe) * 0.85f, t =>
     {
         float rock = MathF.Sin(t * MathF.Tau);
-        return Airborne(a, 0.015f * MathF.Sin(t * MathF.Tau * 2), 0.02f * MathF.Sin(t * MathF.Tau + 1), rock * 0.07f, 1, 0.17f + 0.02f * MathF.Sin(t * MathF.Tau * 3), 0);
+        return Airborne(a, 0.015f * MathF.Sin(t * MathF.Tau * 2), 0.02f * MathF.Sin(t * MathF.Tau + 1), rock * 0.07f, 1, 0.17f + 0.02f * MathF.Sin(t * MathF.Tau * 3), 0, (-0.12f + 0.03f * MathF.Sin(t * MathF.Tau * 2), 0.10f));
     });
 
-    /// <summary>Metres per second. Bigger birds and longer wings are faster.</summary>
-    private static float FlightSpeed(AnimalRecipe r) => 18 * MathF.Pow(r.Size, 1 / 6f) * MathF.Min(r.WingLength, 1.1f);
+    /// <summary>Metres per second. Bigger birds are faster, long wings carry a bird at lower speed.</summary>
+    private static float FlightSpeed(AnimalRecipe r) => 18 * MathF.Pow(r.Size, 1 / 6f) * MathF.Min(r.WingLength, 1.1f) / (1 + 0.15f * r.WingReach);
 
-    private static Pose Airborne(Anatomy a, float lift, float nod, float roll, float spread, float beat, float tail)
+    private static Pose Airborne(Anatomy a, float lift, float nod, float roll, float spread, float beat, float tail, (float Tip, float Sweep) wrist)
     {
         var r = a.Recipe;
         float level = r.Posture * MathF.PI / 180 * 0.9f;
@@ -269,7 +287,7 @@ public static partial class Motion
             HeadPitch = 0.02f,
             HeadRoll = -roll * 0.8f,
             Spread = spread,
-            Beat = beat,
+            Beat = beat, Tip = wrist.Tip, Sweep = wrist.Sweep,
             Level = body.Pitch,
             TailLift = 0.05f + r.TailAngle * MathF.PI / 180 - body.Pitch + tail,
         }, new Foot[2]);
@@ -354,7 +372,12 @@ public static partial class Motion
         pose.Rotations[neck2] = Quaternion.Conjugate(first) * half * second;
         pose.Rotations[head] = Quaternion.Conjugate(half * second) * aim;
 
-        pose.Rotations[a["Tail1"]] = Turn(bird.TailLift, bird.TailSwing);
+        // A tail that points at the ground is held just above it.
+        int tail = a["Tail1"];
+        float room = pose.Translations[hips].Y + Vector3.Transform(a[tail] - a[hips], trunk).Y - 0.04f;
+        var along = Vector3.Transform(a.TailDirection, trunk);
+        float low = MathF.Atan2(-along.Y, -along.Z) - MathF.Asin(Math.Clamp(room / MathF.Max(a.Recipe.TailLength, 0.01f), 0, 1));
+        pose.Rotations[tail] = Turn(MathF.Max(bird.TailLift, low), bird.TailSwing);
         foreach (int sign in (ReadOnlySpan<int>)[1, -1])
         {
             var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, -0.75f * sign * bird.Wings) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, 1.1f * sign * bird.Wings);
@@ -366,12 +389,23 @@ public static partial class Motion
                 // Backwards out of the open wing and a little past its tip, but less at the tip, where the wing is narrow.
                 var (_, ahead, above) = a.Trunk;
                 pose.Rotations[quills] = Turn(-0.23f * bird.Spread, 0);
-                pose.Translations[quills] += (above * a.Recipe.WingDepth * 0.58f - ahead * a.Recipe.WingLength * 0.09f) * bird.Spread;
+                var slide = (above * a.Recipe.WingDepth * 0.58f - ahead * a.Recipe.WingLength * 0.09f) * bird.Spread;
+                pose.Translations[quills] += slide;
+                // The hand moves outwards and stretches the inner half. Its quills go where the inner ones would take them.
+                int hand = a[sign > 0 ? "HandL" : "HandR"], outer = a[sign > 0 ? "HandQuillsL" : "HandQuillsR"];
+                var arm = a[hand] - a[wing];
+                pose.Translations[hand] -= ahead * a.Recipe.WingLength * a.Recipe.WingReach * bird.Spread;
+                pose.Rotations[hand] = Quaternion.Slerp(Quaternion.Identity, Quaternion.CreateFromAxisAngle(above, -sign * (bird.Tip + Uncurl)) * Turn(bird.Sweep, 0), bird.Spread);
+                pose.Rotations[outer] = pose.Rotations[quills];
+                pose.Translations[outer] += slide + Vector3.Transform(arm, pose.Rotations[quills]) - arm;
             }
         }
         if (a.Find("Jaw") is >= 0 and var jaw) pose.Rotations[jaw] = Turn(0.80f * bird.Jaw, 0);
         return pose;
     }
+
+    /// <summary>A folded wing curves inwards around the body; this straightens the open one.</summary>
+    private const float Uncurl = 0.26f;
 
     /// <summary>Turns the folded wing, which points back along the flank, straight out: its outside becomes the top, its lower edge the front.</summary>
     private static Quaternion Open(Anatomy a, float beat, int sign)

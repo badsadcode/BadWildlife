@@ -111,11 +111,16 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         float Front(int k) => MathF.Sin(k * MathF.Tau / sides);
     }
 
-    private void Eye()
+    private (Vector3 At, Vector3 Normal) EyePlace()
     {
         var direction = Vector3.Normalize(new Vector3(1.0f - 0.40f * _r.EyesForward, 0, 0) + a.HeadForward * (0.50f + 0.45f * _r.EyesForward) + a.HeadUp * 0.30f);
         var at = Surface(a.Skull + a.HeadForward * _r.HeadSize * 0.1f, direction);
-        var normal = Vector3.Normalize(field.Normal(at) + direction * 0.3f);
+        return (at, Vector3.Normalize(field.Normal(at) + direction * 0.3f));
+    }
+
+    private void Eye()
+    {
+        var (at, normal) = EyePlace();
         float size = _r.EyeSize;
         var right = Vector3.Normalize(Vector3.Cross(a.HeadUp, normal));
         var up = Vector3.Cross(normal, right);

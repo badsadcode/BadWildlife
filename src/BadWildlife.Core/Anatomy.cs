@@ -95,7 +95,13 @@ public sealed class Anatomy
             {
                 var shoulder = Flip(trunk + ahead * r.BodyLength * 0.24f + above * r.ChestDepth * 0.22f + Vector3.UnitX * r.ChestWidth * 0.40f, side);
                 int wing = Add(Side("Wing", side), hips, shoulder);
-                if (r.Flies) Add(Side("Quills", side), wing, shoulder); // slide out of the wing when it opens
+                if (r.Flies)
+                {
+                    // The hand is the outer half of the wing; the quills slide out of both halves when it opens.
+                    var wrist = shoulder - ahead * r.WingLength * Wrist;
+                    Add(Side("Quills", side), wing, shoulder);
+                    Add(Side("HandQuills", side), Add(Side("Hand", side), wing, wrist), wrist);
+                }
                 float x = r.ChestWidth * 0.25f, low = r.LegThickness * 0.55f;
                 var hip = new Vector3(x, trunk.Y - r.ChestDepth * 0.08f, -r.BodyLength * 0.05f);
                 var foot = new Vector3(x, low, r.HindSet);
@@ -154,6 +160,9 @@ public sealed class Anatomy
             return bones.Count - 1;
         }
     }
+
+    /// <summary>Where a wing bends, as a share of its length.</summary>
+    public const float Wrist = 0.45f;
 
     /// <summary>A point along the resting tail, which curls slightly back up towards its end.</summary>
     public Vector3 TailPoint(float t)

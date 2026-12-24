@@ -445,6 +445,61 @@ public static class Species
             (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor, r.BreastColor) = ("#8E99A6", "#9AA5B1", "#98A2AE", "#4E5B6B", "#3F6B5E", "#7A6A80");
             (r.WingColor, r.WingBarColor, r.WingTipColor, r.TailColor, r.TailTipColor, r.BeakColor, r.LegColor) = ("#A3ADB8", "#2B3038", "#5E6874", "#8791A0", "#2B3038", "#3A3A3E", "#C24A44");
             (r.HeadCap, r.Hackle, r.BreastPatch, r.EyeColor, r.DownColor) = (0.35f, 0.55f, 0.45f, "#C8501E", "#C9B25A");
+            r.WingReach = 0.25f;
+        }),
+        Fowl("Eagle", 0.62f, r =>
+        {
+            r.TriangleBudget = 1400;
+            (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness, r.HindSet) = (0.56f, 0.50f, 0.80f, 38, 0.17f, 0.135f, 0.060f, 0.06f);
+            (r.NeckLength, r.NeckAngle, r.NeckThickness, r.NeckDip, r.HeadSize, r.EyeSize, r.EyesForward) = (0.32f, 66, 0.125f, 0.02f, 0.118f, 0.024f, 0.35f);
+            (r.MuzzleLength, r.MuzzleThickness, r.MuzzleTaper, r.Hook, r.Talons, r.Frown, r.FootSize) = (0.125f, 0.066f, 0.70f, 1, 1, 1, 0.13f);
+            (r.Comb, r.Wattles, r.BareFace) = (0, 0, 0);
+            (r.TailFan, r.TailTent, r.TailLength, r.TailAngle) = (30, 0, 0.52f, 50);
+            (r.WingLength, r.WingDepth, r.WingReach, r.WingTip) = (1.02f, 0.42f, 0.95f, 0.5f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor, r.BreastColor) = ("#3E2A1E", "#33221A", "#35241B", "#F1EEE6", "#3E2A1E", "#452F21");
+            (r.WingColor, r.WingTipColor, r.TailColor, r.BeakColor, r.LegColor, r.HornColor, r.EyeColor) = ("#4A3325", "#231A16", "#EFECE4", "#EBB02D", "#E5AC30", "#1B1816", "#E9C64A");
+            (r.HeadCap, r.Hackle, r.BreastPatch, r.BackStripe, r.DownColor) = (0.80f, 0, 0, 0.6f, "#9A9187");
+            (r.HeadBob, r.Waddle, r.StrideLength) = (0.1f, 0.8f, 0.9f);
+        }),
+        Fowl("Owl", 0.44f, r =>
+        {
+            r.TriangleBudget = 1400;
+            (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness, r.HindSet) = (0.66f, 0.56f, 0.86f, 50, 0.11f, 0.105f, 0.062f, 0.06f);
+            (r.NeckLength, r.NeckAngle, r.NeckThickness, r.NeckDip, r.HeadSize, r.EyeSize, r.EyesForward, r.HeadAngle) = (0.24f, 72, 0.20f, 0, 0.205f, 0.052f, 1, 2);
+            (r.MuzzleLength, r.MuzzleThickness, r.MuzzleTaper, r.Hook, r.Talons, r.FootSize) = (0.115f, 0.060f, 0.65f, 1, 0.8f, 0.12f);
+            (r.FaceDisc, r.EarTufts, r.Comb, r.Wattles, r.BareFace) = (1, 1, 0, 0, 0);
+            (r.TailFan, r.TailTent, r.TailLength, r.TailAngle, r.TailTip) = (30, 0, 0.34f, 52, 0);
+            (r.WingLength, r.WingDepth, r.WingReach, r.WingTip, r.WingBar) = (0.94f, 0.42f, 0.55f, 0.35f, 0);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor, r.BreastColor) = ("#9A6B3C", "#6E4A2B", "#C69A63", "#8A5F38", "#9A6B3C", "#B98A54");
+            (r.WingColor, r.WingTipColor, r.TailColor, r.BeakColor, r.LegColor, r.HornColor, r.EyeColor) = ("#7A5331", "#4B3422", "#6B4A2E", "#3A332E", "#C9A271", "#1E1A18", "#F08A1C");
+            (r.MuzzleColor, r.StripeColor, r.Speckles) = ("#D3AC78", "#33231A", 0.8f);
+            (r.HeadCap, r.Hackle, r.BreastPatch, r.BackStripe, r.BellyHeight, r.DownColor) = (0.30f, 0, 0.45f, 1, 0.3f, "#CFC6B8");
+            (r.HeadBob, r.Waddle, r.StrideLength) = (0.1f, 0.8f, 0.85f);
+        }),
+        Fowl("Crow", 0.30f, r =>
+        {
+            r.TriangleBudget = 900;
+            (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness) = (0.56f, 0.46f, 0.76f, 26, 0.24f, 0.115f, 0.046f);
+            (r.NeckLength, r.NeckAngle, r.NeckThickness, r.HeadSize, r.EyeSize, r.HindSet) = (0.32f, 62, 0.120f, 0.118f, 0.025f, 0.05f);
+            (r.MuzzleLength, r.MuzzleThickness, r.MuzzleTaper, r.Hook, r.Comb, r.Wattles, r.BareFace) = (0.185f, 0.058f, 0.62f, 0.30f, 0, 0, 0);
+            (r.TailFan, r.TailTent, r.TailLength, r.TailAngle) = (26, 0, 0.52f, 27);
+            (r.WingLength, r.WingDepth, r.WingReach, r.WingTip) = (0.94f, 0.36f, 0.62f, 0.45f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor, r.BreastColor) = ("#23252C", "#1D2028", "#1F2025", "#1E2027", "#262A35", "#25272E");
+            (r.WingColor, r.WingTipColor, r.TailColor, r.BeakColor, r.LegColor, r.EyeColor, r.DownColor) = ("#232838", "#171920", "#1C1F29", "#1E1E21", "#202023", "#2A1B12", "#4A4745");
+            (r.Hackle, r.BreastPatch, r.HeadBob, r.Waddle) = (0.4f, 0, 0.5f, 0.7f);
+        }),
+        Fowl("Seagull", 0.30f, r =>
+        {
+            r.TriangleBudget = 1200;
+            (r.ChestDepth, r.ChestWidth, r.BodyLength, r.Posture, r.HockHeight, r.ThighSize, r.LegThickness, r.HindSet) = (0.58f, 0.48f, 0.84f, 13, 0.24f, 0.090f, 0.042f, 0.04f);
+            (r.NeckLength, r.NeckAngle, r.NeckThickness, r.HeadSize, r.EyeSize, r.FootSize, r.Webbed) = (0.34f, 64, 0.115f, 0.118f, 0.023f, 0.12f, 1);
+            (r.MuzzleLength, r.MuzzleThickness, r.MuzzleTaper, r.Hook, r.Comb, r.Wattles, r.BareFace) = (0.175f, 0.046f, 0.65f, 0.45f, 0, 0, 0);
+            (r.TailFan, r.TailTent, r.TailLength, r.TailAngle) = (30, 0, 0.44f, 16);
+            (r.WingLength, r.WingDepth, r.WingReach, r.WingTip) = (1.10f, 0.32f, 0.95f, 0.4f);
+            (r.CoatColor, r.BackColor, r.BellyColor, r.HeadColor, r.NeckColor, r.BreastColor) = ("#F1F1EE", "#AEB6BE", "#F6F6F3", "#F6F6F3", "#F4F4F1", "#F6F6F3");
+            (r.WingColor, r.WingTipColor, r.TailColor, r.BeakColor, r.BeakTipColor, r.LegColor, r.EyeColor, r.DownColor) = ("#A3ADB7", "#1F2125", "#F4F4F1", "#EDB52E", "#C5402A", "#E3A08E", "#D9C35A", "#A79C8B");
+            (r.BeakTip, r.HeadCap, r.Hackle, r.BreastPatch, r.BackStripe, r.Mottle) = (1, 0.3f, 0.45f, 0.35f, 1, 0.1f);
+            (r.HeadBob, r.Waddle) = (0.2f, 0.7f);
         }),
     ];
 
@@ -570,7 +625,7 @@ public static class Species
         (r.MuzzleLength, r.MuzzleThickness, r.MuzzleTaper, r.Bill, r.HeadAngle) = (0.185f, 0.060f, 0.78f, 1, 4);
         (r.Comb, r.Wattles, r.BareFace) = (0, 0, 0);
         (r.TailLength, r.TailAngle, r.TailFan, r.TailTent) = (0.44f, -16, 62, 0.35f);
-        (r.WingLength, r.WingDepth, r.Hackle, r.BreastPatch) = (1.00f, 0.42f, 0, 0);
+        (r.WingLength, r.WingDepth, r.WingReach, r.Hackle, r.BreastPatch) = (1.00f, 0.42f, 0.25f, 0, 0);
         (r.HeadBob, r.Waddle, r.StrideLength, r.EyeColor) = (0.35f, 1, 1, "#1A120D");
     }
 

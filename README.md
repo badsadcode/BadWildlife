@@ -8,13 +8,14 @@ Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad 
 - **Hot places:** lion, lioness, tiger, zebra, giraffe, rhino
 - **Farm:** horse, donkey, cow, bull, buffalo, sheep, ram, goat, pig, camel, llama, alpaca, dog, cat
 - **Farm birds:** chicken, rooster, duck, goose, turkey, pigeon; `Youth` makes the chicks
+- **Wild birds:** eagle, owl, crow, seagull
 
 Each has:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, birds 900 to 1,400)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur; birds need only 18, and a rooster 19
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur; birds need only 22, and a rooster 23
 - looping idle, walk, trot (not birds or rabbits), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds, a crow for roosters, and a death that plays once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
@@ -25,7 +26,7 @@ The same recipe and seed always give the same animal. Another seed gives another
 |---|---|---|
 | ![Running](docs/images/run.png) | ![Individuals](docs/images/seeds.png) | ![Levels of detail](docs/images/lods.png) |
 
-More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [twelve wild ones](docs/images/wild.png), [the cats up close](docs/images/cats.png), [the birds](docs/images/birds.png), [birds in motion](docs/images/birds_moving.png), [flapping](docs/images/flap.png), [flying](docs/images/fly.png), [taking off](docs/images/takeoff.png), [landing](docs/images/land.png), [crowing](docs/images/crow.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
+More pictures: [the horse](docs/images/horse.png), [the cow](docs/images/cow.png), [a herd](docs/images/herd.png), [the sheep](docs/images/sheep.png), [the ram](docs/images/ram.png), [ten more farm animals](docs/images/farm.png), [twelve wild ones](docs/images/wild.png), [the cats up close](docs/images/cats.png), [the farm birds](docs/images/birds.png), [the wild birds](docs/images/wild_birds.png), [birds in motion](docs/images/birds_moving.png), [flapping](docs/images/flap.png), [flying](docs/images/fly.png), [taking off](docs/images/takeoff.png), [landing](docs/images/land.png), [crowing](docs/images/crow.png), [walking](docs/images/walk.png), [trotting](docs/images/trot.png), [eating](docs/images/eat.png), [looking around](docs/images/look.png), [dying](docs/images/death.png)
 
 ## App
 
@@ -83,11 +84,15 @@ Hens come in seven **varieties**: brown, white, black, speckled, Light Sussex, b
 
 Birds wear no fur, so they have one material and no texture.
 
-In `Flap` a bird rears up on its toes, beats its open wings five times and folds them again, all on the spot. The folded wing itself swings out. A sheet of flight feathers lies hidden inside it and slides out behind, so the open wing is broad; that takes one bone and 16 to 28 triangles a wing, less farther away.
+In `Flap` a bird rears up on its toes, beats its open wings five times and folds them again, all on the spot. The folded wing itself swings out. A sheet of flight feathers lies hidden inside it and slides out behind, so the open wing is broad; that takes 16 to 28 triangles a wing, less farther away. The outer half has a bone of its own: it bends when the wings beat, and slides outwards by `WingReach`, so that an eagle's wing opens to nearly twice its folded length. Long wings stop short of the ground while the bird stands, but in `Fly` they swing below its feet, so keep it well above the ground.
+
+`Hook` curves the beak, `Talons` gives strong toes with claws, and `FaceDisc`, `EarTufts` and `Frown` make faces for owls and eagles.
 
 `Fly` is one beat of the wings, and `Glide` holds them out. Body level, feet tucked up, tail spread flat; ducks and geese stretch their necks. Like every clip they stay in place, at the height the bird stands: your game lifts it into the air and moves it at the clip's speed. `TakeOff` starts from standing and ends in the first frame of `Fly`; `Land` goes the other way, so `Idle`, `TakeOff`, `Fly`, `Land`, `Idle` join without a jump. Both play once. Their `contact` says how many seconds in the feet leave the ground or touch it: start climbing at that moment, and be down by then.
 
 Birds with wings shorter than 0.6, such as chicks, do not fly. Whatever has both a comb and sickle feathers is a rooster: it also gets `Crow`, and a beak that opens. Chicks flap but do not crow.
+
+![Wild birds in Godot](docs/images/wild_birds.png)
 
 ![Birds in flight in Godot](docs/images/sky.png)
 

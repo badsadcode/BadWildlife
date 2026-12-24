@@ -18,6 +18,9 @@ internal sealed partial class Features
         if (_r.Sickles > 0.02f && !scant) Sickles(tail);
         if (_r.AntlerSize > 0.05f) Antler();
         if (_r.HornLength > 0.02f) Horn();
+        if (_r.FaceDisc > 0.05f) FaceDisc();
+        if (_r.EarTufts > 0.05f) EarTuft();
+        if (_r.Frown > 0.05f && detail >= 2) Frown();
         Wing();
         BirdLeg(a.Legs.First(l => l.Left));
         mesh.Mirror(left, Opposite);
@@ -37,6 +40,15 @@ internal sealed partial class Features
             Tube([At(0, 0.85f, 0.45f, -0.42f) with { Joints = (uint)jaw }], around, (_, _) => coat.Beak * 0.8f, root + forward * length * 0.86f - up * thick * 0.22f, coat.Beak * 0.75f, (uint)jaw, Whole);
             return;
         }
+        if (_r.Hook > 0.05f && detail >= 1)
+        {
+            // The upper half arches over and ends in a point below the lower one.
+            float hook = _r.Hook;
+            var arch = new List<Ring> { At(0, 1, 1, 0), At(0.48f, 0.90f, 0.90f + 0.12f * hook, 0.12f + 0.05f * hook) };
+            if (detail >= 2) arch.Add(At(0.84f, 0.55f, 0.62f + 0.10f * hook, 0.02f - 0.25f * hook));
+            Tube(arch, detail switch { 3 => 6, 2 => 5, _ => 4 }, (s, _) => s == 0 ? coat.Beak : coat.BeakTip(s / 2f * 0.7f), a.Nose - up * thick * 1.4f * hook - forward * length * 0.10f * hook, coat.BeakTip(1), _head, Whole);
+            return;
+        }
         var rings = new List<Ring> { At(0, 1, 1, 0) };
         if (detail >= 1) rings.Add(At(0.5f, Mix(0.80f, 1.15f), Mix(0.80f, 0.42f), Mix(0.10f, -0.05f)));
         if (detail >= 2 && bill > 0.3f || detail == 0 && bill > 0.5f) rings.Add(At(0.86f, Mix(0.4f, 1.25f), Mix(0.45f, 0.24f), 0));
@@ -44,6 +56,40 @@ internal sealed partial class Features
 
         float Mix(float pointed, float flat) => pointed + (flat - pointed) * bill;
         Ring At(float t, float width, float height, float lift) => new(root + forward * length * t + up * thick * lift, Vector3.UnitX * wide * width, -Vector3.Cross(Vector3.UnitX, forward) * thick * height, _head, Whole);
+    }
+
+    /// <summary>An owl's flat face: a shallow dish around each eye, meeting in a ridge above the beak.</summary>
+    private void FaceDisc()
+    {
+        float hs = _r.HeadSize, wide = hs * 0.68f * _r.FaceDisc;
+        var (at, normal) = EyePlace();
+        normal = Vector3.Normalize(normal + a.HeadForward * 0.5f - a.HeadUp * 0.25f);
+        at -= a.HeadUp * hs * 0.10f;
+        Vector3 right = Vector3.Normalize(Vector3.Cross(a.HeadUp, normal)), up = Vector3.Cross(normal, right);
+        var rings = new List<Ring> { new(at - normal * hs * (detail >= 2 ? 0.20f : 0.02f), right * wide, up * wide * 1.12f, _head, Whole) };
+        if (detail >= 2) rings.Add(new(at + normal * hs * 0.02f, right * wide * 0.84f, up * wide * 0.95f, _head, Whole));
+        Tube(rings, detail switch { 3 => 10, 2 => 7, 1 => 5, _ => 4 }, (s, _) => s == 0 && detail >= 2 ? coat.Speckle : coat.Face, at + normal * hs * 0.08f, coat.Face * 0.85f, _head, Whole);
+    }
+
+    /// <summary>Two feathers that stand up like ears.</summary>
+    private void EarTuft()
+    {
+        float hs = _r.HeadSize, size = hs * 1.15f * _r.EarTufts;
+        var direction = Vector3.Normalize(a.HeadUp + Vector3.UnitX * 0.70f - a.HeadForward * 0.35f);
+        var root = Surface(a.Skull, Vector3.Normalize(a.HeadUp + Vector3.UnitX * 0.75f + a.HeadForward * 0.25f)) - direction * hs * 0.18f;
+        var across = Vector3.Normalize(Vector3.Cross(direction, a.HeadForward));
+        var rings = new List<Ring> { new(root, across * hs * 0.30f, Vector3.Cross(direction, across) * hs * 0.12f, _head, Whole) };
+        if (detail >= 2) rings.Add(new(root + direction * size * 0.62f, across * hs * 0.20f, Vector3.Cross(direction, across) * hs * 0.07f, _head, Whole));
+        Tube(rings, detail >= 2 ? 4 : 3, (s, _) => s == 0 ? coat.Head : coat.Speckle, root + direction * size, coat.Speckle, _head, Whole);
+    }
+
+    /// <summary>The ridge over an eagle's eye that makes it look cross.</summary>
+    private void Frown()
+    {
+        float size = _r.EyeSize * (0.6f + 0.4f * _r.Frown);
+        var (at, normal) = EyePlace();
+        Vector3 back = Vector3.Normalize(Vector3.Cross(a.HeadUp, normal)), up = Vector3.Cross(normal, back);
+        Limb([at + up * size * 0.55f - back * size * 1.7f - normal * size * 0.3f, at + up * size * 0.95f - back * size * 0.5f + normal * size * 0.45f, at + up * size * 1.35f + back * size * 2.0f - normal * size * 0.4f], size * 0.42f, size * 0.40f, 4, coat.Head * 0.82f, coat.Head * 0.82f);
     }
 
     /// <summary>A row of flat spikes from the beak to the back of the skull, tallest in the middle.</summary>
@@ -144,7 +190,7 @@ internal sealed partial class Features
     /// <summary>The folded wing: a leaf that lies on the flank and stands free behind it.</summary>
     private void Wing()
     {
-        uint bone = (uint)a["WingL"];
+        uint bone = (uint)a["WingL"], hand = (uint)Math.Max(a.Find("HandL"), 0);
         var (center, ahead, above) = a.Trunk;
         float length = _r.WingLength, depth = _r.WingDepth, body = _r.BodyLength;
         var start = center + ahead * body * 0.38f + above * _r.ChestDepth * 0.08f;
@@ -166,18 +212,23 @@ internal sealed partial class Features
             Vector3 top = Side(middle + above * wide), low = Side(middle - above * wide), flank = Side(middle);
             last = flank.X;
             var c = (top + low) / 2;
-            rings.Add(new Ring(c, (top - low) / 2, Vector3.UnitX * (MathF.Max(0, flank.X - c.X) * (detail == 1 ? 1.08f : 1.17f) + proud), bone, Whole));
+            rings.Add(new Ring(c, (top - low) / 2, Vector3.UnitX * (MathF.Max(0, flank.X - c.X) * (detail == 1 ? 1.08f : 1.17f) + proud), Joints(bone, hand, t), Weights(t)));
         }
         var tip = Side(start + back * length) + Vector3.UnitX * 0.004f;
-        Tube(rings, detail switch { 3 => 6, 2 => 6, 1 => 4, _ => 3 }, (s, k) => stops[s].Color * (detail >= 2 && k is 2 or 3 ? 0.86f : 1), tip, _r.WingTip > 0.02f ? coat.WingTip : coat.Wing, bone, Whole, front => front < 0 ? 0.25f : 1);
+        Tube(rings, detail switch { 3 => 6, 2 => 6, 1 => 4, _ => 3 }, (s, k) => stops[s].Color * (detail >= 2 && k is 2 or 3 ? 0.86f : 1), tip, _r.WingTip > 0.02f ? coat.WingTip : coat.Wing, Joints(bone, hand, 1), Weights(1), front => front < 0 ? 0.25f : 1);
 
-        if (a.Find("QuillsL") is >= 0 and var quills && !scant) Quills((uint)quills);
+        if (a.Find("QuillsL") is >= 0 and var quills && !scant) Quills((uint)quills, (uint)a["HandQuillsL"]);
+
+        // The inner half stretches when the wing opens, so its skin passes slowly from one bone to the other. A chick's stub has one bone.
+        float Outer(float t) => hand == 0 ? 0 : Math.Clamp((t - 0.12f) / 0.40f, 0, 1);
+        uint Joints(uint inner, uint outer, float t) => Outer(t) switch { <= 0 => inner, >= 1 => outer, _ => inner | outer << 8 };
+        Vector4 Weights(float t) => Outer(t) is > 0 and < 1 and var s ? new(1 - s, s, 0, 0) : Whole;
 
         // Flight feathers: a thin sheet with a saw edge that lies hidden inside the folded wing, one tooth for each feather.
-        void Quills(uint own)
+        void Quills(uint own, uint outer)
         {
             int count = detail switch { 3 => 7, 2 => 5, 1 => 3, _ => 2 };
-            float first = stops[0].T + 0.06f, end = stops[^1].T, low = detail == 0 ? -0.42f : -0.85f; // a three-sided wing is narrower below
+            float first = stops[0].T + 0.06f, end = stops[^1].T, low = detail == 0 ? -0.42f : -0.80f; // a three-sided wing is narrower below
             foreach (int face in (ReadOnlySpan<int>)[1, -1])
             {
                 var mark = mesh.Mark;
@@ -185,24 +236,24 @@ internal sealed partial class Features
                 {
                     float t0 = first + (end - first) * i / count, t1 = first + (end - first) * (i + 1) / count;
                     var color = Color((t0 + t1) / 2) * (i % 2 == 0 ? 0.94f : 0.82f);
-                    int p = Point(t0, low), q = Point(t1, low), tip = Point(t1, 0.88f), dent = Point(t0, 0.55f);
+                    int p = Point(t0, low), q = Point(t1, low), tip = Point(t1, 0.80f), dent = Point(t0, 0.55f);
                     if (face > 0) { mesh.Triangle(p, q, tip); mesh.Triangle(p, tip, dent); }
                     else { mesh.Triangle(p, tip, q); mesh.Triangle(p, dent, tip); }
 
-                    int Point(float t, float d) => mesh.Add(new(Inside(t, d) + Vector3.UnitX * 0.003f * face, default, color, own, Whole));
+                    int Point(float t, float d) => mesh.Add(new(Inside(t, d) + Vector3.UnitX * 0.003f * face, default, color, Joints(own, outer, t), Weights(t)));
                 }
                 mesh.SmoothNormals(mark.Points, mark.Indices);
             }
         }
 
-        // Halfway between the middle of the wing and its outer skin.
+        // Between the middle of the wing and its outer skin, but well inside: the sheet is flat where the skin curves.
         Vector3 Inside(float t, float d)
         {
             int k = 0;
             while (k < rings.Count - 2 && stops[k + 1].T < t) k++;
             float s = Math.Clamp((t - stops[k].T) / MathF.Max(stops[k + 1].T - stops[k].T, 1e-4f), 0, 1);
             return Vector3.Lerp(On(rings[k]), On(rings[k + 1]), s);
-            Vector3 On(Ring r) => r.Center + r.Right * d + r.Up * MathF.Sqrt(1 - d * d) * 0.4f;
+            Vector3 On(Ring r) => r.Center + r.Right * d + r.Up * MathF.Sqrt(1 - d * d) * 0.2f;
         }
 
         Vector3 Color(float t) => t > edge && _r.WingTip > 0.02f ? coat.WingTip : t > edge - bar && bar > 0.01f ? coat.WingBar : coat.Wing;
@@ -248,9 +299,9 @@ internal sealed partial class Features
         for (int i = -1; i <= 1; i++)
         {
             if (detail == 0 && i == 0) continue;
-            Toe(i * 0.52f, toe, thick * 0.42f);
+            Toe(i * 0.52f, toe, thick * (0.42f + 0.22f * _r.Talons));
         }
-        if (detail >= 1) Toe(MathF.PI - 0.25f, toe * (_r.Webbed > 0.5f ? 0.3f : 0.5f), thick * 0.36f);
+        if (detail >= 1) Toe(MathF.PI - 0.25f, toe * (_r.Webbed > 0.5f ? 0.3f : 0.5f), thick * (0.36f + 0.20f * _r.Talons));
 
         Ring Flat(Vector3 at, float wide, float tall) => new(at with { Y = MathF.Max(tall, 0.004f) }, Vector3.UnitX * wide, Vector3.UnitY * tall, bone, Whole);
 
@@ -261,6 +312,15 @@ internal sealed partial class Features
             var across = new Vector3(cos, 0, -sin);
             var root = foot with { Y = radius * 1.05f };
             var list = new List<Ring> { new(root, across * radius, Vector3.UnitY * radius, bone, Whole) };
+            if (_r.Talons > 0.1f && detail >= 2)
+            {
+                // Arched toes with a black hook at the end.
+                var end = root + direction * length * 0.80f + Vector3.UnitY * radius * 0.35f;
+                list.Add(new(root + direction * length * 0.45f + Vector3.UnitY * radius * 0.6f, across * radius * 0.9f, Vector3.UnitY * radius * 0.9f, bone, Whole));
+                Tube(list, 3, (_, _) => coat.Leg, end + direction * radius * 0.6f, coat.Leg, bone, Whole);
+                Tube([new(end - direction * radius * 0.5f + Vector3.UnitY * radius * 0.15f, across * radius * 0.7f, Vector3.UnitY * radius * 0.75f, bone, Whole)], 3, (_, _) => coat.Horn, (end + direction * length * (0.15f + 0.20f * _r.Talons)) with { Y = 0.003f }, coat.Horn, bone, Whole);
+                return;
+            }
             if (detail >= 3) list.Add(new(root + direction * length * 0.72f, across * radius * 0.8f, Vector3.UnitY * radius * 0.8f, bone, Whole));
             Tube(list, 3, (_, _) => coat.Leg, root + direction * length - Vector3.UnitY * radius * 0.8f, claw, bone, Whole);
         }

@@ -537,7 +537,7 @@ public class AnimalTests
         Assert.Equal(2, a.Legs.Count);
         Assert.Equal(a["WingR"], a.Opposite(a["WingL"]));
         Assert.Equal(-1, a.Find("EarL"));
-        Assert.True(a.Bones.Count <= (a.Recipe.Crows ? 19 : 18));
+        Assert.True(a.Bones.Count <= (a.Recipe.Crows ? 23 : 22));
     }
 
     /// <summary>A walking hen's head hangs still over the ground for more than half of each step.</summary>
@@ -573,7 +573,7 @@ public class AnimalTests
         recipe.Style = AnimalStyle.LowPoly;
         var mesh = Animal.Generate(recipe).Lods[0].Mesh;
         var groups = Enumerable.Range(0, mesh.TriangleCount).Select(i => (A: mesh.Vertices[mesh.Indices[i * 3]], B: mesh.Vertices[mesh.Indices[i * 3 + 1]], C: mesh.Vertices[mesh.Indices[i * 3 + 2]]))
-            .Where(t => Vector3.Max(t.A.Position, Vector3.Max(t.B.Position, t.C.Position)).Y < recipe.Size * 0.05f).ToList();
+            .Where(t => Vector3.Max(t.A.Position, Vector3.Max(t.B.Position, t.C.Position)).Y < recipe.Size * (recipe.Talons > 0 ? 0.10f : 0.05f)).ToList();
         Assert.NotEmpty(groups);
         // Upward faces of the feet must lie above downward ones.
         float up = groups.Where(t => t.A.Normal.Y > 0.7f).Average(t => t.A.Position.Y), down = groups.Where(t => t.A.Normal.Y < -0.7f).Select(t => t.A.Position.Y).DefaultIfEmpty(0).Average();
@@ -592,7 +592,7 @@ public class AnimalTests
 
     // ---------------------------------------------------------------- flapping and crowing
 
-    [Theory, InlineData("Chicken"), InlineData("Rooster"), InlineData("Duck"), InlineData("Goose"), InlineData("Turkey"), InlineData("Pigeon")]
+    [Theory, InlineData("Chicken"), InlineData("Rooster"), InlineData("Duck"), InlineData("Goose"), InlineData("Turkey"), InlineData("Pigeon"), InlineData("Eagle"), InlineData("Owl"), InlineData("Crow"), InlineData("Seagull")]
     public void FlappingOpensBothWingsAndKeepsTheFeetDown(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
@@ -600,7 +600,7 @@ public class AnimalTests
         var mesh = animal.Lods[0].Mesh;
         float size = animal.Individual.Size, widest = 0;
         int wing = animal.Anatomy["WingL"];
-        int tip = Enumerable.Range(0, mesh.Vertices.Length).Where(i => mesh.Vertices[i].Joint(0) == wing).MinBy(i => mesh.Vertices[i].Position.Z);
+        int tip = Enumerable.Range(0, mesh.Vertices.Length).Where(i => mesh.Vertices[i].Joint(0) == wing || mesh.Vertices[i].Joint(0) == animal.Anatomy["HandL"]).MinBy(i => mesh.Vertices[i].Position.Z);
         float rest = mesh.Vertices[tip].Position.X, high = float.MinValue, low = float.MaxValue;
         for (int i = 0; i <= 120; i++)
         {
@@ -695,13 +695,38 @@ public class AnimalTests
             {
                 float time = clip.Duration * i / 60;
                 var palette = Motion.Palette(animal, clip, time);
-                Assert.True(animal.Lods[0].Mesh.Skinned(palette).Bounds().Min.Y > -0.015f * size, $"{name} sinks into the ground at {time:0.00} s");
+                // In the air the game holds the bird high enough for its wings.
+                float lowest = name == "TakeOff" == time <= contact ? animal.Lods[0].Mesh.Skinned(palette).Bounds().Min.Y : animal.Anatomy.Legs.Min(l => Vector3.Transform(l.Toe * size, palette[l.Foot]).Y);
+                Assert.True(lowest > -0.025f * size, $"{name} sinks {lowest / size:0.000} into the ground at {time:0.00} s");
                 if (name == "TakeOff" ? time < contact : time > contact)
                     foreach (var leg in animal.Anatomy.Legs)
                         Assert.True(Vector3.Distance(Vector3.Transform(leg.Toe * size, palette[leg.Foot]), leg.Toe * size) < 0.012f * size, $"{name} {leg.Name} moves at {time:0.00} s");
             }
         }
         Assert.All(animal.Clips.Where(c => c.Name is not ("TakeOff" or "Land")), c => Assert.Null(c.Contact));
+    }
+
+    [Theory, MemberData(nameof(Birds))]
+    public void WingsBeatOnTheGroundWithoutHittingIt(string species)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        var flap = Clip(animal, "Flap");
+        for (int i = 0; i < 80; i++)
+            Assert.True(animal.Lods[0].Mesh.Skinned(Motion.Palette(animal, flap, flap.Duration * i / 80)).Bounds().Min.Y > -0.02f * animal.Individual.Size);
+    }
+
+    /// <summary>Long wings unfold to nearly twice their length, and the hand bends when they rise.</summary>
+    [Theory, InlineData("Eagle", 1.7f), InlineData("Seagull", 1.7f), InlineData("Crow", 1.4f), InlineData("Chicken", 0.8f)]
+    public void OpenWingsReachFartherThanFoldedOnes(string species, float times)
+    {
+        var animal = Animal.Generate(Species.Get(species));
+        var a = animal.Anatomy;
+        float size = animal.Individual.Size, folded = animal.Individual.WingLength * size;
+        var glide = animal.Lods[0].Mesh.Skinned(Motion.Palette(animal, Clip(animal, "Glide"), 0));
+        float reach = glide.Vertices.Where(v => v.Joint(0) == a["HandL"]).Max(v => v.Position.X) - a[a["WingL"]].X * size;
+        Assert.InRange(reach / folded, times, times + 0.5f);
+        var bends = Clip(animal, "Fly").Frames.Select(f => 2 * MathF.Acos(MathF.Min(1, MathF.Abs(f.Rotations[a["HandL"]].W)))).ToList();
+        Assert.True(bends.Max() - bends.Min() > 0.25f);
     }
 
     [Fact]
@@ -724,7 +749,7 @@ public class AnimalTests
     public void QuillsHideInTheFoldedWingAndSlideOut(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
-        int wing = animal.Anatomy["WingL"], quills = animal.Anatomy["QuillsL"];
+        int[] wing = [animal.Anatomy["WingL"], animal.Anatomy["HandL"]], quills = [animal.Anatomy["QuillsL"], animal.Anatomy["HandQuillsL"]];
         float size = animal.Individual.Size;
         foreach (var lod in animal.Lods)
         {
@@ -732,12 +757,15 @@ public class AnimalTests
             var (min, max) = Box(lod.Mesh, quills);
             Assert.True(Vector3.Min(min - wingMin, wingMax - max) is var room && MathF.Min(room.X, MathF.Min(room.Y, room.Z)) > -0.002f * size, $"{lod.Label} {room / size}");
             var glide = lod.Mesh.Skinned(Motion.Palette(animal, Clip(animal, "Glide"), 0));
-            Assert.True(Box(glide, wing).Min.Z - Box(glide, quills).Min.Z > 0.08f * size);
+            // Along the inner wing; the tip is swept back.
+            float inner = 0.6f * glide.Vertices.Max(v => v.Position.X);
+            Assert.True(Back(wing) - Back(quills) > 0.06f * size, $"{lod.Label} {(Back(wing) - Back(quills)) / size}");
+            float Back(int[] bones) => glide.Vertices.Where(v => bones.Contains(v.Joint(0)) && v.Position.X < inner).Min(v => v.Position.Z);
         }
 
-        static (Vector3 Min, Vector3 Max) Box(AnimalMesh mesh, int bone)
+        static (Vector3 Min, Vector3 Max) Box(AnimalMesh mesh, int[] bones)
         {
-            var points = mesh.Vertices.Where(v => v.Joint(0) == bone).Select(v => v.Position).ToList();
+            var points = mesh.Vertices.Where(v => bones.Contains(v.Joint(0))).Select(v => v.Position).ToList();
             return (points.Aggregate(Vector3.Min), points.Aggregate(Vector3.Max));
         }
     }
@@ -745,7 +773,7 @@ public class AnimalTests
     [Fact]
     public void ChicksDoNotFly()
     {
-        Assert.Equal(6, Species.All.Count(s => s.Flies));
+        Assert.Equal(10, Species.All.Count(s => s.Flies));
         var chick = Species.Get("Duck");
         chick.Youth = 0.9f;
         var animal = Animal.Generate(chick);

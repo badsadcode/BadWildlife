@@ -31,7 +31,7 @@ internal static class BirdFlesh
             new(neck2, head, end, second, hs * 0.7f),
         ];
         f.Ball(Part.Head, a.Skull, hs, 0.86f, 0.04f, head);
-        f.Add(Part.Head, a.Skull + a.HeadForward * hs * 0.25f, hs * 0.80f, a.Skull + a.HeadForward * hs * 0.80f - a.HeadUp * hs * 0.12f, MathF.Max(hs * 0.42f, r.MuzzleThickness * 0.95f), 0.86f, 0.03f, head, head);
+        f.Add(Part.Head, a.Skull + a.HeadForward * hs * 0.25f, hs * 0.80f, a.Skull + a.HeadForward * hs * (0.80f - 0.45f * MathF.Min(1, r.FaceDisc)) - a.HeadUp * hs * 0.12f, MathF.Max(hs * 0.42f, r.MuzzleThickness * 0.95f), 0.86f, 0.03f, head, head);
 
         var leg = a.Legs.First(l => l.Left);
         float thigh = r.ThighSize;

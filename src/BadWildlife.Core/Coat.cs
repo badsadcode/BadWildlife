@@ -19,6 +19,10 @@ public sealed class Coat
     public Vector3 Speckle => _stripe;
     public Vector3 Beak { get; }
     public Vector3 Comb { get; }
+    /// <summary>The beak towards its tip: 0 at the root, 1 at the point.</summary>
+    public Vector3 BeakTip(float t) => Vector3.Lerp(Beak, _r.BeakTip > 0.01f ? Geo.Color(_r.BeakTipColor) : Beak * 0.8f, t);
+    public Vector3 Head => _headColor * _tint;
+    public Vector3 Face => _muzzle * _tint;
     public Vector3 Leg => _leg;
     public Vector3 Wing { get; }
     public Vector3 WingTip { get; }
