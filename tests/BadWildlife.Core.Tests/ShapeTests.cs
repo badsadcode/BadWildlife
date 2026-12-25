@@ -15,7 +15,8 @@ public class ShapeTests
         {
             var recipe = Species.Get(species);
             (recipe.Seed, recipe.Individuality) = (seed, seed == 1 ? 0.35f : 1);
-            var (vertices, triangles) = Polygonizer.Build(Flesh.Build(new Anatomy(AnimalParameters.Individual(recipe))), 1 / 84f);
+            var anatomy = new Anatomy(AnimalParameters.Individual(recipe));
+            var (vertices, triangles) = Polygonizer.Build(Flesh.Build(anatomy), Animal.CellOf(anatomy));
             Assert.NotEmpty(triangles);
             Assert.DoesNotContain(OpenEdges(triangles), e => vertices[e.A].X > 1e-5f || vertices[e.B].X > 1e-5f);
         }

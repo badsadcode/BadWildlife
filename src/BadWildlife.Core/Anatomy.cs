@@ -97,10 +97,11 @@ public sealed partial class Anatomy
 
         float neckAngle = Radians(r.NeckAngle), headAngle = Radians(r.HeadAngle);
         var neckDirection = new Vector3(0, MathF.Sin(neckAngle), MathF.Cos(neckAngle));
-        var neckBase = Bird ? trunk + ahead * r.BodyLength * 0.34f + above * r.ChestDepth * 0.14f : Snake ? ChestMiddle : Reptile ? ChestMiddle + new Vector3(0, r.ChestDepth * 0.06f, r.ChestDepth * 0.30f) : new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
+        var neckBase = Dino ? NeckAt(0) : Bird ? trunk + ahead * r.BodyLength * 0.34f + above * r.ChestDepth * 0.14f : Snake ? ChestMiddle : Reptile ? ChestMiddle + new Vector3(0, r.ChestDepth * 0.06f, r.ChestDepth * 0.30f) : new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
         int neck = Add("Neck", chest, neckBase);
-        int neck2 = Add("Neck2", neck, Snake ? SnakeAt(ShoulderZ + r.NeckLength * 0.5f) : neckBase + neckDirection * r.NeckLength * 0.52f - new Vector3(0, neckDirection.Z, -neckDirection.Y) * r.NeckDip);
-        var headJoint = Snake ? SnakePoint(0) : neckBase + neckDirection * r.NeckLength;
+        int neck2 = Add("Neck2", neck, Snake ? SnakeAt(ShoulderZ + r.NeckLength * 0.5f) : Dino ? NeckAt(1f / NeckBones) : neckBase + neckDirection * r.NeckLength * 0.52f - new Vector3(0, neckDirection.Z, -neckDirection.Y) * r.NeckDip);
+        for (int i = 2; i < NeckBones; i++) neck2 = Add(NeckBone(i), neck2, NeckAt(i / (float)NeckBones));
+        var headJoint = Snake ? SnakePoint(0) : Dino ? NeckAt(1) : neckBase + neckDirection * r.NeckLength;
         int head = Add("Head", neck2, headJoint);
         HeadForward = new Vector3(0, -MathF.Sin(headAngle), MathF.Cos(headAngle));
         HeadUp = new Vector3(0, MathF.Cos(headAngle), MathF.Sin(headAngle));
@@ -183,7 +184,7 @@ public sealed partial class Anatomy
         }
         if (Reptile)
         {
-            if (Snake) FinishSnake(r, bones, (name, parent, at) => Add(name, parent, at)); else if (Frog) FrogLimbs(r, hips, chest, AddLeg); else Limbs(r, hips, chest, AddLeg);
+            if (Snake) FinishSnake(r, bones, (name, parent, at) => Add(name, parent, at)); else if (Frog) FrogLimbs(r, hips, chest, AddLeg); else if (Dino) DinoLimbs(r, hips, chest, Add, AddLeg); else Limbs(r, hips, chest, AddLeg);
             FurBones = new Dictionary<int, int>();
             (Bones, Legs) = (bones, legs);
             return;

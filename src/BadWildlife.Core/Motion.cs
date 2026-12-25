@@ -17,7 +17,7 @@ public sealed record Clip(string Name, float Duration, float Speed, IReadOnlyLis
 public static partial class Motion
 {
     /// <summary>Every movement there is; each animal has those it can do.</summary>
-    public static IReadOnlyList<string> ClipNames { get; } = ["Idle", "Walk", "Trot", "Run", "Eat", "Look", "Attack", "DeathRoll", "Swim", "Trumpet", "Croak", "Bark", "Dash", "Leap", "Flop", "Roost", "Dangle", "Flap", "TakeOff", "Fly", "Glide", "Land", "Crow", "Death"];
+    public static IReadOnlyList<string> ClipNames { get; } = ["Idle", "Walk", "Trot", "Run", "Eat", "Look", "Attack", "DeathRoll", "Swim", "Trumpet", "Croak", "Bark", "Roar", "Dash", "Leap", "Flop", "Roost", "Dangle", "Flap", "TakeOff", "Fly", "Glide", "Land", "Crow", "Death"];
 
     private const float FramesPerSecond = 30;
     /// <summary>Standing around is slow, and those clips are long; fewer keys keep the files small.</summary>
@@ -63,6 +63,7 @@ public static partial class Motion
         if (a.Fish) return BuildFish(a, body);
         if (a.Seal) return BuildSeal(a, body);
         if (a.Frog) return BuildFrog(a, body);
+        if (a.Dino) return BuildDino(a, body);
         if (a.Reptile) return BuildReptile(a, body);
         bool hop = a.Recipe.Gait == GaitKind.Hop;
         // Walk: lateral sequence, hind foot leading the front foot of the same side by a quarter.

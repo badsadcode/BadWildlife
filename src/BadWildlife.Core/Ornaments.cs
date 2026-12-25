@@ -23,6 +23,12 @@ internal sealed partial class Features
             return (a.TailPoint(-u), Vector3.Normalize(Vector3.Cross(Vector3.UnitX, axis)));
         }
         Vector3 rump = new(0, _r.HipHeight - _r.WaistDepth * 0.45f, a.HipZ), withers = new(0, 1 - _r.ChestDepth * 0.42f, a.ShoulderZ - 0.05f);
+        if (a.Dino)
+        {
+            if (u <= 1) return (a.TrunkAt(u).At, Vector3.UnitY);
+            var way = Vector3.Normalize(a.NeckAt(u - 0.95f) - a.NeckAt(u - 1.05f));
+            return (a.NeckAt(u - 1), Vector3.Normalize(Vector3.Lerp(Vector3.UnitY, new Vector3(0, way.Z, -way.Y), Coat.Smooth(1, 1.4f, u))));
+        }
         if (a.Reptile) (rump, withers) = (a.HipMiddle, a.ChestMiddle);
         if (a.Snake) return (u <= 1 ? a.SnakePoint(a.Along(a.HipZ + _r.BodyLength * u)) : a.SnakePoint(a.Along(a.ShoulderZ + _r.NeckLength * (u - 1))), Vector3.UnitY);
         if (u <= 1) return (Vector3.Lerp(rump, withers, u) + Vector3.UnitY * _r.Arch * MathF.Sin(u * MathF.PI), Vector3.UnitY);
@@ -93,6 +99,7 @@ internal sealed partial class Features
     {
         bool two = _r.SpikeRows > 1;
         int count = _ornament >= 2 ? _r.SpikeCount : _ornament == 1 ? Math.Max(3, _r.SpikeCount * 2 / 3) : Math.Max(2, _r.SpikeCount / 2);
+        if (a.Dino && scant) count = Math.Min(count, two ? 3 : 5);
         foreach (int side in two ? new[] { 1, -1 } : [0])
         {
             // Two rows are staggered, like a stegosaur's.
@@ -126,7 +133,7 @@ internal sealed partial class Features
         {
             var (at, up, ahead, joints, weights) = row[i];
             bool spine = i % 2 == 0;
-            float height = _r.Sail * MathF.Pow(Swell((i + 0.5f) / count), 1.3f) * (spine ? 1 : 0.80f);
+            float height = _r.Sail * MathF.Pow(Swell(a.Dino ? Math.Clamp(i / (count - 1f), 0.03f, 0.97f) : (i + 0.5f) / count), a.Dino ? 0.9f : 1.3f) * (spine ? 1 : a.Dino ? 0.95f : 0.80f);
             float lean = _r.SpikeLean * MathF.PI / 180;
             var rise = up * MathF.Cos(lean) - ahead * MathF.Sin(lean);
             var root = at - up * 0.02f;

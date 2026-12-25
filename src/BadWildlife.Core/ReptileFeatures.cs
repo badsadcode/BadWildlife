@@ -14,6 +14,7 @@ internal sealed partial class Features
         Jaws();
         if (_r.Scutes > 0.05f && detail >= 1) Scutes();
         if (a.Snake && _r.Rattle > 0.02f) Rattle();
+        if (a.Dino) DinoMiddle();
         if (a.Find("Sac") >= 0 && detail >= 1) VocalSac();
         var left = mesh.Mark;
         if (_r.HornLength > 0.02f) Horn();
@@ -26,7 +27,7 @@ internal sealed partial class Features
         if (_r.Fringe > 0.01f && detail >= 1) Fringe();
         if (_r.Frill > 0.02f) Frill();
         if (a.Snake && _r.Fangs > 0.005f && detail >= 2) PoisonFang();
-        if (detail >= 1) foreach (var leg in a.Legs.Where(l => l.Left)) Fingers(leg);
+        if (a.Dino) DinoLeft(); else if (detail >= 1) foreach (var leg in a.Legs.Where(l => l.Left)) Fingers(leg);
         mesh.Mirror(left, Opposite);
     }
 
@@ -62,7 +63,7 @@ internal sealed partial class Features
     {
         uint jaw = (uint)a["Jaw"];
         var (hinge, lip) = a.Mouth;
-        var stations = MouthStations(detail switch { 3 => 7, 2 => 5, 1 => 4, _ => 3 });
+        var stations = MouthStations(detail switch { 3 => 7, 2 => 5, 1 => 4, _ => a.Dino && scant ? 2 : 3 });
         float gap = a.Snake ? 0.0016f : 0.004f;
         Span<float> parts = stackalloc float[Enum.GetValues<Part>().Length];
         parts[(int)Part.Head] = 1;
@@ -230,7 +231,9 @@ internal sealed partial class Features
             {
                 float u = (i + 0.5f + (row % 2) * 0.3f) / along, z = Mix(a.HipZ - 0.02f, a.ShoulderZ + 0.04f, u), narrow = 0.72f + 0.35f * MathF.Sin(MathF.PI * u);
                 var p = Surface(new(0, Mix(a.HipMiddle.Y, a.ChestMiddle.Y, u), z), Vector3.Normalize(new Vector3(x * narrow, _r.ChestDepth * 0.5f, 0)));
-                Keel(p, field.Normal(p), Vector3.UnitZ, size, (a.ShoulderZ - a.HipZ) / along * 0.46f, reach / Math.Max(1, rows - 1) * 0.78f);
+                // A dinosaur's armour lies low and broad, one big plate after a small one.
+                float broad = !a.Dino ? 0 : (row + i) % 2 == 0 ? 1.25f : 0.85f;
+                Keel(p, field.Normal(p), Vector3.UnitZ, a.Dino ? size * 0.55f * broad : size, (a.ShoulderZ - a.HipZ) / along * (a.Dino ? 0.42f * broad : 0.46f), reach / Math.Max(1, rows - 1) * (a.Dino ? 0.80f * broad : 0.78f));
             }
         }
         int comb = detail switch { 3 => 15, 2 => 9, _ => 6 };

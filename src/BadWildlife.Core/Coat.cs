@@ -423,6 +423,13 @@ public sealed class Coat
             if (_r.Flank > 0.01f) c = Vector3.Lerp(c, _flank, _r.Flank * Smooth(0.35f, 0.7f, n.X) * Smooth(0.75f, 0.55f, height) * (1 - head) * (1 - 0.6f * legs));
             c = Vector3.Lerp(c, Foot, Smooth(0.35f, 0.75f, parts[(int)Part.Foot]));
         }
+        if (_a.Dino && _r.Biped && _r.HeadDome > 0.4f) c = Vector3.Lerp(c, Frill, 0.85f * head * Smooth(0.75f, 1.05f, Vector3.Dot(p - _a.Skull, _a.HeadUp) / _r.HeadSize));
+        if (_a.Dino && _r.HornBeak > 0.05f)
+        {
+            float reach = _r.HeadSize * 0.7f + _r.MuzzleLength, from = reach - _r.MuzzleLength * (0.25f + 0.40f * _r.HornBeak);
+            c = Vector3.Lerp(c, Horn, head * Smooth(from - 0.004f, from + 0.004f, Vector3.Dot(p - _a.Skull, _a.HeadForward)));
+            if (Vector3.Dot(p - _a.Skull, _a.HeadForward) > from) mark = edge = false;
+        }
         if (mark) c = Striped || Spotted || Netted || Scaled || _a.Frog ? _stripe : _patch;
         else if (edge) c = _edge;
         if (_r.BellyHeight > 0) c = Vector3.Lerp(c, _belly, Smooth(line + 0.12f, line - 0.08f, height));

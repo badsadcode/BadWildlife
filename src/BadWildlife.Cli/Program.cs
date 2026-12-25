@@ -5,7 +5,7 @@ using BadWildlife.Core;
 
 // badwildlife export --species deer [--style lowpoly] [--budget 1200] [--seed 7] [--variety white] [--youth 0.8] [--fur 0] [--variants 5] [--lods together] [--name deer] [--out folder]
 // badwildlife export --recipe deer.wildlife.json [...]
-// badwildlife sheet  [--species deer] [--view styles|sides|lods|seeds|idle|walk|trot|run|eat|look|attack|swim|dash|leap|flop|deathroll|croak|bark|roost|dangle|flap|takeoff|fly|glide|land|crow|death] [--size 240] [--out sheet.png]
+// badwildlife sheet  [--species deer] [--view styles|sides|lods|seeds|idle|walk|trot|run|eat|look|attack|swim|dash|leap|flop|deathroll|croak|bark|roar|roost|dangle|flap|takeoff|fly|glide|land|crow|death] [--size 240] [--out sheet.png]
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 try
 {
@@ -21,7 +21,7 @@ try
         case "sheet": Sheet(options); return 0;
         default:
             Console.WriteLine("Usage: badwildlife export --species <name> | --recipe <file> [--style stylized|lowpoly] [--budget n] [--seed n] [--variety name] [--youth 0..1] [--fur 0..0.6] [--variants n] [--lods separate|together] [--name x] [--out folder]");
-            Console.WriteLine("       badwildlife sheet [--species <name>] [--view styles|sides|lods|seeds|idle|walk|trot|run|eat|look|attack|swim|dash|leap|flop|deathroll|croak|bark|roost|dangle|flap|takeoff|fly|glide|land|crow|death] [--style s] [--size pixels] [--out file.png]");
+            Console.WriteLine("       badwildlife sheet [--species <name>] [--view styles|sides|lods|seeds|idle|walk|trot|run|eat|look|attack|swim|dash|leap|flop|deathroll|croak|bark|roar|roost|dangle|flap|takeoff|fly|glide|land|crow|death] [--style s] [--size pixels] [--out file.png]");
             Console.WriteLine($"Species: {string.Join(", ", Species.All.Select(s => s.Species))}");
             return args.Length == 0 ? 0 : 1;
     }
@@ -113,7 +113,7 @@ static void Sheet(Dictionary<string, string> o)
         if (animal.Anatomy.Fish && clip.Name != "Leap") // they swim with their backs, whales with their sides
             return [.. poses.Select(p => Rasterizer.Draw(p, cell, 0.9f, clip.Name is "Swim" or "Dash" && !animal.Individual.Flukes ? 0.75f : 0.25f, (min, max)))];
         // Head turns and falls cannot be read from the side.
-        var (yaw, pitch) = clip.Name switch { "Look" or "Attack" => (0.9f, 0.25f), "Swim" or "DeathRoll" => (1.2f, 0.5f), "Walk" or "Run" or "Bark" when animal.Anatomy.Seal => (1.0f, 0.12f), "Death" => (-0.9f, 0.35f), "Flap" or "Fly" => (0.6f, 0.15f), "Roost" => (0.6f, 0), "Croak" => (0.9f, 0.1f), "Glide" => (2.4f, 0.7f), _ => (MathF.PI / 2, 0.05f) };
+        var (yaw, pitch) = clip.Name switch { "Look" or "Attack" => (0.9f, 0.25f), "Swim" or "DeathRoll" => (1.2f, 0.5f), "Walk" or "Run" or "Bark" when animal.Anatomy.Seal => (1.0f, 0.12f), "Death" => (-0.9f, 0.35f), "Flap" or "Fly" => (0.6f, 0.15f), "Roost" => (0.6f, 0), "Croak" or "Roar" => (0.9f, 0.1f), "Glide" => (2.4f, 0.7f), _ => (MathF.PI / 2, 0.05f) };
         return [.. poses.Select(p => Rasterizer.Draw(p, cell, yaw, pitch, (min, max)))];
     }
 }

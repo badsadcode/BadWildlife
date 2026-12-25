@@ -236,7 +236,7 @@ internal static class FishSpecies
     {
         var r = new AnimalRecipe
         {
-            Name = name, Species = name, Body = BodyKind.Fish, Size = size, TriangleBudget = 1400, Attack = AttackKind.Bite, Flops = true, Leaps = false,
+            Name = name, Species = name, Body = BodyKind.Fish, Size = size, TriangleBudget = 1400, FurShare = 0, Attack = AttackKind.Bite, Flops = true, Leaps = false,
             ChestDepth = 0.50f, ChestWidth = 0.28f, Deepest = 0.40f, NosePoint = 0.55f, Stalk = 0.17f, RearFull = 0.2f, HeadSize = 0.44f, HeadFlat = 0.60f, Wriggle = 0.35f,
             MuzzleLength = 0, MouthSize = 0.16f, MouthLow = 0.2f, EyeSize = 0.036f, EyesHigh = 0.30f, EyeBack = 0.45f, Gills = 1,
             DorsalFin = 0.21f, DorsalBase = 0.30f, DorsalPlace = 0.44f, DorsalFringe = 0.55f, AnalFin = 0.16f, BellyFins = 0.17f,

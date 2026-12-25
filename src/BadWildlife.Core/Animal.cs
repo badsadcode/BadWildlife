@@ -51,6 +51,13 @@ public sealed class Animal
 
     public static Animal Generate(AnimalRecipe recipe) => Generate(recipe, LodShares);
 
+    /// <summary>How finely the flesh is sampled: small heads, thin rays and long snakes need more than a cow.</summary>
+    public static float CellOf(Anatomy a)
+    {
+        var r = a.Recipe;
+        return a.Snake ? Math.Clamp(r.HeadSize / 8.5f, 0.006f, Cell) : a.Dino ? Math.Clamp(r.HeadSize / 6, 0.007f, Cell) : a.Swimmer ? Math.Clamp(MathF.Min(r.ChestDepth, r.ChestWidth) / 24, 0.006f, Cell) : Cell;
+    }
+
     /// <summary>Only the nearest level, for pictures.</summary>
     public static Animal Preview(AnimalRecipe recipe) => Generate(recipe, [1]);
 
@@ -63,7 +70,7 @@ public sealed class Animal
         var coat = new Coat(anatomy);
         int bones = anatomy.Bones.Count, parts = Enum.GetValues<Part>().Length;
 
-        var (skin, faces) = Polygonizer.Build(field, anatomy.Snake ? Math.Clamp(r.HeadSize / 8.5f, 0.006f, Cell) : anatomy.Swimmer ? Math.Clamp(MathF.Min(r.ChestDepth, r.ChestWidth) / 24, 0.006f, Cell) : Cell); // a snake has a tiny head for its length
+        var (skin, faces) = Polygonizer.Build(field, CellOf(anatomy));
         var simplifier = Prepare();
 
         // The fine mesh with its colours, bone shares and the outlines of its markings, ready to be reduced.
@@ -80,7 +87,8 @@ public sealed class Animal
                 field.Describe(vertices[i], weights.AsSpan(i * bones, bones), part);
                 colors[i] = coat.Pattern(vertices[i], field.Normal(vertices[i]), part, inside: false); // markings keep their outline by themselves
             });
-            return new Simplifier(vertices, triangles, colors, Diffuse(weights, bones, triangles, vertices.Count), bones, marks, anatomy.Snake ? Care : anatomy.Swimmer ? Face : null);
+            return new Simplifier(vertices, triangles, colors, Diffuse(weights, bones, triangles, vertices.Count), bones, marks, anatomy.Snake ? Care : anatomy.Swimmer ? Face : anatomy.Dino ? Skull : null);
+            float Skull(Vector3 p) => r.TriangleBudget < 700 ? 1 : 1 + MathF.Min(6, 0.35f / r.HeadSize) * Coat.Smooth(r.HeadSize * 1.6f, r.HeadSize * 0.6f, (anatomy.Skull - p).Length() - r.MuzzleLength * 0.6f);
             float Face(Vector3 p) => anatomy.Ray ? 1 : 1 + 4 * Coat.Smooth(Anatomy.SwimZ(anatomy.HeadU * 1.2f), Anatomy.SwimZ(anatomy.HeadU * 0.7f), p.Z);
             float Care(Vector3 p) => p.Z > anatomy.CoilJoints[0].Z - r.HeadSize * 0.5f ? 12 * MathF.Max(1, 0.08f / r.HeadSize) : 1; // its head is small, but it is what everyone looks at
         }
@@ -115,7 +123,8 @@ public sealed class Animal
             }
             if (anatomy.Spider) furBudget = Math.Min(furBudget, Math.Max(0, budget - builder.TriangleCount - budget / 6)) & ~1;
             int speckles = meshes.Count < 2 ? Speckles.Plan(r, budget) : 0; // too small to see farther away
-            simplifier.Reduce((budget - furBudget - speckles * 2 - builder.TriangleCount) / 2);
+            int half = (budget - furBudget - speckles * 2 - builder.TriangleCount) / 2;
+            simplifier.Reduce(anatomy.Dino ? Math.Max(half, 28) : half); // plates and horns must leave something to wear them
             var body = simplifier.Snapshot();
             // Some extreme shapes cannot shrink that far; then the fur gives way.
             int excess = builder.TriangleCount + simplifier.TriangleCount * 2 + speckles * 2 + furBudget - budget;

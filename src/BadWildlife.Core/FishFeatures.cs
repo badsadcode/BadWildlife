@@ -354,7 +354,7 @@ internal sealed partial class Features
         uint jaw = (uint)a["Jaw"];
         var (hinge, lip) = a.Gape;
         var stations = JawStations(detail switch { 3 => 7, 2 => 5, 1 => 4, _ => 3 });
-        int around = detail >= 2 ? 6 : 4;
+        int around = (detail >= 2 ? 6 : 4) + (_r.HeadFlat > 1.5f && detail >= 1 ? 4 : 0);
         float narrow = 1 - _r.JawNarrow, gap = 0.0015f;
         Span<float> bones = stackalloc float[a.Bones.Count], parts = stackalloc float[Enum.GetValues<Part>().Length];
         var mark = mesh.Mark;
@@ -363,11 +363,18 @@ internal sealed partial class Features
         {
             // The first ring hides behind the hinge, inside the throat.
             float z = s == 0 ? hinge - 0.03f : stations[s - 1].Z, share = s == 0 ? 0.80f : 1;
+            var from = new Vector3(0, lip - gap, z);
+            // On a broad flat head, even angles would miss the corners of the mouth, and the palate would show through.
+            float squash = 1;
+            if (_r.HeadFlat > 1.5f)
+            {
+                float wide = Surface(Closed(), from, Vector3.UnitX).X, deep = from.Y - Surface(Closed(), from, -Vector3.UnitY).Y;
+                squash = wide > 0.001f ? Math.Clamp(deep / wide, 0.05f, 1) : 1;
+            }
             for (int k = 0; k <= around; k++)
             {
                 var (sin, cos) = MathF.SinCos(MathF.PI * k / around);
-                var from = new Vector3(0, lip - gap, z);
-                var on = Surface(Closed(), from, new Vector3(cos, -MathF.Max(0.02f, sin), 0));
+                var on = Surface(Closed(), from, new Vector3(cos, -MathF.Max(0.02f, sin * squash), 0));
                 var p = from + (on - from) * share * new Vector3(narrow, 1 - _r.JawNarrow * 0.45f, 1);
                 if (k == 0 || k == around) p.Y = lip - gap;
                 var n = Vector3.Normalize(new Vector3(cos, -sin - 0.05f, 0.1f));

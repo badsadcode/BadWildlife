@@ -9,7 +9,7 @@ namespace BadWildlife.Core;
 public sealed partial class Anatomy
 {
     /// <summary>Scales, a mouth that opens, and no ears: lizards, crocodiles, snakes, and frogs without the scales.</summary>
-    public bool Reptile => Recipe.Body is BodyKind.Reptile or BodyKind.Snake or BodyKind.Frog;
+    public bool Reptile => Recipe.Body is BodyKind.Reptile or BodyKind.Snake or BodyKind.Frog or BodyKind.Dinosaur;
     public const int ReptileTailBones = 8, FrillRibs = 4;
 
     /// <summary>The middle of a reptile's body at the shoulders and at the hips.</summary>
@@ -41,6 +41,7 @@ public sealed partial class Anatomy
     {
         if (Snake) { (ChestMiddle, HipMiddle) = (SnakeAt(ShoulderZ), SnakeAt(HipZ)); return; }
         if (Frog) { PlaceFrog(r); return; }
+        if (Dino) { PlaceDino(r); return; }
         ChestMiddle = new(0, r.BellyClear + r.ChestDepth / 2, ShoulderZ);
         HipMiddle = new(0, r.BellyClear + r.WaistDepth / 2, HipZ);
     }

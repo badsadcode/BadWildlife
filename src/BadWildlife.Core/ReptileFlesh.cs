@@ -11,6 +11,7 @@ internal static class ReptileFlesh
         var f = new Field(a.Bones.Count);
         if (a.Snake) { Snake(a, f); return f; }
         if (a.Frog) return FrogFlesh.Build(a);
+        if (a.Dino) return DinoFlesh.Build(a);
         int hips = a["Hips"], spine = a["Spine"], chest = a["Chest"], neck = a["Neck"], neck2 = a["Neck2"], head = a["Head"];
         float chestR = r.ChestDepth / 2, hipR = r.WaistDepth / 2, chestFlat = r.ChestWidth / r.ChestDepth, hipFlat = r.HipWidth / r.WaistDepth;
         Vector3 back = a.HipMiddle, front = a.ChestMiddle;

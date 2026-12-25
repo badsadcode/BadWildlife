@@ -594,6 +594,7 @@ public static class Species
         .. SpiderSpecies.All,
         .. FishSpecies.All,
         .. SealSpecies.All,
+        .. DinoSpecies.All,
     ];
 
     /// <summary>An African elephant; the others start from it.</summary>

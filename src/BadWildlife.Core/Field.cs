@@ -47,6 +47,7 @@ public sealed class Field
     {
         Min = Vector3.Min(Min, Vector3.Min(a - new Vector3(radiusA), b - new Vector3(radiusB)));
         Max = Vector3.Max(Max, Vector3.Max(a + new Vector3(radiusA), b + new Vector3(radiusB)));
+        if (flat > 1) Widen(MathF.Max(a.X + radiusA * flat, b.X + radiusB * flat)); // a ray's head or an ankylosaur's back would be cut off at the sides
         a.X /= flat;
         b.X /= flat;
         var axis = b - a;

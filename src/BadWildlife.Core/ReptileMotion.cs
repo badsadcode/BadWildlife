@@ -339,28 +339,8 @@ public static partial class Motion
         local[a["Neck"]] = Turn(-body.Pitch * 0.6f + body.Neck * 0.55f, face * 0.32f);
         local[a["Neck2"]] = Turn(-body.Pitch * 0.4f + body.Neck * 0.45f, face * 0.33f);
         local[a["Head"]] = Turn(body.Nod, face * 0.35f) * About(a.HeadForward, body.Tilt);
-        local[a["Jaw"]] = About(Vector3.UnitX, body.Jaw);
-
-        if (body.Tongue > 0)
-        {
-            int root = a["Tongue"], tip = a["TongueTip"];
-            float mouth = r.HeadSize * 0.6f + r.MuzzleLength;
-            bool shoots = r.Attack == AttackKind.Tongue;
-            // A flicking tongue slides out as a whole; a shooting one stays rooted and stretches.
-            pose.Translations[root] += a.HeadForward * mouth * (shoots ? 0.3f : 0.55f) * body.Tongue;
-            pose.Translations[tip] += a.HeadForward * (shoots ? r.TongueLength : r.TongueLength * 0.6f) * body.Tongue;
-            if (!shoots) local[root] = About(Vector3.UnitX, 0.12f * body.Tongue);
-        }
+        Mouthparts(a, pose, body.Jaw, body.Tongue, body.Frill);
         if (body.Sac > 0) pose.Translations[a["Sac"]] += a.Sac.Out * body.Sac;
-        if (r.Frill > 0.02f)
-            for (int i = 0; i < Anatomy.FrillRibs; i++)
-            {
-                var (_, folded, open) = a.FrillRib(i);
-                var axis = Geo.SafeNormalize(Vector3.Cross(folded, open), Vector3.UnitX);
-                float angle = MathF.Acos(Math.Clamp(Vector3.Dot(folded, open), -1, 1)) * body.Frill;
-                local[a[$"Frill{i + 1}L"]] = About(axis, angle);
-                local[a[$"Frill{i + 1}R"]] = About(axis with { Y = -axis.Y, Z = -axis.Z }, angle);
-            }
         // The tail starts out straight behind the resting animal, whatever the hips do, and then bends bone by bone.
         for (int i = 1; i <= a.TailBones; i++)
         {
@@ -368,11 +348,48 @@ public static partial class Motion
             local[a[$"Tail{i}"]] = Turn(i == 1 ? -body.Pitch + body.TailUp : 0, wave + body.Bend * (0.5f + along) / a.TailBones / 1.06f - (i <= 2 ? body.Hips * 0.4f : 0));
         }
 
+        PlantLegs(a, pose, feet, body.Tuck);
+        return pose;
+    }
+
+    /// <summary>What a head with a reptile's jaws can do.</summary>
+    /// <param name="jaw">Lower jaw down.</param>
+    private static void Mouthparts(Anatomy a, Pose pose, float jaw, float tongue, float frill)
+    {
+        var r = a.Recipe;
+        var local = pose.Rotations;
+        local[a["Jaw"]] = About(Vector3.UnitX, jaw);
+
+        if (tongue > 0)
+        {
+            int root = a["Tongue"], tip = a["TongueTip"];
+            float mouth = r.HeadSize * 0.6f + r.MuzzleLength;
+            bool shoots = r.Attack == AttackKind.Tongue;
+            // A flicking tongue slides out as a whole; a shooting one stays rooted and stretches.
+            pose.Translations[root] += a.HeadForward * mouth * (shoots ? 0.3f : 0.55f) * tongue;
+            pose.Translations[tip] += a.HeadForward * (shoots ? r.TongueLength : r.TongueLength * 0.6f) * tongue;
+            if (!shoots) local[root] = About(Vector3.UnitX, 0.12f * tongue);
+        }
+        if (r.Frill > 0.02f)
+            for (int i = 0; i < Anatomy.FrillRibs; i++)
+            {
+                var (_, folded, open) = a.FrillRib(i);
+                var axis = Geo.SafeNormalize(Vector3.Cross(folded, open), Vector3.UnitX);
+                float angle = MathF.Acos(Math.Clamp(Vector3.Dot(folded, open), -1, 1)) * frill;
+                local[a[$"Frill{i + 1}L"]] = About(axis, angle);
+                local[a[$"Frill{i + 1}R"]] = About(axis with { Y = -axis.Y, Z = -axis.Z }, angle);
+            }
+    }
+
+    /// <summary>Turns every leg so that its foot is where it should be, whatever the body does.</summary>
+    private static void PlantLegs(Anatomy a, Pose pose, Foot[] feet, float legsBack)
+    {
+        int n = a.Bones.Count;
+        var local = pose.Rotations;
         var world = new Quaternion[n];
         var place = new Vector3[n];
         for (int i = 0; i < n; i++) Place(i);
-        for (int i = 0; i < a.Legs.Count; i++) PlaceLeg(a.Legs[i], feet[i], body.Tuck);
-        return pose;
+        for (int i = 0; i < a.Legs.Count; i++) PlaceLeg(a.Legs[i], feet[i], legsBack);
 
         void Place(int i)
         {

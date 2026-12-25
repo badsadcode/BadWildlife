@@ -14,6 +14,7 @@ public sealed record AnimalParameter(string Key, string Label, string Group, flo
     private static (HashSet<string> Shared, Dictionary<string, (float Min, float Max)> Ranges)? Special(BodyKind body) => body switch
     {
         BodyKind.Reptile => (ReptileParameters.Shared, ReptileParameters.Ranges),
+        BodyKind.Dinosaur => (DinoParameters.Shared, DinoParameters.Ranges),
         BodyKind.Snake => (SnakeParameters.Shared, SnakeParameters.Ranges),
         BodyKind.Frog => (FrogParameters.Shared, FrogParameters.Ranges),
         BodyKind.Bat => (BatParameters.Shared, BatParameters.Ranges),
@@ -23,11 +24,11 @@ public sealed record AnimalParameter(string Key, string Label, string Group, flo
         _ => null,
     };
 
-    public bool Fits(AnimalRecipe r) => Only == r.Body || (Special(r.Body) is { } special ? special.Shared.Contains(Key) : Only is null);
+    public bool Fits(AnimalRecipe r) => (r.Body != BodyKind.Dinosaur || DinoParameters.Fits(Key, r)) && (Only == r.Body || (Special(r.Body) is { } special ? special.Shared.Contains(Key) : Only is null));
 
     /// <summary>What the lengths mean differs between kinds of body, so their limits do too.</summary>
     public (float Min, float Max) Range(AnimalRecipe r) => Special(r.Body)?.Ranges.TryGetValue(Key, out var own) == true ? own : (Min, Max);
-    public string LabelFor(AnimalRecipe r) => (Key, r.Body) switch { ("Size", BodyKind.Reptile or BodyKind.Frog) => "Trunk length", ("Size", BodyKind.Snake or BodyKind.Fish or BodyKind.Seal) => "Length", ("ChestDepth", BodyKind.Fish or BodyKind.Seal) => "Body height", ("ChestWidth", BodyKind.Fish or BodyKind.Seal) => "Body width", ("HeadSize", BodyKind.Fish) => "Head length", ("Arch", BodyKind.Fish) => "Humped back", ("MuzzleLength", BodyKind.Fish) => "Beak", ("MuzzleThickness", BodyKind.Fish) => "Beak thickness", ("TailSpan", BodyKind.Seal) => "Hind width", ("TailFinLength", BodyKind.Seal) => "Hind length", ("SideFin", BodyKind.Seal) => "Front length", ("SideFinWidth", BodyKind.Seal) => "Front width", ("SideFinDroop", BodyKind.Seal) => "Front droop", ("SideFinSweep", BodyKind.Seal) => "Front sweep", ("Size", BodyKind.Bat) => "Wingspan", ("Size", BodyKind.Spider) => "Leg span", ("LegFur", BodyKind.Spider) => "Legs", ("BodyFur", BodyKind.Spider) => "Body", ("ChestDepth", BodyKind.Snake) => "Thickness", ("ChestWidth", BodyKind.Snake) => "Width", _ => Label };
+    public string LabelFor(AnimalRecipe r) => (Key, r.Body) switch { ("Size", BodyKind.Dinosaur) => "Hip height", ("Posture", BodyKind.Dinosaur) => "Back slopes up", ("ElbowBend", BodyKind.Dinosaur) => "Elbow bend", ("Size", BodyKind.Reptile or BodyKind.Frog) => "Trunk length", ("Size", BodyKind.Snake or BodyKind.Fish or BodyKind.Seal) => "Length", ("ChestDepth", BodyKind.Fish or BodyKind.Seal) => "Body height", ("ChestWidth", BodyKind.Fish or BodyKind.Seal) => "Body width", ("HeadSize", BodyKind.Fish) => "Head length", ("Arch", BodyKind.Fish) => "Humped back", ("MuzzleLength", BodyKind.Fish) => "Beak", ("MuzzleThickness", BodyKind.Fish) => "Beak thickness", ("TailSpan", BodyKind.Seal) => "Hind width", ("TailFinLength", BodyKind.Seal) => "Hind length", ("SideFin", BodyKind.Seal) => "Front length", ("SideFinWidth", BodyKind.Seal) => "Front width", ("SideFinDroop", BodyKind.Seal) => "Front droop", ("SideFinSweep", BodyKind.Seal) => "Front sweep", ("Size", BodyKind.Bat) => "Wingspan", ("Size", BodyKind.Spider) => "Leg span", ("LegFur", BodyKind.Spider) => "Legs", ("BodyFur", BodyKind.Spider) => "Body", ("ChestDepth", BodyKind.Snake) => "Thickness", ("ChestWidth", BodyKind.Snake) => "Width", _ => Label };
 
     public float Get(AnimalRecipe r) => Convert.ToSingle(_property.GetValue(r));
 
@@ -253,7 +254,7 @@ public static class AnimalParameters
         new("WingTip", "Wing tips", "Coat", 0, 1, 0.01f, 0.15f, BodyKind.Bird),
         new("WingBar", "Wing bar", "Coat", 0, 1, 0.01f, 0.1f, BodyKind.Bird),
         .. ReptileParameters.Own, .. SnakeParameters.Own, .. FrogParameters.Own, .. BatParameters.Own, .. SpiderParameters.Own,
-        .. FishParameters.Own, // last, so that variations of older animals stay the same
+        .. FishParameters.Own, .. DinoParameters.Own, // last, so that variations of older animals stay the same
     ];
 
     /// <summary>Throws if a number cannot be used. Recipes are edited by hand, so out-of-range values are clamped, not refused.</summary>
@@ -299,6 +300,7 @@ public static class AnimalParameters
             if (y > 0) Chick(r, y);
         }
         else if (r.Body == BodyKind.Reptile) ReptileParameters.Settle(r);
+        else if (r.Body == BodyKind.Dinosaur) DinoParameters.Settle(r);
         else if (r.Body == BodyKind.Snake) SnakeParameters.Settle(r);
         else if (r.Body == BodyKind.Frog) FrogParameters.Settle(r);
         else if (r.Body == BodyKind.Bat) BatParameters.Settle(r);

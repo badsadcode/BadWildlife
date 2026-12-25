@@ -45,7 +45,7 @@ internal sealed class Death
                 pose.Rotations[b] = Quaternion.Slerp(pose.Rotations[b], lying.Rotations[b], b == hips ? over : Ease((t - speed[b].Start) / speed[b].Length));
             // The legs fold under the weight; stiff ones would push the body up as it rolls.
             float fold = MathF.Sin(MathF.PI * Math.Clamp((t - 0.16f) / 0.50f, 0, 1));
-            foreach (var leg in _a.Reptile || _a.Bat ? [] : _a.Legs)
+            foreach (var leg in _a.Reptile && !_a.Dino || _a.Bat ? [] : _a.Legs)
             {
                 pose.Rotations[leg.Upper] *= Pitch(leg.Front ? 0.35f * fold : -0.45f * fold);
                 pose.Rotations[leg.Lower] *= Pitch(leg.Front ? -0.85f * fold : 0.85f * fold);
@@ -53,7 +53,7 @@ internal sealed class Death
             }
             pose.Translations[hips] = Vector3.Lerp(pose.Translations[hips], lying.Translations[hips], over);
             // Something always touches the ground: neither sinking in nor hovering.
-            pose.Translations[hips] += Vector3.UnitY * (pressed - Lowest(pose, _solid)) * (_a.Bat ? 1 : Ease(t / (_a.Reptile ? 0.10f : 0.25f)));
+            pose.Translations[hips] += Vector3.UnitY * (pressed - Lowest(pose, _solid)) * (_a.Bat ? 1 : Ease(t / (_a.Reptile && !_a.Dino ? 0.10f : 0.25f)));
             return pose;
         };
     }
@@ -62,6 +62,7 @@ internal sealed class Death
     {
         var pose = new Pose(_a.Bones.Count);
         for (int i = 1; i < _a.Bones.Count; i++) pose.Translations[i] = _a[i] - _a[_a.Bones[i].Parent];
+        if (_a.Dino) return LieLikeADino(pose);
         if (_a.Reptile) return LieLikeAReptile(pose);
         if (_a.Bat) return LieLikeABat(pose);
         int hips = _a["Hips"];
@@ -107,6 +108,34 @@ internal sealed class Death
             float level = MathF.Acos(Math.Clamp(direction.X, -1, 1)) - MathF.PI / 2; // the animal's left is down
             Sink(pose, [bones[0]], bones[0], direction, level - 0.6f, level + 0.6f);
         }
+        return pose;
+    }
+
+    /// <summary>On its side, legs limp, neck and tail along the ground whatever their length.</summary>
+    private Pose LieLikeADino(Pose pose)
+    {
+        int hips = _a["Hips"];
+        pose.Rotations[hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -1.50f);
+        pose.Rotations[_a["Spine"]] = Pitch(0.04f);
+        pose.Rotations[_a["Chest"]] = Pitch(0.05f);
+        pose.Rotations[_a["Jaw"]] = Pitch(0.30f);
+        foreach (var leg in _a.Legs)
+        {
+            float ahead = leg.Left ? 0.10f : -0.25f;
+            pose.Rotations[leg.Upper] = Pitch((leg.Front ? -0.15f : 0.15f) + ahead);
+            pose.Rotations[leg.Lower] = Pitch(leg.Front ? 0.20f : -0.10f);
+            pose.Rotations[leg.Shank] = Pitch(0.15f);
+            pose.Rotations[leg.Foot] = Pitch(0.45f);
+        }
+        int[] trunk = [hips, _a["Spine"], _a["Chest"]];
+        pose.Translations[hips] = new Vector3(_a[hips].Y * 0.42f, _a[hips].Y, _a[hips].Z);
+        pose.Translations[hips].Y -= Lowest(pose, Points(b => trunk.Contains(b)));
+        foreach (var leg in _a.Legs) Sink(pose, [leg.Upper], leg.Lower, -Vector3.UnitY, -0.40f, leg.Left ? 0.35f : 0.50f);
+        if (_a.Recipe.Biped) foreach (string arm in new[] { "L", "R" }) Sink(pose, [_a["ArmUpper" + arm]], _a["ArmLower" + arm], -Vector3.UnitY, -0.6f, 1.0f);
+        // Joint by joint, so that a long neck lies down along its length.
+        for (int i = 0; i < _a.NeckBones; i += 2) Drop(pose, [_a[_a.NeckBone(i)], _a[_a.NeckBone(i + 1)]], _a[_a.NeckBone(i + 1)], Vector3.UnitY);
+        Drop(pose, [_a["Head"]], _a["Head"], Vector3.UnitY);
+        for (int i = 1; i < _a.TailBones; i += 2) Drop(pose, [_a[$"Tail{i}"], _a[$"Tail{i + 1}"]], _a[$"Tail{i}"], -Vector3.UnitY);
         return pose;
     }
 

@@ -38,7 +38,7 @@ internal static class SealSpecies
     {
         var r = new AnimalRecipe
         {
-            Name = name, Species = name, Body = BodyKind.Seal, Size = size, TriangleBudget = 1600, Attack = AttackKind.Bite, Swims = true,
+            Name = name, Species = name, Body = BodyKind.Seal, Size = size, TriangleBudget = 1600, FurShare = 0, Attack = AttackKind.Bite, Swims = true,
             ChestDepth = 0.52f, ChestWidth = 0.56f, NeckThickness = 0.195f, HeadSize = 0.150f, HeadHeight = 0.07f, MuzzleLength = 0.075f, MuzzleThickness = 0.080f, EyeSize = 0.030f, Teeth = 0.018f, EarLength = 0, Whiskers = 0.6f, Stalk = 0.17f, RearFull = 0.1f,
             SideFin = 0.28f, SideFinWidth = 0.17f, SideFinDroop = 48, SideFinSweep = 48, TailFinLength = 0.34f, TailSpan = 0.30f,
             CoatColor = "#9AA0A2", BackColor = "#6C7376", BellyColor = "#D6D6CE", StripeColor = "#4C5356", WingsColor = "#7A8184", WingsTipColor = "#5E6568", NoseColor = "#1A1817", EyeColor = "#0E0B0A", HornColor = "#E8E4DA", MouthColor = "#B0746E",

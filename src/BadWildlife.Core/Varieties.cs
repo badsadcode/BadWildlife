@@ -7,7 +7,7 @@ public static class Varieties
     public const string BySeed = "Seed";
 
     /// <summary>To add one: a name and what it changes. The first is the preset's own look.</summary>
-    private static readonly Dictionary<string, (string Name, Action<AnimalRecipe> Change)[]> All = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly Dictionary<string, (string Name, Action<AnimalRecipe> Change)[]> All = new Dictionary<string, (string Name, Action<AnimalRecipe> Change)[]>(StringComparer.OrdinalIgnoreCase)
     {
         ["Crocodile"] =
         [
@@ -1273,7 +1273,7 @@ public static class Varieties
                 (r.Patches, r.Blaze, r.MuzzleBand, r.Belt, r.NoseColor) = (0, 0, 0, 0.42f, "#141110");
             }),
         ],
-    };
+    }.Concat(DinoVarieties.All).ToDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Empty for a species that comes in one look.</summary>
     public static IReadOnlyList<string> Of(AnimalRecipe r) => All.TryGetValue(r.Species ?? "", out var list) ? [.. list.Select(v => v.Name)] : [];

@@ -5,13 +5,13 @@ namespace BadWildlife.Core;
 
 public enum AnimalStyle { Stylized, LowPoly }
 /// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back. Snake: spine and nothing else. Spider: two lumps and eight legs. Fish: a spine with fins, whales included. Seal: a spine with flippers.</summary>
-public enum BodyKind { Beast, Bird, Reptile, Snake, Frog, Bat, Spider, Fish, Seal }
+public enum BodyKind { Beast, Bird, Reptile, Snake, Frog, Bat, Spider, Fish, Seal, Dinosaur }
 /// <summary>Pad: an elephant's round sole with toenails.</summary>
 public enum FootKind { Hoof, Paw, Pad }
 /// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together. Amble: a walk at any speed, like an elephant's. Creep: a chameleon's hesitant rocking.</summary>
 public enum GaitKind { Stride, Hop, Amble, Creep, Sidewind }
 /// <summary>How an animal fights. None: whatever suits its body.</summary>
-public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons, Strike, Constrict, Pounce, Slash }
+public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons, Strike, Constrict, Pounce, Slash, Stomp }
 
 /// <summary>
 /// Everything that defines an animal. Lengths are shares of the height at the withers (1 = shoulder height),
@@ -559,6 +559,40 @@ public sealed class AnimalRecipe
     public float HeadHeight { get; set; } = 0.08f;
     public float Whiskers { get; set; }
     public float NoseBag { get; set; }
+
+    // Dinosaurs. Head, jaws, tail, plates and scales are a reptile's; legs are measured like a beast's, but from the hips.
+    /// <summary>Walks on its hind legs; the forelegs are arms.</summary>
+    public bool Biped { get; set; }
+    /// <summary>Roundness of the belly between hips and shoulders.</summary>
+    public float Barrel { get; set; } = 0.2f;
+    /// <summary>Degrees the neck climbs steeper in its middle than at its ends: the S of a bird's neck.</summary>
+    public float NeckBow { get; set; }
+    public float ArmLength { get; set; } = 0.4f;
+    public float ArmThickness { get; set; } = 0.035f;
+    public int HandFingers { get; set; } = 3;
+    /// <summary>Length of the claws on the hands.</summary>
+    public float HandClaws { get; set; } = 0.05f;
+    /// <summary>The big claw on the second toe that a raptor carries off the ground.</summary>
+    public float Sickle { get; set; }
+    /// <summary>Forelegs that stand wide, with the elbows out.</summary>
+    public float FrontSplay { get; set; }
+    /// <summary>Thickness of the forelegs as a share of the hind legs'.</summary>
+    public float FrontStrength { get; set; } = 0.9f;
+    /// <summary>Length of the bony shield over the neck of a horned dinosaur.</summary>
+    public float Shield { get; set; }
+    public float ShieldWidth { get; set; } = 1;
+    /// <summary>Length of the spikes on the rim of the shield.</summary>
+    public float ShieldSpikes { get; set; }
+    /// <summary>Length of the hollow crest that sweeps back from the forehead.</summary>
+    public float CrestTube { get; set; }
+    /// <summary>Height of the two thin crests side by side on the snout.</summary>
+    public float CrestPair { get; set; }
+    /// <summary>How much of the snout is a horny beak, and how far it hooks down.</summary>
+    public float HornBeak { get; set; }
+    /// <summary>Long feathers on arms, head and tail.</summary>
+    public float Plumes { get; set; }
+    /// <summary>Spike instead of a thumb.</summary>
+    public float ThumbSpike { get; set; }
 
     // Movement
     /// <summary>Whatever has a trunk raises it and trumpets.</summary>
