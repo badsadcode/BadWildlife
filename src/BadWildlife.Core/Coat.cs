@@ -61,7 +61,7 @@ public sealed class Coat
         (Spike, Wings, WingsTip) = (Geo.Color(_r.SpikeColor), Geo.Color(_r.WingsColor), Geo.Color(_r.WingsTipColor));
         (_mane, _maneMiddle) = (Geo.Color(_r.ManeColor), Geo.Color(_r.ManeMiddleColor));
         _neckLength = Vector3.Distance(_a[_a["Head"]], _a[_a["Neck"]]);
-        var along = _a.Spider ? Vector3.UnitZ : Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
+        var along = _a.Spider || _a.Swimmer ? Vector3.UnitZ : Vector3.Normalize(_a[_a["Head"]] - _a[_a["Neck"]]);
         _throat = new Vector3(0, -along.Z, along.Y);
         (Beak, Comb, _headColor, _neckColor, _breast) = (Geo.Color(_r.BeakColor), Geo.Color(_r.CombColor), Geo.Color(_r.HeadColor), Geo.Color(_r.NeckColor), Geo.Color(_r.BreastColor));
         _tint = 1 + new Rng(Rng.Key(_r.Seed, 77)).Signed() * 0.22f * _r.Individuality;
@@ -77,17 +77,19 @@ public sealed class Coat
     private bool Striped => _r.Stripes > 0.01f;
     private bool Scaled => _a.Snake && (_r.Diamonds > 0.01f || _r.Zigzag > 0.01f || _r.Lines > 0.01f || _r.HoodMark > 0.01f && _r.Hood > 0.02f);
     /// <summary>Whether markings have a border in a third colour, see <see cref="Edge"/>.</summary>
-    public bool Edged => _a.Snake && _r.MarkEdge > 0.01f && _r.Zigzag <= 0.01f && (_r.Diamonds > 0.01f || _r.Lines > 0.01f || Striped);
+    public bool Edged => _a.Snake && _r.MarkEdge > 0.01f && _r.Zigzag <= 0.01f && (_r.Diamonds > 0.01f || _r.Lines > 0.01f || Striped) || _a.Fish && _r.MarkEdge > 0.01f && Striped && _r.BellySharp <= 0.01f;
     private bool Netted => _r.Net > 0.01f;
+    private bool Finned => _a.Swimmer && (_r.Lines > 0.01f || _r.EyePatch > 0.01f || _r.BellySharp > 0.01f);
     private bool Barred => _a.Frog && (_r.LegBars > 0.01f || _r.EyeMask > 0.01f);
     private bool Blotched => _a.Spider && (_r.Leaf > 0.01f || _r.BackLine > 0.01f || _r.Hourglass > 0.01f);
     /// <summary>Whether the coat has a marking with a sharp outline, see <see cref="Mark"/>.</summary>
-    public bool Marked => Scaled || Striped || Netted || Spotted || Barred || Blotched || _r.Patches > 0.01f || _r.Belt > 0.01f;
+    public bool Marked => Scaled || Striped || Netted || Spotted || Barred || Blotched || Finned || _r.Patches > 0.01f || _r.Belt > 0.01f;
 
     /// <summary>Above 0 inside a stripe, patch or line of the net, below 0 outside, and 0 on its outline.</summary>
     public float Mark(Vector3 p, ReadOnlySpan<float> parts, bool right = false)
     {
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
+        if (_a.Swimmer) return SwimMark(p, parts, right).Mark;
         if (!Barred && !Blotched) return Common(p, parts, head, right);
         float own = Blotched ? SpiderMark(p) - 2 * (1 - parts[(int)Part.Torso]) : FrogMark(p, parts, head);
         return Striped || Netted || Spotted || _r.Patches > 0.01f ? MathF.Max(own, Common(p, parts, head, right)) : own;
@@ -112,6 +114,53 @@ public sealed class Coat
             mark = MathF.Max(mark, MathF.Min(wedge, x - 0.35f));
         }
         return mark;
+    }
+
+    /// <summary>Bars, a band along the side, a sharp edge of the belly and an orca's eye patch; spots, nets and patches as others have them.</summary>
+    private (float Mark, bool Pale) SwimMark(Vector3 p, ReadOnlySpan<float> parts, bool right)
+    {
+        float u = Anatomy.SwimU(p.Z), radius = _a.SwimRadius(u), height = (p.Y - _a.SwimPoint(u).Y) / radius, mark = -1, pale = -1;
+        if (Striped) mark = MathF.Cos(MathF.Tau * (2 * (u - _a.HeadU * 0.92f) / (_r.StripeSize * _spread) + 0.45f * _r.StripeWild * Noise(p * 4))) - 1 + 2 * _r.Stripes + Noise(p * new Vector3(5, 5, 11)) * 1.2f * _r.StripeWild - 3 * Smooth(1, 1.04f, u) - 3 * Smooth(_a.HeadU * 0.62f, _a.HeadU * 0.42f, u);
+        else if (Netted || Spotted || _r.Patches > 0.01f)
+        {
+            mark = Common(p, parts, 0, right);
+            if (Spotted) mark -= 1.5f * _r.SpotsHigh * Smooth(0.1f, -0.35f, height);
+        }
+        if (_r.Lines > 0.01f) mark = MathF.Max(mark, MathF.Min(0.05f + 0.30f * _r.Lines - MathF.Abs(height - 0.02f), 4 * (u - 0.02f)));
+        // The line runs unevenly, and climbs a little behind the middle.
+        if (_r.BellySharp > 0.01f) pale = 2 * _r.BellyHeight - 1 - height + 0.16f * Noise(p * 6 + new Vector3(0, 0, 2.5f)) + 0.30f * _r.EyePatch * MathF.Exp(-60 * (u - 0.66f) * (u - 0.66f)) - 0.35f * _r.EyePatch * Smooth(0.25f, 0.45f, u) * Smooth(0.60f, 0.45f, u);
+        // Up to the lips, and down to that line behind the corner of the mouth.
+        if (_r.BellySharp > 0.01f && _a.Jawed) pale = MathF.Max(pale, (_a.Gape.Lip + 0.012f - p.Y) / radius - 3.5f * MathF.Max(0, u - Anatomy.SwimU(_a.Gape.Hinge) - 0.02f));
+        if (_r.EyePatch > 0.01f)
+        {
+            var eye = _a.SwimEye.From;
+            var q = new Vector2((p.Z - eye.Z + 0.13f) * 0.50f, p.Y - eye.Y - 0.075f - (p.Z - eye.Z) * -0.12f);
+            pale = MathF.Max(pale, MathF.Min(0.055f * _r.EyePatch + 0.012f - q.Length(), p.X - 0.03f) * 8);
+        }
+        return (MathF.Max(mark, pale), pale > mark);
+    }
+
+    private Vector3 SwimSkin(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool? inside, bool border, bool right)
+    {
+        float u = Anatomy.SwimU(p.Z), radius = _a.SwimRadius(u), height = (p.Y - _a.SwimPoint(u).Y) / radius;
+        float up = _a.Ray ? n.Y : (height * 0.6f + n.Y * 0.4f);
+        var c = Vector3.Lerp(_coat, _back, Smooth(1.0f - 1.5f * _r.BackStripe, 1.35f - 1.5f * _r.BackStripe, up));
+        if (_r.FaceMask > 0) c = Vector3.Lerp(c, _muzzle, Smooth(_r.FaceMask * 1.25f * _a.HeadU + 0.02f, _r.FaceMask * 1.25f * _a.HeadU - 0.02f, u));
+        if (_r.Saddle > 0.01f)
+        {
+            float behind = _r.DorsalPlace + _r.DorsalBase / 2;
+            c = Vector3.Lerp(c, _blaze, _r.Saddle * Smooth(0.09f, 0.04f, MathF.Abs(u - behind - 0.02f)) * Smooth(0.15f, 0.40f, height) * Smooth(1.05f, 0.9f, height));
+        }
+        float line = 2 * _r.BellyHeight - 1;
+        if (_r.BellyHeight > 0 && _r.BellySharp <= 0.01f) c = Vector3.Lerp(c, _belly, Smooth(line + 0.30f, line - 0.25f, up));
+        if (_r.TailTip > 0) c = Vector3.Lerp(c, _tailTip, Smooth(1.06f - _r.TailTip * 0.4f, 1.12f - _r.TailTip * 0.4f, u));
+        if (Marked)
+        {
+            var (mark, pale) = SwimMark(p, parts, right);
+            if (inside ?? mark > 0) c = pale ? _belly : _r.Patches > 0.01f && !Striped && !Spotted && !Netted ? _patch : _stripe;
+            else if (border) c = _edge;
+        }
+        return c * _tint;
     }
 
     /// <summary>A leaf with a jagged edge, a line along the back, and an hourglass on the belly.</summary>
@@ -203,7 +252,7 @@ public sealed class Coat
                 near = MathF.Min(near, Vector3.Distance(q, c + new Vector3(0.2f) + 0.6f * new Vector3(rng.Value(), rng.Value(), rng.Value())));
             }
             float only = 0;
-            if (_r.SpotsHigh > 0.5f)
+            if (_r.SpotsHigh > 0.5f && !_a.Swimmer)
             {
                 float along = Math.Clamp((p.Z - _a.HipZ) / _r.BodyLength, 0, 1), depth = Mix(_r.WaistDepth, _r.ChestDepth, along);
                 float height = (p.Y - Mix(_r.HipHeight, 1, along) + depth) / depth;
@@ -257,6 +306,7 @@ public sealed class Coat
     /// <param name="inside">Whether to colour it as inside a marking; if left out, the point itself decides.</param>
     public Vector3 Pattern(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool right = false, bool? inside = null, bool border = false)
     {
+        if (_a.Swimmer) return SwimSkin(p, n, parts, inside, border, right);
         bool mark = Marked && (inside ?? Mark(p, parts, right) > 0);
         if (_a.Bird) return Plumage(p, n, parts, mark);
         if (_a.Spider) return Chitin(p, n, parts, mark);

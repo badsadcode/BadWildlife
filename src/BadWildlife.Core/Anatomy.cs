@@ -77,6 +77,11 @@ public sealed partial class Anatomy
             (Legs, Bones, Tails, SideTails, FurBones) = (SpiderBones(r, bones), bones, [], [], new Dictionary<int, int>());
             return;
         }
+        if (Swimmer)
+        {
+            (Bones, Legs, Tails, SideTails, FurBones) = (SwimBones(r), [], [], [], new Dictionary<int, int>());
+            return;
+        }
         ShoulderZ = r.BodyLength / 2;
         HipZ = -r.BodyLength / 2;
 

@@ -407,6 +407,201 @@ public static class Varieties
                 (r.WingsColor, r.WingsTipColor, r.InnerEarColor, r.NoseColor, r.FootColor) = ("#A8968C", "#B59E92", "#D9B0A2", "#D29C8E", "#8A766C");
             }),
         ],
+        ["Clownfish"] =
+        [
+            ("Orange", _ => { }),
+            ("Black", r => { Finned(r, "#1E1A1A", "#141212", "#2A2422", "#1E1A1A", "#0E0C0C"); r.EdgeColor = "#8A8378"; }),
+            ("Maroon", r => { Finned(r, "#8E1E1C", "#6E1414", "#A62E22", "#8E1E1C", "#4A0E0E"); (r.StripeColor, r.Size) = ("#F2D9A0", 0.15f); }),
+            ("Blue tang", r => { Finned(r, "#2350D0", "#1838A0", "#3A6CE0", "#F2C81E", "#1A2A60"); (r.Stripes, r.StripeColor, r.ChestDepth, r.Size) = (0, "#12162A", 1.02f, 0.25f); }),
+        ],
+        ["Goldfish"] =
+        [
+            ("Gold", _ => { }),
+            ("Comet", r => { (r.ChestDepth, r.ChestWidth, r.Stalk) = (0.66f, 0.42f, 0.17f); (r.TailFinLength, r.TailSpan, r.Size) = (1.25f, 1.05f, 0.20f); }),
+            ("Calico", r => { Finned(r, "#E9E3D6", "#8C98A8", "#F6F2EA", "#EDE6DA", "#FFFFFF"); (r.PatchColor, r.Patches, r.PatchSize) = ("#E0661C", 0.50f, 0.20f); }),
+            ("Black moor", r => { Finned(r, "#2C2A2C", "#1C1A1C", "#4A4440", "#2A282A", "#3E3A3A"); (r.EyeSize, r.EyesHigh) = (0.13f, 0.45f); }),
+            ("Red cap", r => { Finned(r, "#F6F2EC", "#EFEAE2", "#FFFFFF", "#F6F2EC", "#FFFFFF"); (r.FaceMask, r.MuzzleColor) = (0.55f, "#D8321C"); }),
+        ],
+        ["Angelfish"] =
+        [
+            ("Silver", _ => { }),
+            ("Black", r => { Finned(r, "#242326", "#161518", "#343236", "#1E1D20", "#121114"); r.Stripes = 0; }),
+            ("Gold", r => { Finned(r, "#EFD79A", "#E0A93E", "#FBF3DC", "#F0DDB0", "#FFF6E0"); r.Stripes = 0; }),
+            ("Emperor", r => { Finned(r, "#2A4A9A", "#1E3676", "#3E62B4", "#E8B42A", "#F2D060"); (r.StripeColor, r.StripeSize, r.Stripes, r.DorsalFin, r.AnalFin, r.BellyFins, r.Size) = ("#F0D24A", 0.17f, 0.20f, 0.36f, 0.34f, 0.24f, 0.35f); }),
+        ],
+        ["Pufferfish"] =
+        [
+            ("Spotted", _ => { }),
+            ("Porcupine", r => { Finned(r, "#B89A6C", "#7E6440", "#F2EBDC", "#C8AE80", "#DCC89E"); (r.Thorns, r.SpotSize, r.Size) = (0.16f, 0.07f, 0.45f); }),
+            ("Green", r => { Finned(r, "#9FBE3A", "#7A9A24", "#F4F4E6", "#B4C85C", "#D2DE96"); (r.StripeColor, r.SpotSize, r.Thorns, r.Size) = ("#1C2414", 0.11f, 0.05f, 0.15f); }),
+            ("Smooth", r => (r.Thorns, r.Spots) = (0, 0.35f)),
+        ],
+        ["Piranha"] =
+        [
+            ("Red-bellied", _ => { }),
+            ("Black", r => { Finned(r, "#4A4E54", "#2C2E32", "#6A6C70", "#34363A", "#1C1D20"); (r.EyeColor, r.Size) = ("#E0281A", 0.38f); }),
+            ("Silver", r => { Finned(r, "#A4AEB4", "#5E6A70", "#E4E6E2", "#8A9296", "#5A6064"); r.EyeColor = "#D8B43A"; }),
+        ],
+        ["Salmon"] =
+        [
+            ("Silver", _ => { }),
+            ("Spawning", r => { Finned(r, "#C22E22", "#A02018", "#D65A44", "#5E6A3A", "#3E4828"); (r.FaceMask, r.MuzzleColor, r.MouthSize, r.Arch, r.Teeth) = (0.85f, "#5A6B38", 0.32f, 0.12f, 0.035f); }),
+            ("Rainbow trout", r => { Finned(r, "#A6AE9A", "#5C6A44", "#F0EEE4", "#9A8E6A", "#6E6A4A"); (r.PatchColor, r.StripeColor, r.Spots, r.SpotSize, r.Size) = ("#D07A80", "#2A2C24", 0.42f, 0.065f, 0.50f); }),
+            ("Brown trout", r => { Finned(r, "#A8803E", "#6A4E26", "#EAD8A4", "#A07A3E", "#6E5228"); (r.StripeColor, r.Spots, r.Size) = ("#4A2418", 0.34f, 0.55f); }),
+        ],
+        ["Pike"] =
+        [
+            ("Northern", _ => { }),
+            ("Muskellunge", r => { Finned(r, "#9AA07A", "#5E6848", "#EDEAD6", "#9A6A48", "#6A3E2C"); (r.Spots, r.Stripes, r.StripeSize, r.StripeWild, r.StripeColor, r.Size) = (0, 0.24f, 0.13f, 0.6f, "#4A5038", 1.3f); }),
+            ("Barracuda", r => { Finned(r, "#A8B2B8", "#4E5C66", "#F0F2F0", "#6A747C", "#3A4248"); (r.Spots, r.MuzzleLength, r.Teeth, r.TailSpan, r.TailFork, r.Size, r.StripeColor) = (0.12f, 0.06f, 0.055f, 0.56f, 0.8f, 1.4f, "#2E363C"); }),
+        ],
+        ["Catfish"] =
+        [
+            ("Wels", _ => { }),
+            ("Channel", r => { Finned(r, "#8C9094", "#5E6468", "#ECEAE2", "#7A7E80", "#54585A"); (r.TailFork, r.TailSpan, r.StripeColor, r.Spots, r.SpotSize, r.Size) = (0.7f, 0.58f, "#34383A", 0.18f, 0.06f, 0.8f); }),
+            ("Albino", r => { Finned(r, "#F0CDBC", "#EABFAE", "#FBE8DE", "#F2C8B8", "#F6D8CC"); (r.EyeColor, r.Mottle) = ("#D23A3A", 0.15f); }),
+            ("Red-tailed", r => { Finned(r, "#3E3C3A", "#2A2928", "#F2ECDC", "#4A4644", "#D8441E"); (r.BellyHeight, r.FinTips, r.TailTip, r.TailTipColor) = (0.48f, 0.35f, 0.3f, "#D8441E"); }),
+        ],
+        ["Koi"] =
+        [
+            ("Kohaku", _ => { }),
+            ("Sanke", r => (r.StripeColor, r.Spots, r.SpotSize, r.SpotsHigh) = ("#1C1A1C", 0.34f, 0.20f, 1)),
+            ("Showa", r => { Finned(r, "#1E1C1E", "#161416", "#2A2628", "#E8E2D8", "#1E1C1E"); (r.PatchColor, r.Patches, r.PatchSize) = ("#CE3A18", 0.42f, 0.30f); }),
+            ("Ogon", r => { Finned(r, "#D9A83A", "#C08E24", "#F0D080", "#E0B450", "#F2D894"); r.Patches = 0; }),
+            ("Tancho", r => (r.Patches, r.FaceMask, r.MuzzleColor) = (0, 0.55f, "#D9341A")),
+            ("Asagi", r => { Finned(r, "#7E9AB4", "#4A6686", "#D8703E", "#C87848", "#E8DCCC"); (r.Patches, r.BellyHeight, r.Net, r.StripeColor, r.PatchSize) = (0, 0.34f, 0, "#3A5270", 0.12f); }),
+        ],
+        ["Tuna"] =
+        [
+            ("Bluefin", _ => { }),
+            ("Yellowfin", r => { (r.WingsColor, r.WingsTipColor, r.FinTips) = ("#E2B52C", "#F0CE50", 0.5f); (r.SecondDorsal, r.AnalFin, r.Size) = (0.46f, 0.46f, 1.8f); }),
+            ("Mackerel", r => { Finned(r, "#8AA0A4", "#1E5A5E", "#EEF0EA", "#4A6468", "#34484C"); (r.Stripes, r.StripeSize, r.StripeWild, r.StripeColor, r.ChestDepth, r.ChestWidth, r.Size) = (0.24f, 0.10f, 0.6f, "#123A40", 0.40f, 0.31f, 0.40f); }),
+        ],
+        ["Swordfish"] =
+        [
+            ("Bronze", _ => { }),
+            ("Blue", r => Finned(r, "#5A6E88", "#22304C", "#DADEE0", "#2C3A56", "#1C2438")),
+            ("Violet", r => Finned(r, "#6C5C78", "#352842", "#DCD2DC", "#3E3050", "#281E36")),
+        ],
+        ["Sailfish"] =
+        [
+            ("Blue", _ => { }),
+            ("Bronze", r => { Finned(r, "#A08A62", "#4A3A22", "#EDE6D2", "#3A4668", "#22283E"); r.StripeColor = "#D2C098"; }),
+            ("Marlin", r => { (r.DorsalFin, r.DorsalBase, r.DorsalFringe, r.BellyFins) = (0.36f, 0.70f, 0.20f, 0.20f); (r.ChestDepth, r.ChestWidth, r.Size) = (0.46f, 0.30f, 3.6f); }),
+        ],
+        ["Moray eel"] =
+        [
+            ("Green", _ => { }),
+            ("Spotted", r => { Finned(r, "#E6DCC2", "#D2C4A0", "#F2ECDC", "#D8CCAC", "#8A7A58"); (r.StripeColor, r.Spots, r.SpotSize, r.SpotsHigh) = ("#4A3826", 0.60f, 0.09f, 0); }),
+            ("Zebra", r => { Finned(r, "#3A2420", "#2E1C1A", "#4A302A", "#3A2420", "#2E1C1A"); (r.StripeColor, r.Stripes, r.StripeSize, r.StripeWild) = ("#EFE6D6", 0.20f, 0.13f, 0.35f); }),
+            ("Ribbon", r => { Finned(r, "#1E54C8", "#1844A8", "#2E66D8", "#F0C81E", "#F6DC5A"); (r.ChestDepth, r.ChestWidth, r.DorsalFin, r.Size) = (0.13f, 0.085f, 0.075f, 1.0f); }),
+            ("River eel", r => { Finned(r, "#5A5A3E", "#34362A", "#D6CCA0", "#4E4E38", "#3A3A2C"); (r.Teeth, r.BellyHeight, r.Size) = (0.008f, 0.42f, 0.8f); }),
+        ],
+        ["Anglerfish"] =
+        [
+            ("Brown", _ => { }),
+            ("Black", r => { Finned(r, "#1E1C20", "#121114", "#2C282C", "#242226", "#38343A"); r.HornColor = "#7ACBFF"; }),
+            ("Red", r => { Finned(r, "#7E2A1E", "#5A1C14", "#9A4230", "#8A3626", "#B05A42"); r.HornColor = "#FFE08A"; }),
+        ],
+        ["Great white shark"] =
+        [
+            ("Great white", _ => { }),
+            ("Blue shark", r => { Finned(r, "#3C62A0", "#284A84", "#F0F2F2", "#3A5C94", "#2A4470"); (r.ChestDepth, r.ChestWidth, r.SideFin, r.TailLobe, r.Wriggle, r.Size) = (0.38f, 0.32f, 0.66f, 0.26f, 0.4f, 3.0f); }),
+            ("Mako", r => { Finned(r, "#40587C", "#2A3E5E", "#F2F4F2", "#3C5272", "#2C3C54"); (r.ChestDepth, r.ChestWidth, r.NosePoint, r.SideFin, r.Size) = (0.44f, 0.37f, 1, 0.42f, 3.2f); }),
+            ("Blacktip reef", r => { Finned(r, "#A89A80", "#8E8068", "#F4F0E6", "#A2947A", "#1C1A18"); (r.FinTips, r.Size, r.ChestDepth, r.ChestWidth) = (0.35f, 1.6f, 0.44f, 0.36f); }),
+        ],
+        ["Hammerhead"] =
+        [
+            ("Great", _ => { }),
+            ("Scalloped", r => { Finned(r, "#8E9092", "#6C6E72", "#F0F0EC", "#7E8084", "#4A4C50"); (r.Hammer, r.DorsalFin, r.Size) = (0.34f, 0.34f, 3.0f); }),
+            ("Bonnethead", r => { Finned(r, "#A09C86", "#7E7A66", "#F2F0E6", "#94907A", "#6C6856"); (r.Hammer, r.DorsalFin, r.Size) = (0.22f, 0.30f, 1.1f); }),
+        ],
+        ["Tiger shark"] =
+        [
+            ("Tiger", _ => { }),
+            ("Leopard", r => { Finned(r, "#A8A08C", "#8C846E", "#F0EEE4", "#A09882", "#6E6856"); (r.Stripes, r.Spots, r.SpotSize, r.SpotsHigh, r.StripeColor, r.Size) = (0, 0.46f, 0.20f, 0.8f, "#463E32", 1.5f); }),
+            ("Bull", r => { Finned(r, "#8A8C8A", "#6E706E", "#EEEEEA", "#7E807E", "#565856"); (r.Stripes, r.ChestDepth, r.ChestWidth, r.Size) = (0, 0.56f, 0.50f, 2.8f); }),
+        ],
+        ["Whale shark"] =
+        [
+            ("Blue-grey", _ => { }),
+            ("Brown", r => Finned(r, "#6E6250", "#544A3C", "#EAE4D6", "#62584A", "#4E463A")),
+            ("Basking shark", r => { Finned(r, "#6C6A66", "#54524E", "#C8C4BA", "#605E5A", "#4A4846"); (r.Spots, r.NosePoint, r.HeadFlat, r.MouthLow, r.MouthSize, r.DorsalFin, r.Size) = (0, 0.75f, 1.0f, 0.65f, 0.24f, 0.30f, 8); }),
+        ],
+        ["Manta ray"] =
+        [
+            ("Black", _ => { }),
+            ("Reef", r => { Finned(r, "#4E5A68", "#38424E", "#F0F0EC", "#566272", "#B8C0C4"); (r.FinTips, r.Size) = (0.22f, 2.0f); }),
+            ("Night", r => { Finned(r, "#141418", "#0E0E12", "#202026", "#141418", "#0A0A0C"); r.EyeColor = "#8AA0C8"; }),
+        ],
+        ["Stingray"] =
+        [
+            ("Sand", _ => { }),
+            ("Blue-spotted", r => (r.Spots, r.SpotSize, r.SpotsHigh, r.Size) = (0.48f, 0.13f, 0, 0.8f)),
+            ("Black, white dots", r => { Finned(r, "#1E1C1E", "#161416", "#3A3638", "#1E1C1E", "#141214"); (r.Spots, r.SpotSize, r.SpotsHigh, r.StripeColor, r.Size) = (0.50f, 0.15f, 0, "#F0ECE0", 0.9f); }),
+            ("Eagle ray", r => { Finned(r, "#3A4452", "#2A323E", "#F2F2EE", "#3A4452", "#252C36"); (r.Spots, r.SpotSize, r.SpotsHigh, r.StripeColor, r.DiscSharp, r.Disc, r.Leaps, r.Size) = (0.48f, 0.13f, 0, "#E8ECEA", 0.9f, 0.95f, true, 2.6f); }),
+        ],
+        ["Dolphin"] =
+        [
+            ("Bottlenose", _ => { }),
+            ("Common", r => { Finned(r, "#3A424C", "#262C34", "#F0EEE6", "#2E353E", "#20262C"); (r.BellySharp, r.BellyHeight, r.MuzzleLength, r.Size) = (0.8f, 0.42f, 0.17f, 2.1f); }),
+            ("Pink river", r => { Finned(r, "#E2A6A4", "#C08C90", "#F2CCC6", "#D89A9A", "#C48688"); (r.MuzzleLength, r.DorsalFin, r.DorsalBase, r.Melon, r.SideFin, r.SideFinWidth, r.Leaps, r.Size) = (0.26f, 0.08f, 0.44f, 0.85f, 0.36f, 0.22f, false, 2.3f); }),
+            ("Porpoise", r => { Finned(r, "#5A5E64", "#3C4046", "#E2E2DE", "#4A4E54", "#34383E"); (r.MuzzleLength, r.ChestDepth, r.ChestWidth, r.DorsalFin, r.Size) = (0.02f, 0.52f, 0.46f, 0.17f, 1.7f); }),
+        ],
+        ["Orca"] =
+        [
+            ("Bull", _ => { }),
+            ("Cow", r => (r.DorsalFin, r.SideFin, r.Size) = (0.30f, 0.34f, 5.8f)),
+            ("Icy", r => (r.CoatColor, r.BackColor, r.WingsColor, r.WingsTipColor, r.BellyColor, r.BlazeColor) = ("#4E565E", "#30363E", "#4A525A", "#363C44", "#EADFC0", "#A8AEB2")),
+        ],
+        ["Beluga"] = [("White", _ => { }), ("Young grey", r => Finned(r, "#9AA4AC", "#808C96", "#B8C0C4", "#909AA2", "#727E88"))],
+        ["Narwhal"] =
+        [
+            ("Spotted", _ => { }),
+            ("Old white", r => { Finned(r, "#E0E0DA", "#B8BAB6", "#F4F4F0", "#A8AAA6", "#7C8080"); (r.Spots, r.BackStripe) = (0.28f, 0.3f); }),
+            ("Cow", r => (r.Tusk, r.Attack, r.Size) = (0, AttackKind.Butt, 3.8f)),
+        ],
+        ["Humpback whale"] =
+        [
+            ("Black", _ => { }),
+            ("White-finned", r => (r.WingsColor, r.WingsTipColor) = ("#D8DAD6", "#30363E")),
+            ("Grey whale", r => { Finned(r, "#7E8486", "#5E6466", "#9EA2A0", "#6E7476", "#54595B"); (r.SideFin, r.Grooves, r.Patches, r.PatchSize, r.PatchColor, r.BellySharp, r.Mottle, r.Size) = (0.36f, 0.3f, 0.26f, 0.09f, "#C8C4B4", 0, 1, 13); }),
+        ],
+        ["Blue whale"] =
+        [
+            ("Blue", _ => { }),
+            ("Fin whale", r => { Finned(r, "#4A5158", "#363C42", "#EDEEEA", "#424950", "#32383E"); (r.BellySharp, r.BellyHeight, r.Patches, r.DorsalFin, r.Size) = (0.7f, 0.30f, 0, 0.09f, 20); }),
+        ],
+        ["Sperm whale"] = [("Grey", _ => { }), ("White", r => Finned(r, "#DCDAD4", "#CFCCC4", "#ECEAE4", "#D2CFC8", "#BAB6AE"))],
+        ["Seal"] =
+        [
+            ("Harbour", _ => { }),
+            ("Grey", r => { Finned(r, "#6E7072", "#4C4E50", "#A8A8A2", "#5E6062", "#48494B"); (r.Spots, r.SpotSize, r.MuzzleLength, r.StripeColor, r.Size) = (0.32f, 0.18f, 0.095f, "#2E3032", 2.2f); }),
+            ("Harp", r => { Finned(r, "#DCDCD4", "#C8C8C0", "#EEEEE8", "#B4B4AE", "#8A8A86"); (r.Spots, r.PatchColor, r.Patches, r.PatchSize, r.FaceMask, r.MuzzleColor) = (0, "#2A2624", 0.34f, 0.44f, 0.5f, "#2A2624"); }),
+            ("Snow white pup", r => { Finned(r, "#F4F1E8", "#ECE8DC", "#FBFAF5", "#DAD6CA", "#B4B0A6"); (r.Spots, r.HeadSize, r.MuzzleLength, r.EyeSize, r.Size) = (0, 0.180f, 0.060f, 0.042f, 0.9f); }),
+            ("Leopard", r => { Finned(r, "#7A828A", "#4E565E", "#D8DADA", "#626A72", "#4A5058"); (r.MuzzleLength, r.HeadSize, r.HeadHeight, r.ChestDepth, r.ChestWidth, r.Teeth, r.EyeSize, r.SideFin, r.Size) = (0.125f, 0.165f, 0.05f, 0.44f, 0.46f, 0.036f, 0.018f, 0.40f, 3.0f); }),
+        ],
+        ["Sea lion"] =
+        [
+            ("Brown", _ => { }),
+            ("Golden", r => Finned(r, "#A8824E", "#8A683C", "#C49E68", "#54402E", "#3E2F24")),
+            ("Black", r => Finned(r, "#2E2826", "#201C1B", "#3E3532", "#1E1A19", "#141211")),
+            ("Fur seal", r => { Finned(r, "#5E5248", "#443A33", "#8C7A66", "#3A322D", "#2A2522"); (r.BodyFur, r.EarLength, r.MuzzleLength, r.Size) = (0.45f, 0.055f, 0.095f, 1.6f); }),
+            ("Bull with a mane", r => { Finned(r, "#6E5238", "#523A28", "#7E6242", "#30261F", "#241D19"); (r.NeckThickness, r.ChestDepth, r.ChestWidth, r.HeadSize, r.Size) = (0.250f, 0.60f, 0.58f, 0.150f, 3.0f); }),
+        ],
+        ["Walrus"] =
+        [
+            ("Cinnamon", _ => { }),
+            ("Pink", r => { Finned(r, "#C88E7C", "#B47A68", "#DCA896", "#A06A5A", "#80544A"); }),
+            ("Grey-brown", r => Finned(r, "#7E6A5C", "#665448", "#9A8474", "#5E4C42", "#483A34")),
+            ("Cow", r => (r.TuskLength, r.Size, r.NeckThickness) = (0.22f, 2.6f, 0.235f)),
+        ],
+        ["Elephant seal"] =
+        [
+            ("Bull", _ => { }),
+            ("Cow", r => { (r.NoseBag, r.Size) = (0, 2.8f); (r.ChestDepth, r.ChestWidth, r.NeckThickness, r.EyeSize) = (0.54f, 0.56f, 0.215f, 0.026f); }),
+            ("Grey bull", r => Finned(r, "#6E7070", "#55585A", "#949490", "#4E5052", "#3C3E40")),
+        ],
         ["Tarantula"] =
         [
             ("Brown", _ => { }),
@@ -1142,4 +1337,8 @@ public static class Varieties
     /// <summary>One colour for nearly everything; the varieties then change what differs.</summary>
     private static void Body(AnimalRecipe r, string coat, string back, string belly) =>
         (r.CoatColor, r.HeadColor, r.NeckColor, r.BreastColor, r.WingColor, r.BackColor, r.BellyColor) = (coat, coat, coat, coat, back, back, belly);
+
+    /// <summary>What lives in water: body, back, belly, fins and the tips of the fins.</summary>
+    private static void Finned(AnimalRecipe r, string coat, string back, string belly, string fins, string tips) =>
+        (r.CoatColor, r.BackColor, r.BellyColor, r.WingsColor, r.WingsTipColor) = (coat, back, belly, fins, tips);
 }

@@ -4,14 +4,14 @@ using System.Text.Json.Serialization;
 namespace BadWildlife.Core;
 
 public enum AnimalStyle { Stylized, LowPoly }
-/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back. Snake: spine and nothing else. Spider: two lumps and eight legs.</summary>
-public enum BodyKind { Beast, Bird, Reptile, Snake, Frog, Bat, Spider }
+/// <summary>Beast: four legs. Bird: two legs, wings, a beak and feathers. Reptile: four legs out to the sides and a tail that continues the back. Snake: spine and nothing else. Spider: two lumps and eight legs. Fish: a spine with fins, whales included. Seal: a spine with flippers.</summary>
+public enum BodyKind { Beast, Bird, Reptile, Snake, Frog, Bat, Spider, Fish, Seal }
 /// <summary>Pad: an elephant's round sole with toenails.</summary>
 public enum FootKind { Hoof, Paw, Pad }
 /// <summary>Stride: four separate beats, then a gallop. Hop: both hind feet push together. Amble: a walk at any speed, like an elephant's. Creep: a chameleon's hesitant rocking.</summary>
 public enum GaitKind { Stride, Hop, Amble, Creep, Sidewind }
 /// <summary>How an animal fights. None: whatever suits its body.</summary>
-public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons, Strike, Constrict, Pounce }
+public enum AttackKind { None, Bite, Snap, Lash, Tongue, Threat, Swipe, Butt, Kick, Tusks, Peck, Talons, Strike, Constrict, Pounce, Slash }
 
 /// <summary>
 /// Everything that defines an animal. Lengths are shares of the height at the withers (1 = shoulder height),
@@ -476,6 +476,89 @@ public sealed class AnimalRecipe
     public float Gloss { get; set; }
     /// <summary>Lets itself down on a thread.</summary>
     public bool Dangles { get; set; }
+
+    // Fish, whales and seals only. Their bodies are two units long from the nose to where the tail fin starts, see Anatomy.
+    /// <summary>Where along the body it is thickest, and where it has thinned out to the stalk of the tail: 0 at the nose, 1 at the tail.</summary>
+    public float Deepest { get; set; } = 0.35f;
+    public float TailFrom { get; set; } = 1;
+    /// <summary>From a blunt nose at 0 to a sharp one at 1.</summary>
+    public float NosePoint { get; set; } = 0.4f;
+    /// <summary>The nose above or below the middle of the body, as a share of half its height.</summary>
+    public float NoseHeight { get; set; }
+    /// <summary>Keeps its thickness far back, like an eel.</summary>
+    public float RearFull { get; set; } = 0.2f;
+    /// <summary>Height of the body just before the tail fin.</summary>
+    public float Stalk { get; set; } = 0.12f;
+    /// <summary>How much of the body bends when it swims: only the tail at 0, all of it at 1.</summary>
+    public float Wriggle { get; set; } = 0.3f;
+    /// <summary>Length of the mouth; without one it stays shut for good.</summary>
+    public float MouthSize { get; set; }
+    /// <summary>From the tip of the nose at 0 down to the underside at 1, as a shark's.</summary>
+    public float MouthLow { get; set; } = 0.2f;
+    public float JawNarrow { get; set; }
+    public float EyeBack { get; set; } = 0.5f;
+    /// <summary>A dolphin's bulging forehead.</summary>
+    public float Melon { get; set; }
+    /// <summary>Half the width of a hammerhead's hammer.</summary>
+    public float Hammer { get; set; }
+    public float Sword { get; set; }
+    /// <summary>A narwhal's.</summary>
+    public float Tusk { get; set; }
+    /// <summary>The feelers around a catfish's mouth.</summary>
+    public float Barbels { get; set; }
+    /// <summary>A light on a rod in front of the mouth.</summary>
+    public float Lamp { get; set; }
+    /// <summary>1 is a gill cover, more are slits.</summary>
+    public int Gills { get; set; }
+    public float Grooves { get; set; }
+    /// <summary>How far it can blow itself up.</summary>
+    public float Puff { get; set; }
+    /// <summary>Height of the back fin, the length of its base, where that starts, and its shape: a blade at 0, a long fringe at 1.</summary>
+    public float DorsalFin { get; set; }
+    public float DorsalBase { get; set; } = 0.4f;
+    public float DorsalPlace { get; set; } = 0.35f;
+    public float DorsalFringe { get; set; }
+    public float SecondDorsal { get; set; }
+    public float AnalFin { get; set; }
+    public float BellyFins { get; set; }
+    public float Finlets { get; set; }
+    /// <summary>Half the width of a ray with its wings; no ray if 0.</summary>
+    public float Disc { get; set; }
+    public float DiscFrom { get; set; } = 0.04f;
+    /// <summary>Where a ray is widest: 0 in front, 1 at the rear; and how pointed its wings are there.</summary>
+    public float DiscPoint { get; set; } = 0.5f;
+    /// <summary>From a round disc to a manta's pointed wings.</summary>
+    public float DiscSharp { get; set; }
+    public float HeadFins { get; set; }
+    public float SideFin { get; set; }
+    public float SideFinWidth { get; set; } = 0.2f;
+    public float SideFinDroop { get; set; } = 35;
+    public float SideFinSweep { get; set; } = 45;
+    public float TailSpan { get; set; } = 0.5f;
+    public float TailFinLength { get; set; } = 0.35f;
+    public float TailFork { get; set; } = 0.5f;
+    /// <summary>How much longer the upper half of the tail fin is than the lower one.</summary>
+    public float TailLobe { get; set; }
+    /// <summary>The tail fin lies flat and beats up and down, as a whale's.</summary>
+    public bool Flukes { get; set; }
+    /// <summary>Jumps out of the water.</summary>
+    public bool Leaps { get; set; }
+    /// <summary>Thrashes about when it is out of the water.</summary>
+    public bool Flops { get; set; }
+    /// <summary>How sharp the line between belly and back is: above 0 it is drawn like a marking.</summary>
+    public float BellySharp { get; set; }
+    /// <summary>An orca's white patch behind the eye, and the pale one behind its back fin.</summary>
+    public float EyePatch { get; set; }
+    public float Saddle { get; set; }
+    /// <summary>How much of each fin has the colour of its edge.</summary>
+    public float FinTips { get; set; }
+
+    // Seals only, besides much that fish have
+    /// <summary>Props itself up on its front flippers and walks on them, like a sea lion; at 0 it wriggles along on its belly.</summary>
+    public float SealUpright { get; set; }
+    public float HeadHeight { get; set; } = 0.08f;
+    public float Whiskers { get; set; }
+    public float NoseBag { get; set; }
 
     // Movement
     /// <summary>Whatever has a trunk raises it and trumpets.</summary>

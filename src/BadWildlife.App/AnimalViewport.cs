@@ -63,11 +63,14 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
         bool first = _animal is null;
         _animal = animal;
         _upload = true;
-        if (first || (_raised != 0) != (_clip == "Roost" && animal.Anatomy.Bat || _clip == "Dangle" && animal.Individual.Dangles && animal.Anatomy.Spider)) Frame();
+        if (first || (_raised != 0) != (_clip == "Roost" && animal.Anatomy.Bat || _clip == "Dangle" && animal.Individual.Dangles && animal.Anatomy.Spider || Afloat(animal, _clip))) Frame();
         RequestNextFrameRendering();
     }
 
-    private static bool Folds(Animal animal) => animal.Anatomy.Snake || animal.Anatomy.Bat || animal.Anatomy.Spider;
+    private static bool Folds(Animal animal) => animal.Anatomy.Snake || animal.Anatomy.Bat || animal.Anatomy.Spider || animal.Anatomy.Swimmer;
+
+    /// <summary>The origin of a fish is in its middle, except when it lies on the ground.</summary>
+    private static bool Afloat(Animal animal, string? clip) => animal.Anatomy.Fish && !(clip == "Flop" && animal.Clips.Any(c => c.Name == clip));
 
     public void Frame()
     {
@@ -75,7 +78,13 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
         var clip = Folds(_animal) ? _animal.Clips.FirstOrDefault(c => c.Name == _clip) : null;
         var (min, max) = (clip is null ? _animal.Lods[0] : _animal.Lods[0].Skinned(Motion.Palette(_animal, clip, 0))).Bounds();
         // A roosting bat or a spider on its thread hangs below its origin; here it needs room above the floor.
-        _raised = clip?.Name is "Roost" or "Dangle" ? (max.Y - min.Y) * 0.25f - min.Y : 0;
+        // So does a fish, and a leaping one starts below the surface, far below the middle of its clip.
+        if (clip?.Name == "Leap") foreach (int part in new[] { 1, 2, 3 })
+        {
+            var (low, high) = _animal.Lods[0].Skinned(Motion.Palette(_animal, clip, clip.Duration * part / 4)).Bounds();
+            (min, max) = (Vector3.Min(min, low), Vector3.Max(max, high));
+        }
+        _raised = clip?.Name is "Roost" or "Dangle" || Afloat(_animal, clip?.Name) ? (max.Y - min.Y) * 0.25f - min.Y : 0;
         (min.Y, max.Y) = (min.Y + _raised, max.Y + _raised);
         float size = Vector3.Distance(min, max) + (_lod < 0 ? AnimalRenderer.Spacing(_animal) * (_animal.Lods.Count - 1) : 0);
         _target = new Vector3(0, (min.Y + max.Y) * 0.48f, (min.Z + max.Z) / 2);

@@ -59,10 +59,11 @@ public sealed class Animal
         var r = AnimalParameters.Individual(recipe);
         var anatomy = new Anatomy(r);
         var field = Flesh.Build(anatomy);
+        var closed = anatomy.Swimmer && anatomy.Jawed ? FishFlesh.Build(anatomy, closed: true) : null;
         var coat = new Coat(anatomy);
         int bones = anatomy.Bones.Count, parts = Enum.GetValues<Part>().Length;
 
-        var (skin, faces) = Polygonizer.Build(field, anatomy.Snake ? Math.Clamp(r.HeadSize / 8.5f, 0.006f, Cell) : Cell); // a snake has a tiny head for its length
+        var (skin, faces) = Polygonizer.Build(field, anatomy.Snake ? Math.Clamp(r.HeadSize / 8.5f, 0.006f, Cell) : anatomy.Swimmer ? Math.Clamp(MathF.Min(r.ChestDepth, r.ChestWidth) / 24, 0.006f, Cell) : Cell); // a snake has a tiny head for its length
         var simplifier = Prepare();
 
         // The fine mesh with its colours, bone shares and the outlines of its markings, ready to be reduced.
@@ -79,7 +80,8 @@ public sealed class Animal
                 field.Describe(vertices[i], weights.AsSpan(i * bones, bones), part);
                 colors[i] = coat.Pattern(vertices[i], field.Normal(vertices[i]), part, inside: false); // markings keep their outline by themselves
             });
-            return new Simplifier(vertices, triangles, colors, Diffuse(weights, bones, triangles, vertices.Count), bones, marks, anatomy.Snake ? Care : null);
+            return new Simplifier(vertices, triangles, colors, Diffuse(weights, bones, triangles, vertices.Count), bones, marks, anatomy.Snake ? Care : anatomy.Swimmer ? Face : null);
+            float Face(Vector3 p) => anatomy.Ray ? 1 : 1 + 4 * Coat.Smooth(Anatomy.SwimZ(anatomy.HeadU * 1.2f), Anatomy.SwimZ(anatomy.HeadU * 0.7f), p.Z);
             float Care(Vector3 p) => p.Z > anatomy.CoilJoints[0].Z - r.HeadSize * 0.5f ? 12 * MathF.Max(1, 0.08f / r.HeadSize) : 1; // its head is small, but it is what everyone looks at
         }
 
@@ -98,7 +100,7 @@ public sealed class Animal
             Features features;
             // A bird is a plain egg with elaborate extras, so those get more of the triangles.
             int full = anatomy.Bird ? 650 : 1000;
-            float extras = anatomy.Bird ? 0.66f : anatomy.Reptile ? 0.58f : r.Winged ? 0.55f : anatomy.Bat ? 0.58f : anatomy.Spider ? 0.80f : 0.42f;
+            float extras = anatomy.Bird ? 0.66f : anatomy.Reptile ? 0.58f : r.Winged ? 0.55f : anatomy.Bat ? 0.58f : anatomy.Spider ? 0.80f : anatomy.Ray ? 0.72f : anatomy.Swimmer ? 0.56f : 0.42f;
             int detail = budget >= full ? 3 : budget >= full * 0.42f ? 2 : budget >= full * 0.18f ? 1 : 0;
             int trim = 0;
             int room = anatomy.Spider ? budget - furBudget : budget; // a spider's hair and legs would leave nothing for its body
@@ -118,7 +120,7 @@ public sealed class Animal
             // Some extreme shapes cannot shrink that far; then the fur gives way.
             int excess = builder.TriangleCount + simplifier.TriangleCount * 2 + speckles * 2 + furBudget - budget;
             if (excess > 0 && furBudget > 0) furBudget = fur.Plan((int)(MathF.Max(0, furBudget - excess) / r.FurShare));
-            AddBody(builder, anatomy, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null);
+            AddBody(builder, anatomy, body, field, coat, bones, parts, features.Opposite, furBudget > 0 ? fur : null, closed);
             if (furBudget > 0) features.GrowOnLegs(fur);
             Speckles.Scatter(builder, anatomy, speckles, meshes.Count == 0 ? 0.026f : 0.036f, coat.Speckle);
             if (furBudget > 0) fur.AddTail(features.TailWeights);
@@ -159,9 +161,9 @@ public sealed class Animal
         return weights;
     }
 
-    private static void AddBody(MeshBuilder builder, Anatomy anatomy, (Vector3[] Positions, float[] Weights, int[] Triangles, byte[] Marks) body, Field field, Coat coat, int bones, int parts, Func<int, int> opposite, Fur? fur)
+    private static void AddBody(MeshBuilder builder, Anatomy anatomy, (Vector3[] Positions, float[] Weights, int[] Triangles, byte[] Marks) body, Field field, Coat coat, int bones, int parts, Func<int, int> opposite, Fur? fur, Field? closed)
     {
-        int count = body.Positions.Length, first = builder.Mark.Points, hips = anatomy["Hips"], keel = anatomy.Find("Keel"), hood = anatomy.Find("Hood1L");
+        int count = body.Positions.Length, first = builder.Mark.Points, hips = anatomy["Hips"], keel = anatomy.Find("Keel"), hood = anatomy.Find("Hood1L"), puff = anatomy.Find("PuffUp");
         var left = new int[count];
         var right = new int[count];
         // The same points once more, for the triangles inside a marking: two colours can then meet at an edge without blending.
@@ -187,10 +189,18 @@ public sealed class Animal
                     bone[hood + h * 2] = bone[from] * anatomy.HoodShare(p);
                     bone[from] -= bone[hood + h * 2];
                 }
+            // The corner of a mouth must not show while it is shut.
+            var n = closed is not null && MathF.Abs(closed.Distance(p)) < 0.004f ? closed.Normal(p) : field.Normal(p);
+            if (puff >= 0)
+            {
+                // Each part of the skin goes with the bones it faces.
+                float share = anatomy.PuffShare(Anatomy.SwimU(p.Z));
+                foreach (ref float b in bone) b *= 1 - share * (1 - n.Z * n.Z);
+                anatomy.Puffed(bone, rim ? n with { X = 0 } : n, share * (1 - n.Z * n.Z));
+            }
             var (joints, weights) = Strongest(bone);
-            var n = field.Normal(p);
             field.Describe(p, unused, part);
-            float shade = coat.Mottle(p) * Shade(field, p, n);
+            float shade = coat.Mottle(p) * Shade(closed ?? field, p, n);
             float wool = part[(int)Part.Wool];
             if (wool > 0.3f) shade *= 1 - 0.45f * wool * Coat.Smooth(0.15f, 0.6f, field.Crease(p));
             var color = coat.Pattern(p, n, part) * shade;

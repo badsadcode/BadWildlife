@@ -23,6 +23,7 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
         if (a.Reptile) { BuildReptile(); return; }
         if (a.Bat) { BuildBat(); return; }
         if (a.Spider) { BuildSpider(); return; }
+        if (a.Swimmer) { BuildSwimmer(); return; }
         if (a.Tails[0].Central) Tail(a.Tails[0]);
         if (_r.SpikeSize > 0.01f) Spikes();
         if (_r.Sail > 0.01f) Sail();
@@ -141,6 +142,12 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
             var on = Surface(bump, look);
             return (on, Vector3.Normalize(field.Normal(on) * 0.4f + look));
         }
+        if (a.Swimmer)
+        {
+            var (from, look) = a.SwimEye;
+            var on = Surface(from, look);
+            return (on, Vector3.Normalize(field.Normal(on) + look * 0.4f));
+        }
         var direction = Vector3.Normalize(new Vector3(1.0f - 0.40f * _r.EyesForward, 0, 0) + a.HeadForward * (0.50f + 0.45f * _r.EyesForward) + a.HeadUp * 0.30f);
         var at = Surface(a.Skull + a.HeadForward * _r.HeadSize * 0.1f, direction);
         return (at, Vector3.Normalize(field.Normal(at) + direction * 0.3f));
@@ -150,29 +157,30 @@ internal sealed partial class Features(Anatomy a, Field field, Coat coat, MeshBu
     {
         var (at, normal) = EyePlace();
         float size = _r.EyeSize;
+        var (bone, share) = a.Swimmer && _r.Puff > 0.02f ? SkinShare(at, normal) : (_head, Whole);
         var right = Vector3.Normalize(Vector3.Cross(a.HeadUp, normal));
         var up = Vector3.Cross(normal, right);
-        var rings = new List<Ring> { new(at - normal * size * 0.35f, right * size, up * size, _head, Whole) };
-        if (detail >= 3) rings.Add(new(at + normal * size * 0.28f, right * size * 0.72f, up * size * 0.72f, _head, Whole));
-        if (a.Bird && detail < 3) rings[0] = new(at + normal * size * 0.25f, right * size * 1.1f, up * size * 1.1f, _head, Whole); // clear of a head with few corners
+        var rings = new List<Ring> { new(at - normal * size * 0.35f, right * size, up * size, bone, share) };
+        if (detail >= 3) rings.Add(new(at + normal * size * 0.28f, right * size * 0.72f, up * size * 0.72f, bone, share));
+        if (a.Bird && detail < 3) rings[0] = new(at + normal * size * 0.25f, right * size * 1.1f, up * size * 1.1f, bone, share); // clear of a head with few corners
         var rim = coat.Eye * 0.25f;
         if (_r.CatFace > 0.3f) // dark lids, drawn out to the nose and the temple
         {
             var slant = Vector3.Normalize(right + up * 0.30f);
-            rings[0] = new(at + normal * size * (detail >= 3 ? -0.10f : 0.35f), slant * size * 1.45f, Vector3.Cross(normal, slant) * size * 1.02f, _head, Whole);
+            rings[0] = new(at + normal * size * (detail >= 3 ? -0.10f : 0.35f), slant * size * 1.45f, Vector3.Cross(normal, slant) * size * 1.02f, bone, share);
             rim = detail >= 3 ? new Vector3(0.012f) : coat.Eye;
         }
-        Tube(rings, detail switch { 3 => 8, 2 => 5, _ => 3 }, (s, _) => s == 0 ? rim : coat.Eye, at + normal * size * ((_r.CatFace > 0.3f || a.Bird) && detail < 3 ? 0.75f : 0.55f), new Vector3(0.004f), _head, Whole);
+        Tube(rings, detail switch { 3 => 8, 2 => 5, _ => 3 }, (s, _) => s == 0 ? rim : coat.Eye, at + normal * size * ((_r.CatFace > 0.3f || a.Bird) && detail < 3 ? 0.75f : 0.55f), new Vector3(0.004f), bone, share);
         if (detail < 3) return;
         if (coat.Eye.X + coat.Eye.Y + coat.Eye.Z > 0.12f)
         {
             float wide = 0.42f * (1 - 0.6f * MathF.Max(0, _r.Pupil)), tall = 0.42f * (1 - 0.6f * MathF.Max(0, -_r.Pupil));
-            Tube([new(at + normal * size * 0.43f, right * size * wide, up * size * tall, _head, Whole)], 6, (_, _) => new Vector3(0.004f), at + normal * size * 0.60f, new Vector3(0.004f), _head, Whole);
+            Tube([new(at + normal * size * 0.43f, right * size * wide, up * size * tall, bone, share)], 6, (_, _) => new Vector3(0.004f), at + normal * size * 0.60f, new Vector3(0.004f), bone, share);
         }
         // A fixed glint: tiny, but it is what makes the animal look awake.
         var glint = at + normal * size * 0.60f + up * size * 0.36f + right * size * 0.2f;
-        var shine = new List<Ring> { new(glint - normal * size * 0.25f, right * size * 0.24f, up * size * 0.24f, _head, Whole) };
-        Tube(shine, 3, (_, _) => Vector3.One, glint, Vector3.One, _head, Whole);
+        var shine = new List<Ring> { new(glint - normal * size * 0.25f, right * size * 0.24f, up * size * 0.24f, bone, share) };
+        Tube(shine, 3, (_, _) => Vector3.One, glint, Vector3.One, bone, share);
     }
 
     private void Nose()
