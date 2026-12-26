@@ -3,7 +3,7 @@ using System.Numerics;
 namespace BadWildlife.Core;
 
 /// <summary>
-/// Pale feather tips scattered over a bird. Each is a small kite of two triangles lying on a face of the finished mesh,
+/// Pale feather tips scattered over a bird, or coloured scales on a turtle's skin. Each is a small kite of two triangles lying on a face of the finished mesh,
 /// which keeps it sharp, lets it cross from body to wing, and costs less than cutting dots into the body.
 /// </summary>
 internal static class Speckles
@@ -11,13 +11,14 @@ internal static class Speckles
     private const float Lift = 0.005f;
     private const int Tries = 10;
 
-    public static int Plan(AnimalRecipe r, int budget) => r.Body == BodyKind.Bird ? (int)(r.Speckles * MathF.Min(110, budget * 0.085f)) : 0;
+    public static int Plan(AnimalRecipe r, int budget) => r.Body == BodyKind.Bird ? (int)(r.Speckles * MathF.Min(110, budget * 0.085f)) : r.Body == BodyKind.Reptile && r.Shell > 0.02f ? (int)(r.Speckles * MathF.Min(60, budget * 0.030f)) : 0;
 
     public static void Scatter(MeshBuilder mesh, Anatomy a, int count, float size, Vector3 color)
     {
         if (count == 0) return;
-        int[] left = [a["WingL"], a.Find("HandL")], right = [a["WingR"], a.Find("HandR")];
-        int[] plain = [a["Hips"], a.Find("Keel"), a["Neck"], a["Neck2"]];
+        int[] left = a.Turtle ? [] : [a["WingL"], a.Find("HandL")], right = a.Turtle ? [] : [a["WingR"], a.Find("HandR")];
+        int[] plain = a.Turtle ? [.. a.Legs.SelectMany(l => new[] { l.Upper, l.Lower, l.Shank }), .. Enumerable.Range(0, a.NeckBones).Select(i => a[a.NeckBone(i)]), a["Head"]] : [a["Hips"], a.Find("Keel"), a["Neck"], a["Neck2"]];
+        if (a.Turtle) size *= 0.75f;
         var faces = new List<(int A, int B, int C, float Sum)>();
         var wings = new List<(Vector3 A, Vector3 B, Vector3 C)>();
         float total = 0;
@@ -28,6 +29,7 @@ internal static class Speckles
             var cross = Vector3.Cross(q.Position - p.Position, s.Position - p.Position);
             float area = cross.Length() / 2;
             if (area < size * size * 0.6f) continue;
+            if (a.Turtle && Hidden((p.Position + q.Position + s.Position) / 3)) continue;
             int bone = Main(p);
             bool wing = left.Contains(bone) || right.Contains(bone);
             if (wing) wings.Add((p.Position, q.Position, s.Position));
@@ -64,6 +66,8 @@ internal static class Speckles
             taken.Add(best.At);
             Kite(best.Face, best.At, size * best.Fit);
         }
+
+        bool Hidden(Vector3 at) => new Vector2(at.X / a.ShellSize.Wide, at.Z / a.ShellSize.Long).Length() < 0.80f;
 
         void Kite(int face, Vector3 center, float half)
         {

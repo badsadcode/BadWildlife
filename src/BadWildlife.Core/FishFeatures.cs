@@ -21,6 +21,7 @@ internal sealed partial class Features
                 MiddleFin(MathF.Max(0.5f, 0.94f - along / 2), along, _r.AnalFin, _r.DorsalFringe, -1);
             }
             if (_r.SeaBeak > 0.02f && detail >= 1) Hook();
+            if (_r.Snorkel > 0.02f && detail >= 1) PigNose();
             if (_r.Finlets > 0.02f && detail >= 2) Finlets();
             if (!_r.Flukes && _r.TailSpan > 0.04f) TailFin();
             if (a.Ray) Whip();

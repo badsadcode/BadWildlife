@@ -71,28 +71,40 @@ public sealed class Coat
     /// <summary>Patches are the only marking that differs between left and right.</summary>
     public bool Lopsided => _r.Patches > 0.01f && !Striped && !Netted && !Spotted && !Scaled || _a.Snake && _r.Zigzag > 0.01f;
     /// <summary>Whether the marking is too fine for the farthest level of detail.</summary>
-    public bool Fine => Striped || Netted || Spotted || Scaled;
+    public bool Fine => Lined || Striped || Netted || Spotted || Scaled;
     /// <summary>A few big spots look like dirt, so the farthest level has none.</summary>
     private bool Spotted => _spread == 1 && _r.Spots > 0.01f && !Striped && !Netted;
     private bool Striped => _r.Stripes > 0.01f;
     private bool Scaled => _a.Snake && (_r.Diamonds > 0.01f || _r.Zigzag > 0.01f || _r.Lines > 0.01f || _r.HoodMark > 0.01f && _r.Hood > 0.02f);
     /// <summary>Whether markings have a border in a third colour, see <see cref="Edge"/>.</summary>
     public bool Edged => _a.Snake && _r.MarkEdge > 0.01f && _r.Zigzag <= 0.01f && (_r.Diamonds > 0.01f || _r.Lines > 0.01f || Striped) || _a.Fish && _r.MarkEdge > 0.01f && Striped && _r.BellySharp <= 0.01f;
+    /// <summary>A turtle's lines along head and neck.</summary>
+    private bool Lined => _a.Turtle && _r.Lines > 0.01f;
     private bool Netted => _r.Net > 0.01f;
     private bool Finned => _a.Swimmer && (_r.Lines > 0.01f || _r.EyePatch > 0.01f || _r.BellySharp > 0.01f);
     private bool Barred => _a.Frog && (_r.LegBars > 0.01f || _r.EyeMask > 0.01f);
     private bool Blotched => _a.Spider && (_r.Leaf > 0.01f || _r.BackLine > 0.01f || _r.Hourglass > 0.01f);
     /// <summary>Whether the coat has a marking with a sharp outline, see <see cref="Mark"/>.</summary>
-    public bool Marked => Scaled || Striped || Netted || Spotted || Barred || Blotched || Finned || _r.Patches > 0.01f || _r.Belt > 0.01f;
+    public bool Marked => Lined || Scaled || Striped || Netted || Spotted || Barred || Blotched || Finned || _r.Patches > 0.01f || _r.Belt > 0.01f;
 
     /// <summary>Above 0 inside a stripe, patch or line of the net, below 0 outside, and 0 on its outline.</summary>
     public float Mark(Vector3 p, ReadOnlySpan<float> parts, bool right = false)
     {
         float head = parts[(int)Part.Head] + parts[(int)Part.Muzzle];
         if (_a.Swimmer) return SwimMark(p, parts, right).Mark;
+        if (Lined) return LineMark(p, parts, head);
         if (!Barred && !Blotched) return Common(p, parts, head, right);
         float own = Blotched ? SpiderMark(p) - 2 * (1 - parts[(int)Part.Torso]) : FrogMark(p, parts, head);
         return Striped || Netted || Spotted || _r.Patches > 0.01f ? MathF.Max(own, Common(p, parts, head, right)) : own;
+    }
+
+    private float LineMark(Vector3 p, ReadOnlySpan<float> parts, float head)
+    {
+        float neck = parts[(int)Part.Neck], along = Math.Clamp((p.Z - _a[_a["Neck"]].Z) / MathF.Max(0.01f, _a[_a["Head"]].Z - _a[_a["Neck"]].Z), 0, 1);
+        var q = Vector3.Lerp(p - _a.NeckAt(along), p - _a.Skull, Smooth(0.35f, 0.65f, head / MathF.Max(0.01f, head + neck)));
+        var up = Vector3.Normalize(Vector3.Lerp(-_throat, _a.HeadUp, head));
+        float around = MathF.Atan2(p.X, Vector3.Dot(q, up)) / MathF.PI; // 0 on top, 1 below
+        return MathF.Cos(MathF.Tau * (around * (_spread > 1 ? 2 : 3.5f) + 0.10f * Noise(p * 5))) - 1.25f + 1.6f * _r.Lines - 3 * Smooth(0.6f, 0.2f, head + neck);
     }
 
     /// <summary>Bars that line up across thigh and shin when the leg is folded, and a wedge behind the eye.</summary>
@@ -407,6 +419,8 @@ public sealed class Coat
     }
 
     public Vector3 Plain => _coat * _tint;
+    /// <summary>Soft noise around 0.</summary>
+    internal float Cloud(Vector3 p) => Noise(p);
     public Vector3 Belly => _belly * _tint;
     public Vector3 Mouth => Geo.Color(_r.MouthColor);
     public Vector3 Tongue => Geo.Color(_r.TongueColor);
@@ -433,7 +447,7 @@ public sealed class Coat
             c = Vector3.Lerp(c, Horn, head * Smooth(from - 0.004f, from + 0.004f, Vector3.Dot(p - _a.Skull, _a.HeadForward)));
             if (Vector3.Dot(p - _a.Skull, _a.HeadForward) > from) mark = edge = false;
         }
-        if (mark) c = Striped || Spotted || Netted || Scaled || _a.Frog ? _stripe : _patch;
+        if (mark) c = Lined || Striped || Spotted || Netted || Scaled || _a.Frog ? _stripe : _patch;
         else if (edge) c = _edge;
         if (_r.BellyHeight > 0) c = Vector3.Lerp(c, _belly, Smooth(line + 0.12f, line - 0.08f, height));
         if (_r.TailTip > 0) c = Vector3.Lerp(c, _tailTip, Smooth(1 - _r.TailTip - 0.06f, 1 - _r.TailTip + 0.06f, (_a.TailRoot.Z - p.Z) / _r.TailLength) * parts[(int)Part.Torso]);

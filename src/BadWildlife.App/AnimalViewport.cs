@@ -70,7 +70,7 @@ public sealed class AnimalViewport : OpenGlControlBase, ICustomHitTest
     private static bool Folds(Animal animal) => animal.Anatomy.Snake || animal.Anatomy.Bat || animal.Anatomy.Spider || animal.Anatomy.Swimmer;
 
     /// <summary>The origin of a fish is in its middle, except when it lies on the ground.</summary>
-    private static bool Afloat(Animal animal, string? clip) => animal.Anatomy.Fish && !(clip == "Flop" && animal.Clips.Any(c => c.Name == clip));
+    private static bool Afloat(Animal animal, string? clip) => animal.Anatomy.Fish && !(clip is "Flop" or "Crawl" && animal.Clips.Any(c => c.Name == clip));
 
     public void Frame()
     {

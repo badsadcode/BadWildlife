@@ -11,14 +11,14 @@ namespace BadWildlife.App;
 public sealed class ParameterPanel : StackPanel
 {
     private const string LockIcon = "M4 6V4a4 4 0 0 1 8 0v2h1v9H3V6h1zm2 0h4V4a2 2 0 0 0-4 0v2z";
-    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Reptile", "Snake", "Frog", "Spider", "Fish", "Fins", "Sea reptile", "Seal", "Dinosaur", "Head", "Colours"];
+    private static readonly string[] OpenGroups = ["Animal", "Body", "Bird", "Reptile", "Snake", "Frog", "Spider", "Fish", "Fins", "Sea reptile", "Shell", "Seal", "Dinosaur", "Head", "Colours"];
 
     private readonly List<Action<AnimalRecipe>> _refresh = [];
     private bool _updating;
 
     public void Bind(EditorSession session)
     {
-        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group).OrderBy(g => g.Key switch { "Animal" => 0, "Body" => 1, "Reptile" or "Snake" or "Frog" or "Spider" or "Fish" or "Fins" or "Sea reptile" or "Seal" or "Dinosaur" => 2, _ => 3 }))
+        foreach (var group in AnimalParameters.All.GroupBy(p => p.Group).OrderBy(g => g.Key switch { "Animal" => 0, "Body" => 1, "Reptile" or "Snake" or "Frog" or "Spider" or "Fish" or "Fins" or "Sea reptile" or "Shell" or "Seal" or "Dinosaur" => 2, _ => 3 }))
         {
             var rows = new StackPanel();
             if (group.Key == "Animal") { rows.Children.Add(SeedRow(session)); rows.Children.Add(AttackRow(session)); }
@@ -187,7 +187,8 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Spots", r => r.StripeColor, (r, c) => r.StripeColor = c, [seal]);
         yield return Row("Markings", r => r.StripeColor, (r, c) => r.StripeColor = c, [snake]);
         yield return Row("Marking's edge", r => r.EdgeColor, (r, c) => r.EdgeColor = c, [snake, fish]);
-        yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [reptile, frog]);
+        yield return Row("Spikes, thorns, shell", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [reptile]);
+        yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [frog]);
         yield return Row("Plates, sail, armour", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [dino]);
         yield return Row("Spikes, thorns", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [snake, fish]);
         yield return Row("Mouth", r => r.MouthColor, (r, c) => r.MouthColor = c, [reptile, frog, dino]);
@@ -208,6 +209,8 @@ public sealed class ParameterPanel : StackPanel
         yield return Row("Fins", r => r.WingsColor, (r, c) => r.WingsColor = c, [fish]);
         yield return Row("Fin tips", r => r.WingsTipColor, (r, c) => r.WingsTipColor = c, [fish]);
         yield return Row("Shell", r => r.SpikeColor, (r, c) => r.SpikeColor = c, [fish]);
+        yield return Row("Shell's markings", r => r.ShellMarkColor, (r, c) => r.ShellMarkColor = c, [reptile]);
+        yield return Row("Cheek patch", r => r.CheekColor, (r, c) => r.CheekColor = c, [reptile]);
         yield return Row("Flippers", r => r.WingsColor, (r, c) => r.WingsColor = c, [seal]);
         yield return Row("Flipper tips", r => r.WingsTipColor, (r, c) => r.WingsTipColor = c, [seal]);
         yield return Row("Hooves", r => r.FootColor, (r, c) => r.FootColor = c, [beast]);

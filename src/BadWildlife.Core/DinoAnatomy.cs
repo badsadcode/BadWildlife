@@ -11,7 +11,7 @@ public sealed partial class Anatomy
     public bool Dino => Recipe.Body == BodyKind.Dinosaur;
 
     /// <summary>Joints between chest and head: a bull neck needs two, a brachiosaur six.</summary>
-    public int NeckBones => !Dino || Recipe.NeckLength < 0.72f ? 2 : Recipe.NeckLength < 1.15f ? 4 : 6;
+    public int NeckBones => Turtle ? Recipe.NeckLength < 0.42f ? 2 : 4 : !Dino || Recipe.NeckLength < 0.72f ? 2 : Recipe.NeckLength < 1.15f ? 4 : 6;
     public string NeckBone(int i) => i == 0 ? "Neck" : $"Neck{i + 1}";
 
     /// <summary>The bones of one arm of an animal that walks on two legs: ArmUpper, ArmLower, Hand. Those of a four-legged one are legs.</summary>
@@ -54,6 +54,7 @@ public sealed partial class Anatomy
     /// <summary>A point along the middle of the neck, from the chest at 0 to the head's joint at 1.</summary>
     internal Vector3 NeckAt(float t)
     {
+        if (Turtle) return TurtleNeck(t);
         float at = Math.Clamp(t, 0, 1) * NeckSteps;
         int low = Math.Min((int)at, NeckSteps - 1);
         return Vector3.Lerp(_neck[low], _neck[low + 1], at - low);

@@ -8,13 +8,14 @@ public static class SpeciesGroups
 
     /// <summary>Every preset is in exactly one group; within it they keep the order of <see cref="Species.All"/>.</summary>
     public static IReadOnlyList<(string Name, IReadOnlyList<AnimalRecipe> Presets)> All { get; } =
-        [.. new[] { "Woods", "Farm", "Savanna", "Birds", "Reptiles", "SNEKS™", "Frogs", "Bats", "SPUDERS", "Fish", "Whales & seals", "Sea reptiles", "Dinosaurs" }
+        [.. new[] { "Woods", "Farm", "Savanna", "Birds", "Reptiles", "Turtles", "SNEKS™", "Frogs", "Bats", "SPUDERS", "Fish", "Whales & seals", "Sea reptiles", "Dinosaurs" }
             .Select(name => (name, (IReadOnlyList<AnimalRecipe>)[.. Species.All.Where(s => Of(s) == name)]))];
 
     /// <summary>The group an animal belongs to, also when its recipe was changed beyond recognition.</summary>
     public static string Of(AnimalRecipe r) => r.Body switch
     {
         BodyKind.Bird => "Birds",
+        BodyKind.Reptile or BodyKind.Fish when r.Shell > 0.02f => "Turtles",
         BodyKind.Reptile => "Reptiles",
         BodyKind.Snake => "SNEKS™",
         BodyKind.Frog => "Frogs",

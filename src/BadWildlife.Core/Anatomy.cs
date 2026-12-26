@@ -97,11 +97,11 @@ public sealed partial class Anatomy
 
         float neckAngle = Radians(r.NeckAngle), headAngle = Radians(r.HeadAngle);
         var neckDirection = new Vector3(0, MathF.Sin(neckAngle), MathF.Cos(neckAngle));
-        var neckBase = Dino ? NeckAt(0) : Bird ? trunk + ahead * r.BodyLength * 0.34f + above * r.ChestDepth * 0.14f : Snake ? ChestMiddle : Reptile ? ChestMiddle + new Vector3(0, r.ChestDepth * 0.06f, r.ChestDepth * 0.30f) : new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
+        var neckBase = Dino || Turtle ? NeckAt(0) : Bird ? trunk + ahead * r.BodyLength * 0.34f + above * r.ChestDepth * 0.14f : Snake ? ChestMiddle : Reptile ? ChestMiddle + new Vector3(0, r.ChestDepth * 0.06f, r.ChestDepth * 0.30f) : new Vector3(0, 1 - r.ChestDepth * 0.30f, ShoulderZ + 0.05f);
         int neck = Add("Neck", chest, neckBase);
-        int neck2 = Add("Neck2", neck, Snake ? SnakeAt(ShoulderZ + r.NeckLength * 0.5f) : Dino ? NeckAt(1f / NeckBones) : neckBase + neckDirection * r.NeckLength * 0.52f - new Vector3(0, neckDirection.Z, -neckDirection.Y) * r.NeckDip);
+        int neck2 = Add("Neck2", neck, Snake ? SnakeAt(ShoulderZ + r.NeckLength * 0.5f) : Dino || Turtle ? NeckAt(1f / NeckBones) : neckBase + neckDirection * r.NeckLength * 0.52f - new Vector3(0, neckDirection.Z, -neckDirection.Y) * r.NeckDip);
         for (int i = 2; i < NeckBones; i++) neck2 = Add(NeckBone(i), neck2, NeckAt(i / (float)NeckBones));
-        var headJoint = Snake ? SnakePoint(0) : Dino ? NeckAt(1) : neckBase + neckDirection * r.NeckLength;
+        var headJoint = Snake ? SnakePoint(0) : Dino || Turtle ? NeckAt(1) : neckBase + neckDirection * r.NeckLength;
         int head = Add("Head", neck2, headJoint);
         HeadForward = new Vector3(0, -MathF.Sin(headAngle), MathF.Cos(headAngle));
         HeadUp = new Vector3(0, MathF.Cos(headAngle), MathF.Sin(headAngle));
@@ -116,7 +116,7 @@ public sealed partial class Anatomy
         {
             Add("Jaw", head, HeadPoint(0, Mouth.Height, Mouth.Hinge));
             if (Snake && r.Fangs > 0.005f) Add("Fangs", head, HeadPoint(0, Mouth.Height, FangsAhead));
-            Add("TongueTip", Add("Tongue", head, HeadPoint(0, Mouth.Height, r.HeadSize * 0.25f)), HeadPoint(0, Mouth.Height, r.HeadSize * 0.45f + r.MuzzleLength * 0.45f));
+            Add("TongueTip", Add("Tongue", Lure ? this["Jaw"] : head, HeadPoint(0, Mouth.Height, r.HeadSize * 0.25f)), HeadPoint(0, Mouth.Height, r.HeadSize * 0.45f + r.MuzzleLength * 0.45f));
             for (int i = 0; i < FrillRibs && r.Frill > 0.02f; i++)
                 for (int side = 1; side >= -1; side -= 2) Add(Side($"Frill{i + 1}", side), head, Flip(FrillRib(i).At, side));
         }
@@ -128,7 +128,7 @@ public sealed partial class Anatomy
 
         float droop = Radians(r.TailAngle);
         TailDirection = new Vector3(0, -MathF.Sin(droop), -MathF.Cos(droop));
-        TailRoot = Bird ? trunk - ahead * r.BodyLength * 0.46f + above * r.ChestDepth * 0.10f : Snake ? HipMiddle : Reptile ? HipMiddle - Vector3.UnitZ * r.WaistDepth * 0.2f : new Vector3(0, r.HipHeight - r.WaistDepth * 0.27f, HipZ - r.WaistDepth * 0.38f);
+        TailRoot = Bird ? trunk - ahead * r.BodyLength * 0.46f + above * r.ChestDepth * 0.10f : Snake ? HipMiddle : Turtle ? TurtleTailRoot : Reptile ? HipMiddle - Vector3.UnitZ * r.WaistDepth * 0.2f : new Vector3(0, r.HipHeight - r.WaistDepth * 0.27f, HipZ - r.WaistDepth * 0.38f);
         if (Reptile) _tail = Snake ? SnakeTail() : ReptileTail(r);
         // A tail with something heavy at its end is carried clear of the ground.
         float end = MathF.Max(MathF.Max(r.TailClub * 1.8f, r.TailSpikes * 0.6f), r.TailFin * 0.9f);

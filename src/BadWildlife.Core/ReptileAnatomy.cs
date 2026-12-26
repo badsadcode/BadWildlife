@@ -42,6 +42,7 @@ public sealed partial class Anatomy
         if (Snake) { (ChestMiddle, HipMiddle) = (SnakeAt(ShoulderZ), SnakeAt(HipZ)); return; }
         if (Frog) { PlaceFrog(r); return; }
         if (Dino) { PlaceDino(r); return; }
+        if (Turtle) { PlaceTurtle(r); return; }
         ChestMiddle = new(0, r.BellyClear + r.ChestDepth / 2, ShoulderZ);
         HipMiddle = new(0, r.BellyClear + r.WaistDepth / 2, HipZ);
     }
@@ -89,6 +90,7 @@ public sealed partial class Anatomy
         float fs = r.FootSize;
         foreach (int side in new[] { 1, -1 })
         {
+            if (Turtle) { TurtleLimbs(side, hips, chest, Limb); continue; }
             Limb("Front", chest, ChestMiddle + new Vector3(r.ChestWidth * 0.36f, -r.ChestDepth * 0.12f, -0.01f), r.LegLength * 0.92f, 0.03f, new(0.6f, 0.55f, -0.55f), 0.45f);
             Limb("Hind", hips, HipMiddle + new Vector3(r.HipWidth * 0.34f, -r.WaistDepth * 0.08f, 0), r.LegLength, 0.06f, new(0.6f, 0.55f, 0.60f), 0.75f);
 

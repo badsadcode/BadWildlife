@@ -47,6 +47,26 @@ public static partial class Motion
         float Turned(float at, float share) => 0.38f * w * amount * share * MathF.Cos((at - 0.06f) * MathF.Tau);
     }
 
+    /// <summary>A turtle of the sea on its way up the beach: both front flippers reach ahead, the whole weight is dragged a little further, and then it needs a breather. Here the origin is on the ground.</summary>
+    private static Clip HaulOut(Anatomy a, AnimalMesh body)
+    {
+        float size = SwimSize(a), step = 0.24f * size, duration = Math.Clamp(1.9f * MathF.Pow(size, 0.3f), 1.0f, 3.2f);
+        return Sample(a, "Crawl", duration, step / duration, t =>
+        {
+            var s = Drift(a);
+            float reach = Hold(t, 0.06f, 0.40f, 0.16f), push = Ease((t - 0.40f) / 0.42f), pull = Hold(t, 0.38f, 0.86f, 0.18f);
+            // From where the flippers are planted ahead to where they let go behind, and back through the air.
+            float swept = -0.75f * Ease(t / 0.34f) + 1.35f * push - 0.60f * Ease((t - 0.84f) / 0.16f);
+            s.At = new(0, 0, step / a.Recipe.Size * (push - t));
+            s.Pitch = 0.09f * pull + 0.02f * reach;
+            if (a.Necked) Crane(a, s, 0, 0.16f + 0.16f * pull - 0.10f * reach);
+            s.Jaw = 0.10f * Hold(t, 0.80f, 0.98f, 0.08f);
+            s.Fins = (_, bone) => (bone == 0 ? 0.34f * reach - 0.02f * pull : 0.10f * reach - 0.05f * pull, bone == 0 ? swept : 0.12f * swept);
+            s.Hind = (_, bone) => (0.05f, bone == 0 ? 0.55f * swept : 0);
+            return Grounded(a, body, s, 0);
+        });
+    }
+
     private static bool SeaRoars(AnimalRecipe r) => r.HindFin > 0.02f && r.Teeth > 0.01f && r.MouthSize > 0.05f;
 
     /// <summary>Rears back, opens its mouth as far as it goes, and shakes the water. Sounds travel well down there.</summary>

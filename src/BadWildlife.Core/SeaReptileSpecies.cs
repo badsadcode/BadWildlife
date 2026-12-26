@@ -59,6 +59,14 @@ internal static class SeaReptileSpecies
             (r.CoatColor, r.BackColor, r.BellyColor, r.SpikeColor, r.HornColor, r.WingsColor, r.WingsTipColor) = ("#6E6A58", "#4C4A3E", "#D6CCAE", "#5C5140", "#8E8066", "#5E5B4C", "#403E34");
         }),
         Turtle("Sea turtle", 1.1f, _ => { }),
+        Turtle("Pig-nosed turtle", 0.55f, r =>
+        {
+            // Lives in rivers, but was handed flippers all the same.
+            (r.ChestDepth, r.ChestWidth, r.HeadSize, r.SeaHeadHeight, r.SeaNeck, r.SeaBeak, r.NosePoint, r.Snorkel) = (0.42f, 0.90f, 0.30f, 0.21f, 0.22f, 0, 0.60f, 0.055f);
+            (r.SideFin, r.SideFinWidth, r.HindFin, r.HindFinWidth, r.SideFinSweep, r.ShellPlates, r.EyeSize, r.Attack) = (0.66f, 0.26f, 0.42f, 0.30f, 22, 0, 0.032f, AttackKind.Bite);
+            Skin(r, "#7E8A84", "#5C6A66", "#EDE9DC", "#66746F", "#4E5B57");
+            (r.SpikeColor, r.HornColor, r.StripeColor, r.MuzzleColor, r.NoseColor) = ("#5E6A62", "#8A958C", "#5C6A66", "#8E9A92", "#4A5450");
+        }),
     ];
 
     public static readonly Dictionary<string, (string Name, Action<AnimalRecipe> Change)[]> Varieties = new()
@@ -119,12 +127,20 @@ internal static class SeaReptileSpecies
             ("Slate", r => { Skin(r, "#5A666C", "#3C464C", "#C8CCC0", "#4C585E", "#333C42"); r.SpikeColor = "#454E52"; }),
             ("Plated", r => { Skin(r, "#77704C", "#524C34", "#DED2A6", "#645E40", "#46422E"); (r.SpikeColor, r.ShellPlates) = ("#70542E", 1); }),
         ],
+        ["Pig-nosed turtle"] =
+        [
+            ("River", _ => { }),
+            ("Olive", r => { Skin(r, "#7A7A58", "#58583E", "#EAE4C8", "#66664A", "#4A4A34"); (r.SpikeColor, r.HornColor, r.MuzzleColor) = ("#5C5C40", "#8A8A64", "#8C8C68"); }),
+        ],
         ["Sea turtle"] =
         [
             ("Green", _ => { }),
             ("Loggerhead", r => { Skin(r, "#B07E4C", "#8A5C36", "#EEDDB0", "#A06E40", "#74492C"); (r.SpikeColor, r.HornColor, r.StripeColor, r.HeadSize, r.SeaHeadHeight) = ("#8A4A26", "#A67C4C", "#6E4426", 0.36f, 0.27f); }),
             ("Hawksbill", r => { Skin(r, "#A88E54", "#6E5630", "#F0E4B4", "#4E3A24", "#2E2216"); (r.SpikeColor, r.HornColor, r.StripeColor, r.SeaBeak, r.NosePoint, r.Size) = ("#8E5A24", "#B8924E", "#3A2818", 0.9f, 0.6f, 0.9f); }),
             ("Leatherback", r => { Skin(r, "#2A3036", "#1C2126", "#8E949A", "#24292F", "#171B1F"); (r.SpikeColor, r.HornColor, r.StripeColor, r.ShellPlates, r.SideFin, r.Size, r.ChestDepth, r.Attack) = ("#23292F", "#5E6870", "#C8CED2", 0, 1.10f, 2.0f, 0.50f, AttackKind.Swipe); }),
+            ("Olive ridley", r => { Skin(r, "#8A9070", "#646C4E", "#EAE6C4", "#6E7656", "#50583C"); (r.SpikeColor, r.HornColor, r.StripeColor, r.ChestWidth, r.Size) = ("#5E6644", "#8C9268", "#565E42", 1.06f, 0.7f); }),
+            ("Kemp's ridley", r => { Skin(r, "#9AA09A", "#6E7672", "#F2F0DE", "#7A837E", "#5A625E"); (r.SpikeColor, r.HornColor, r.StripeColor, r.ChestWidth, r.Size) = ("#66706A", "#949C92", "#5E6662", 1.10f, 0.65f); }),
+            ("Flatback", r => { Skin(r, "#A0A48A", "#80866C", "#F4EFD4", "#8A9074", "#6A7058"); (r.SpikeColor, r.HornColor, r.StripeColor, r.ChestDepth, r.Size) = ("#7E8264", "#A8AC8A", "#6E745A", 0.38f, 0.95f); }),
         ],
     };
 

@@ -559,6 +559,32 @@ public sealed class AnimalRecipe
     /// <summary>Size of the shell relative to the trunk; and from leather with ridges at 0 to separate plates at 1.</summary>
     public float Shell { get; set; }
     public float ShellPlates { get; set; } = 1;
+
+    // Turtles on legs: reptiles with a shell, which is closed all around. Its height, width and length are those of the trunk.
+    /// <summary>Height of the shell's edge between belly plate and top, and how steeply it rises from there: 0 is a pancake, 1 a helmet.</summary>
+    public float ShellRim { get; set; } = 0.35f;
+    public float ShellSteep { get; set; } = 0.5f;
+    /// <summary>Widest behind the middle.</summary>
+    public float ShellPear { get; set; }
+    /// <summary>Every plate a pyramid; a ridge along the back; teeth along the rear edge; a front edge that arches up over the neck.</summary>
+    public float ShellKnobs { get; set; }
+    public float ShellKeel { get; set; }
+    public float ShellSaw { get; set; }
+    public float ShellSaddle { get; set; }
+    /// <summary>Drawn in <see cref="ShellMarkColor"/>: rays on every plate, blotches, and bars along the edge.</summary>
+    public float ShellStar { get; set; }
+    public float ShellBlotch { get; set; }
+    public float ShellEdge { get; set; }
+    public string ShellMarkColor { get; set; } = "#D8B45A";
+    /// <summary>How far head and legs fit into the shell; 0 for those that cannot hide.</summary>
+    public float Retract { get; set; }
+    /// <summary>Lays its neck under the edge of the shell sideways instead of pulling it straight in.</summary>
+    public bool SideNeck { get; set; }
+    /// <summary>A nose like a drinking straw.</summary>
+    public float Snorkel { get; set; }
+    /// <summary>A coloured patch behind the eye.</summary>
+    public float CheekPatch { get; set; }
+    public string CheekColor { get; set; } = "#C8352A";
     /// <summary>The tail fin lies flat and beats up and down, as a whale's.</summary>
     public bool Flukes { get; set; }
     /// <summary>Jumps out of the water.</summary>

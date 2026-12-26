@@ -12,6 +12,7 @@ internal static class ReptileFlesh
         if (a.Snake) { Snake(a, f); return f; }
         if (a.Frog) return FrogFlesh.Build(a);
         if (a.Dino) return DinoFlesh.Build(a);
+        if (a.Turtle) { Turtle(a, f); return f; }
         int hips = a["Hips"], spine = a["Spine"], chest = a["Chest"], neck = a["Neck"], neck2 = a["Neck2"], head = a["Head"];
         float chestR = r.ChestDepth / 2, hipR = r.WaistDepth / 2, chestFlat = r.ChestWidth / r.ChestDepth, hipFlat = r.HipWidth / r.WaistDepth;
         Vector3 back = a.HipMiddle, front = a.ChestMiddle;
@@ -68,6 +69,13 @@ internal static class ReptileFlesh
             f.Add(Part.Neck, Vector3.Lerp(chin, chestward, 0.45f) - Vector3.UnitY * deep * 0.62f, MathF.Max(0.05f, deep * 0.38f), chestward, chestR * 0.4f, 0.30f, 0.03f, neck2, neck);
         }
 
+        Legs(a, f);
+        return f;
+    }
+
+    private static void Legs(Anatomy a, Field f)
+    {
+        var r = a.Recipe;
         float lt = r.LegThickness, fs = r.FootSize;
         foreach (var leg in a.Legs.Where(l => l.Left))
         {
@@ -78,7 +86,35 @@ internal static class ReptileFlesh
             f.Ball(Part.Leg, wrist, lt * 0.88f, 1, 0.02f, leg.Shank);
             f.Add(Part.Foot, wrist - Vector3.UnitY * fs * 0.12f, MathF.Max(0.014f, fs * 0.46f), knuckles + Vector3.UnitY * fs * 0.06f, MathF.Max(0.014f, fs * 0.34f), 1.25f, 0.02f, leg.Shank, leg.Foot);
         }
-        return f;
+    }
+
+    /// <summary>Only what holds head, legs and tail together: the shell hides the rest, see Features.Shell.</summary>
+    private static void Turtle(Anatomy a, Field f)
+    {
+        var r = a.Recipe;
+        int hips = a["Hips"], chest = a["Chest"], n = a.NeckBones;
+        float core = r.ChestDepth * r.ShellRim * 0.36f, flat = MathF.Max(1, r.ChestWidth * 0.30f / core);
+        f.Add(Part.Torso, a.HipMiddle, core, a.ChestMiddle, core, flat, 0.03f, hips, chest);
+        const int joints = Anatomy.ReptileTailBones;
+        f.Add(Part.Torso, a.HipMiddle, core, a.TailPoint(0), a.TailRadius(0), 1.2f, 0.03f, hips, hips);
+        for (int i = 0; i <= joints; i++)
+        {
+            float t0 = i / (joints + 1f), t1 = (i + 1) / (joints + 1f);
+            f.Add(Part.Torso, a.TailPoint(t0), a.TailRadius(t0), a.TailPoint(t1), a.TailRadius(t1), 1 + (r.TailFlat - 1) * Coat.Smooth(0, 0.35f, t0), 0.012f, Bone(t0), Bone(t1));
+        }
+        int Bone(float t) => t * joints < 0.3f ? hips : a[$"Tail{Math.Clamp((int)MathF.Round(t * joints + 0.5f), 1, joints)}"];
+
+        float nt = r.NeckThickness, hs = r.HeadSize;
+        f.Add(Part.Neck, a.ChestMiddle, core, a.NeckAt(0), nt * 1.08f, 1.1f, 0.03f, chest, a["Neck"]);
+        const int pieces = 2;
+        for (int i = 0; i < n * pieces; i++)
+        {
+            float t0 = i / (float)(n * pieces), t1 = (i + 1f) / (n * pieces), end = MathF.Min(nt * 0.95f, hs);
+            f.Add(Part.Neck, a.NeckAt(t0), nt * 1.08f + (end - nt * 1.08f) * t0, a.NeckAt(t1), nt * 1.08f + (end - nt * 1.08f) * t1, 1.1f + (MathF.Min(r.HeadFlat, 1.4f) - 1.1f) * t1, 0.02f, Neck(t0), Neck(t1));
+        }
+        int Neck(float t) => t * n < 0.2f ? chest : t * n > n - 0.2f ? a["Head"] : a[a.NeckBone(Math.Clamp((int)MathF.Round(t * n - 0.5f), 0, n - 1))];
+        Head(a, f);
+        Legs(a, f);
     }
 
     /// <summary>The skull, a wedge down to the snout, and the upper jaw above the line of the mouth.</summary>

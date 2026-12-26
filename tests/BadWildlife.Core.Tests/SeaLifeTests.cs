@@ -32,7 +32,7 @@ public class SeaLifeTests
     public void FishMovementsLoopWithoutJumps(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
-        Assert.Equal(["Idle", "Swim", "Dash", "Eat", "Look", "Attack", .. animal.Individual.HindFin > 0 && animal.Individual.Teeth > 0.01f ? ["Roar"] : Array.Empty<string>(), .. animal.Individual.Leaps ? ["Leap"] : Array.Empty<string>(), .. animal.Individual.Flops ? ["Flop"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
+        Assert.Equal(["Idle", "Swim", "Dash", "Eat", "Look", "Attack", .. animal.Individual.HindFin > 0 && animal.Individual.Teeth > 0.01f ? ["Roar"] : Array.Empty<string>(), .. animal.Individual.Leaps ? ["Leap"] : Array.Empty<string>(), .. animal.Individual.Flops ? ["Flop"] : Array.Empty<string>(), .. animal.Individual.Shell > 0 ? ["Crawl"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
         Assert.True(Clip(animal, "Dash").Speed > Clip(animal, "Swim").Speed * 2);
         foreach (var clip in animal.Clips)
         {

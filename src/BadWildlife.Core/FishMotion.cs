@@ -37,7 +37,7 @@ public static partial class Motion
         return
         [
             Hover(a), Cruise(a, "Swim", pace, 1), Cruise(a, "Dash", pace * 3, 1.25f), FishEat(a), FishLook(a), FishAttack(a),
-            .. SeaRoars(r) ? [SeaRoar(a)] : Array.Empty<Clip>(), .. r.Leaps ? [Leap(a)] : Array.Empty<Clip>(), .. r.Flops ? [Flop(a, body)] : Array.Empty<Clip>(), FishDeath(a),
+            .. SeaRoars(r) ? [SeaRoar(a)] : Array.Empty<Clip>(), .. r.Leaps ? [Leap(a)] : Array.Empty<Clip>(), .. r.Flops ? [Flop(a, body)] : Array.Empty<Clip>(), .. a.Shelled ? [HaulOut(a, body)] : Array.Empty<Clip>(), FishDeath(a),
         ];
     }
 

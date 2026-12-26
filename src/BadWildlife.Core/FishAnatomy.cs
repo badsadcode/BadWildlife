@@ -14,7 +14,7 @@ public sealed partial class Anatomy
     public bool Seal => Recipe.Body == BodyKind.Seal;
     public bool Swimmer => Fish || Seal;
     public bool Ray => Fish && Recipe.Disc > 0.02f;
-    public bool Shelled => Fish && Recipe.Shell > 0.02f;
+    public bool Shelled => (Fish || Recipe.Body == BodyKind.Reptile) && Recipe.Shell > 0.02f;
     /// <summary>Where the shell starts, its middle and half its length, as shares of the body.</summary>
     public (float Middle, float Half) ShellSpan
     {

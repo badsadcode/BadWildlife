@@ -58,6 +58,30 @@ internal sealed class Death
         };
     }
 
+    /// <summary>Alive and annoyed: a turtle on its back rocks, waves its legs and pushes with its head. One round of it, for a loop.</summary>
+    public Func<float, Pose> OnItsBack()
+    {
+        int hips = _a["Hips"];
+        return t =>
+        {
+            var pose = Lie();
+            float at = t * MathF.Tau, effort = 0.65f + 0.35f * MathF.Sin(at);
+            pose.Rotations[hips] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI + 0.20f * MathF.Sin(at * 2) * effort) * Pitch(0.05f * MathF.Sin(at));
+            pose.Rotations[_a["Jaw"]] = Pitch(0.10f + 0.10f * MathF.Sin(at + 1));
+            for (int i = 0; i < _a.NeckBones; i++) pose.Rotations[_a[_a.NeckBone(i)]] *= Yaw(0.35f / _a.NeckBones * MathF.Sin(at + 0.8f)) * Pitch(-0.30f / _a.NeckBones * effort);
+            for (int i = 0; i < 4; i++)
+            {
+                var leg = _a.Legs[i];
+                float side = leg.Left ? 1 : -1, beat = MathF.Sin(at * 3 + (leg.Front == leg.Left ? 0 : MathF.PI));
+                pose.Rotations[leg.Upper] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, side * (0.10f + 0.15f * beat)) * Yaw(0.55f * beat * effort);
+                pose.Rotations[leg.Lower] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, side * (-0.20f + 0.25f * MathF.Cos(at * 3 + i)));
+            }
+            pose.Translations[hips] = new Vector3(0, _a[hips].Y, _a[hips].Z);
+            pose.Translations[hips].Y -= Lowest(pose, Points(b => b == hips));
+            return pose;
+        };
+    }
+
     private Pose Lie()
     {
         var pose = new Pose(_a.Bones.Count);
@@ -189,7 +213,7 @@ internal sealed class Death
         if (narrow) foreach (var leg in _a.Legs.Where(l => l.Left || Lowest(pose, Points(b => Under(b, l.Lower))) < 0)) Drop(pose, [leg.Upper, leg.Lower], leg.Lower, Vector3.UnitZ, 2.2f);
         // On its back what hangs down is the crown of the head and the top of the tail; on its side, the left of both.
         var axis = narrow ? Vector3.UnitY : -Vector3.UnitX;
-        Drop(pose, [_a["Neck"], _a["Neck2"], _a["Head"]], _a["Head"], axis);
+        Drop(pose, _a.Turtle ? [.. Enumerable.Range(0, _a.NeckBones).Select(i => _a[_a.NeckBone(i)]), _a["Head"]] : [_a["Neck"], _a["Neck2"], _a["Head"]], _a["Head"], axis);
         for (int i = 1; i < _a.TailBones; i += 2) Drop(pose, [_a[$"Tail{i}"], _a[$"Tail{i + 1}"]], _a[$"Tail{i}"], axis * -1);
         return pose;
     }

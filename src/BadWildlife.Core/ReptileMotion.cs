@@ -35,6 +35,7 @@ public static partial class Motion
     private static IReadOnlyList<Clip> BuildReptile(Anatomy a, AnimalMesh body)
     {
         var r = a.Recipe;
+        if (a.Turtle) return BuildTurtle(a, body);
         bool creep = r.Gait == GaitKind.Creep;
         var clips = new List<Clip>
         {
@@ -68,7 +69,9 @@ public static partial class Motion
     {
         var r = a.Recipe;
         float length = r.LegLength, travel = 2 * MathF.Max(0.02f, Reach(a)) * use * MathF.Min(1.15f, r.StrideLength), stride = travel / ground;
-        float speed = MathF.Sqrt(froude * Gravity * length * r.Size) * MathF.Sqrt(r.StrideLength), duration = stride * r.Size / speed;
+        float speed = MathF.Sqrt(froude * Gravity * length * r.Size) * MathF.Sqrt(r.StrideLength);
+        speed = MathF.Min(speed, stride * r.Size / 0.08f); // no step is quicker than a few frames
+        float duration = stride * r.Size / speed;
         bool creep = r.Gait == GaitKind.Creep, fast = name == "Run";
         float[] beat = [0, 0.5f, 0.5f, 0]; // front left and hind right together
         return Sample(a, name, duration, speed, t =>
@@ -107,7 +110,7 @@ public static partial class Motion
     private static Clip ReptileIdle(Anatomy a)
     {
         var r = a.Recipe;
-        bool croc = r.Attack == AttackKind.Snap;
+        bool croc = r.Attack == AttackKind.Snap, lure = a.Lure;
         float breath = Math.Clamp(2.0f * MathF.Pow(r.Size, 0.25f), 0.9f, 2.4f);
         int breaths = Math.Max(3, (int)MathF.Round(7 / breath));
         // How far the shoulders can rise before the forelegs are straight.
@@ -117,14 +120,14 @@ public static partial class Motion
         {
             float b = MathF.Sin(t * MathF.Tau * breaths);
             // Lizards bob; crocodiles lie in wait with their mouths a little open.
-            float bob = croc ? 0 : Hold(t, 0.55f, 0.72f, 0.04f) * (0.5f - 0.5f * MathF.Cos((t - 0.55f) / 0.17f * MathF.Tau * 3));
+            float bob = croc || a.Turtle ? 0 : Hold(t, 0.55f, 0.72f, 0.04f) * (0.5f - 0.5f * MathF.Cos((t - 0.55f) / 0.17f * MathF.Tau * 3));
             float look = Hold(t, 0.12f, 0.40f, 0.05f) * 0.35f - Hold(t, 0.76f, 0.96f, 0.05f) * 0.25f;
             return SolveReptile(a, new Crawl
             {
-                Lift = b * MathF.Min(0.004f, slack * 0.1f), Pitch = -bob * rise, Neck = -bob * 0.12f, Nod = b * 0.012f,
+                Lift = b * MathF.Min(0.004f, slack * 0.1f), Pitch = -bob * rise, Neck = -bob * 0.12f, Nod = b * 0.012f - (lure ? 0.42f : 0),
                 Head = look, Chest = look * 0.12f, Tilt = look * 0.15f,
-                Jaw = croc ? 0.10f + 0.22f * Hold(t, 0.45f, 0.85f, 0.10f) : 0,
-                Tongue = r.TongueForked ? Flick(t, 0.20f) + Flick(t, 0.50f) + Flick(t, 0.86f) : 0,
+                Jaw = lure ? 0.62f - 0.48f * Hold(t, 0.90f, 0.97f, 0.02f) + 0.02f * b : croc ? 0.10f + 0.22f * Hold(t, 0.45f, 0.85f, 0.10f) : 0,
+                Tongue = r.TongueForked ? Flick(t, 0.20f) + Flick(t, 0.50f) + Flick(t, 0.86f) : lure ? 0.10f + 0.10f * MathF.Sin(t * MathF.Tau * breaths * 4) * Hold(t, 0.05f, 0.85f, 0.05f) : 0,
                 Wave = 0.05f, Phase = t * MathF.Tau,
             }, Still);
         });
@@ -248,6 +251,8 @@ public static partial class Motion
             AttackKind.Lash => (1.5f * quick, 0.46f),
             AttackKind.Tongue => (1.9f, 0.43f),
             AttackKind.Threat => (3.4f * quick, 0.72f),
+            AttackKind.Strike => (1.5f * quick, 0.46f),
+            AttackKind.Butt => (2.2f * quick, 0.50f),
             _ => (1.3f * quick, 0.38f),
         };
         // A lunge goes as far as the legs allow with the feet planted; then the front feet follow.
@@ -257,8 +262,10 @@ public static partial class Motion
             AttackKind.Lash => Lash(t),
             AttackKind.Tongue => Shoot(t),
             AttackKind.Threat => Threaten(t),
+            AttackKind.Strike when a.Turtle => TurtleStrike(a, t, hit),
+            AttackKind.Butt when a.Turtle => TurtleRam(a, t, hit, lunge),
             _ => Bite(t, r.Attack == AttackKind.Snap),
-        }, loops: false) with { Contact = duration * hit };
+        }, loops: false, rate: a.Turtle ? 60 : FramesPerSecond) with { Contact = duration * hit };
 
         // Draws back, throws itself ahead with its mouth open, shuts it, and shakes what it caught.
         Pose Bite(float t, bool croc)
@@ -323,6 +330,7 @@ public static partial class Motion
 
     private static Pose SolveReptile(Anatomy a, in Crawl body, Foot[] feet)
     {
+        if (a.Turtle) return SolveTurtle(a, body, feet, default);
         var r = a.Recipe;
         int n = a.Bones.Count, hips = a["Hips"], chest = a["Chest"];
         var pose = new Pose(n);
@@ -360,7 +368,8 @@ public static partial class Motion
         var local = pose.Rotations;
         local[a["Jaw"]] = About(Vector3.UnitX, jaw);
 
-        if (tongue > 0)
+        if (a.Lure) local[a["Tongue"]] = tongue > 0 ? About(a.HeadForward, (tongue - 0.10f) * 4) : Quaternion.Identity;
+        else if (tongue > 0)
         {
             int root = a["Tongue"], tip = a["TongueTip"];
             float mouth = r.HeadSize * 0.6f + r.MuzzleLength;

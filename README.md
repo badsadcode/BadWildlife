@@ -11,6 +11,7 @@ Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad 
 - **Farm birds:** chicken, rooster, duck, goose, turkey, pigeon; `Youth` makes the chicks
 - **Wild birds:** eagle, owl, crow, seagull
 - **Reptiles:** crocodile, alligator, gharial, caiman, lizard, iguana, Komodo dragon, gecko, chameleon, bearded dragon, frilled lizard, skink, thorny devil
+- **Turtles:** tortoise, giant tortoise, box, pond, musk, softshell, snapping, snake-necked and pig-nosed turtle, alligator snapper, matamata, sea turtle, Archelon
 - **SNEKS™:** cobra, rattlesnake, viper, Gaboon, horned, bush and pit viper, coral snake, mamba, grass snake, python, boa, anaconda, sea snake
 - **Frogs:** frog, bullfrog, toad, tree frog, poison dart frog, horned frog
 - **Bats:** fruit bat, vampire bat, pipistrelle, long-eared bat, horseshoe bat, white bat
@@ -19,7 +20,7 @@ Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad 
 - **Sharks and rays:** great white shark, hammerhead, tiger shark, whale shark, manta ray, stingray
 - **Whales and dolphins:** dolphin, orca, beluga, narwhal, humpback whale, blue whale, sperm whale
 - **Seals:** seal, sea lion, walrus, elephant seal
-- **Sea reptiles:** Mosasaurus, Liopleurodon, Plesiosaurus, Elasmosaurus, Ichthyosaurus, Archelon, sea turtle
+- **Sea reptiles:** Mosasaurus, Liopleurodon, Plesiosaurus, Elasmosaurus, Ichthyosaurus
 - **Dinosaurs on two legs:** T. rex, Allosaurus, Carnotaurus, Spinosaurus, Dilophosaurus, Velociraptor, Utahraptor, Compsognathus, Gallimimus, Oviraptor, Therizinosaurus, Pachycephalosaurus
 - **Dinosaurs on four:** Triceratops, Styracosaurus, Protoceratops, Stegosaurus, Kentrosaurus, Ankylosaurus, Parasaurolophus, Corythosaurus, Iguanodon, Brachiosaurus, Diplodocus, Apatosaurus
 
@@ -28,8 +29,8 @@ Each has:
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
 - a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, a mammoth 3,200, birds 900 to 1,400, fish 1,400, a whale shark 3,000, sea reptiles 2,000 to 2,400, dinosaurs 1,500 to 2,600)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24; reptiles have 34, or 42 with a frill; snakes 27 or 28, and 34 with a hood; frogs 29, bats 49, spiders 43; fish and whales 17 to 20, a pufferfish 26, seals 22, sea reptiles 24 to 30; dinosaurs 32 to 38, and 8 more with a frill
-- looping idle, walk, trot (not birds, rabbits, elephants, reptiles, snakes, frogs, bats, spiders, seals or dinosaurs), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, swimming for reptiles, snakes and frogs at home in the water, a croak for frogs, a roost for bats, hanging on a thread for spiders that spin, a roar for dinosaurs and sea reptiles with teeth, a bark for seals, swimming, dashing, leaping and flopping for fish, an attack that suits the animal, and a death; the last two play once
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24; reptiles have 34, or 42 with a frill; turtles 34 or 36; snakes 27 or 28, and 34 with a hood; frogs 29, bats 49, spiders 43; fish and whales 17 to 20, a pufferfish 26, seals 22, sea reptiles 24 to 30; dinosaurs 32 to 38, and 8 more with a frill
+- looping idle, walk, trot (not birds, rabbits, elephants, reptiles, snakes, frogs, bats, spiders, seals or dinosaurs), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, swimming for reptiles, snakes and frogs at home in the water, a croak for frogs, a roost for bats, hanging on a thread for spiders that spin, hiding in the shell and lying on the back for turtles, a crawl up the beach for those with flippers, a roar for dinosaurs and sea reptiles with teeth, a bark for seals, swimming, dashing, leaping and flopping for fish, an attack that suits the animal, and a death; the last two play once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -67,6 +68,9 @@ Every animal has an `Attack` clip that fits its body. **Attack** (Animal) picks 
 | Peck | hens, ducks, geese, small birds | Two stabs with the wings half open |
 | Talons | eagle, owl, rooster | Leaps up beating its wings, feet first |
 | Snap | crocodiles, alligators | A bite with the whole jaw; `DeathRoll-loop` spins what it holds |
+| Snap (turtles) | alligator snapper | The same bite, after a long wait with the mouth open |
+| Strike (turtles) | snapping, softshell and snake-necked turtle, matamata | Folds its neck, and then the head is suddenly somewhere else |
+| Ram (Butt, turtles) | tortoises | Head in, a run-up as long as its legs, and the edge of the shell into the rival |
 | Lash | iguana | A blow with the tail |
 | Tongue | chameleon, most frogs | Shoots its tongue farther than it is long |
 | Threat | frilled lizard; spiders on request | The lizard opens mouth and frill, then rushes ahead; a spider rears up and shows its fangs |
@@ -118,6 +122,33 @@ Some come in kinds, under **Colours**, **Variety** or with `--variety`:
 | Chameleon | Panther, Veiled, Jackson's |
 
 `Swim-loop` belongs in the water with the back at the surface; like flying, it is up to the game to put the animal there. `Youth` makes hatchlings with big heads and eyes.
+
+## Turtles
+
+![Three giant tortoises behind a sea turtle, an alligator snapper with its lure out, and small turtles, one hiding and one on its back, to scale in Godot](docs/images/turtles.png)
+
+Turtles on feet are reptiles whose trunk is a shell that never bends. The ones with flippers are built like the [sea reptiles](#sea-reptiles). The app shows all of them under *Turtles*.
+
+- `Hide` plays once: down on the belly, head in, legs in. Then loop `Hidden-loop` for as long as the danger lasts; now and then it peeks out. `Emerge` plays once and ends standing. The three fit together without a jump.
+- Snapping turtles have no `Hide`. Their shells are too small, and they prefer to bite. The horned Meiolania does not fit either.
+- Snake-necked turtles and the matamata fold their necks sideways under the edge, so a bit of the face stays visible.
+- `OnBack-loop` is a turtle lying on its back, waving its legs. Turning it over is up to your game.
+- The alligator snapper idles with its mouth open and wiggles a pink worm on its tongue.
+- Pond turtles, softshells and snappers have `Swim-loop`; tortoises and box turtles sink.
+- The **Shell** sliders set its height, edge, steepness, plates, pyramids, ridge, saw teeth, rays, blotches and coloured edge. **Hides in its shell** at 0 removes the hiding clips. Turning **Shell length** up on a crocodile works as well, and nobody will stop you.
+
+| Turtle | Varieties |
+|---|---|
+| Tortoise | Hermann, Greek, Russian, Leopard, Star, Radiated, Red-footed |
+| Giant tortoise | Aldabra, Galápagos, Sulcata, Meiolania |
+| Box turtle | Eastern, Ornate, Three-toed |
+| Pond turtle | Red-eared slider, European, Painted, Map, Diamondback |
+| Musk turtle | Stinkpot, Razorback, Mud |
+| Softshell turtle | Spiny, Chinese, Giant |
+| Snapping turtle | Mud, Black, Mossy |
+| Alligator snapper | Bark, Mossy |
+| Snake-necked turtle | Eastern, Red-bellied, Giant |
+| Matamata | Leaf, Bark |
 
 ## SNEKS™
 
@@ -283,6 +314,7 @@ None of them was a dinosaur. They are built like the fish above, with the same c
 - Mosasaurus and Ichthyosaurus have a `Leap`. Twelve metres of lizard leaving the water is as sensible as it sounds.
 - **Neck ends at** makes room for a neck between head and trunk; a long one gets up to six bones and the strike.
 - **Shell** puts a carapace on it, and **Shell plates** goes from leather with ridges to plates. It is made for wide, flat bodies: on a tall, narrow fish such as a tuna most of it sinks into the back.
+- `Crawl-loop` is a turtle hauling itself up the beach: both front flippers at once, then a breather. **Its origin is on the ground.** Turtles with feet are [further up](#turtles).
 - **Teeth show** leaves them outside when the mouth closes, and **Hooked beak** is for turtles.
 
 | Animal | Varieties |
@@ -293,7 +325,8 @@ None of them was a dinosaur. They are built like the fish above, with the same c
 | Elasmosaurus | Blue-grey, Sand, Banded |
 | Ichthyosaurus | Dusk, Silver, Shonisaurus |
 | Archelon | Mud, Slate, Plated |
-| Sea turtle | Green, Loggerhead, Hawksbill, Leatherback |
+| Sea turtle | Green, Loggerhead, Hawksbill, Leatherback, Olive ridley, Kemp's ridley, Flatback |
+| Pig-nosed turtle | River, Olive |
 
 ## Dinosaurs
 
@@ -516,8 +549,8 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, animals with a trunk `Trumpet-loop`, frogs `Croak-loop`, bats `Roost-loop`, spiders that spin `Dangle-loop`, seals `Bark-loop` and `Swim-loop`, dinosaurs and toothed sea reptiles `Roar`, and reptiles and frogs `Swim-loop` and `DeathRoll-loop` if they do that. Rabbits, birds, elephants, reptiles, snakes, frogs, bats, spiders, seals and dinosaurs have no trot. Fish and whales have `Idle-loop`, `Swim-loop`, `Dash-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`, and some have `Leap` and `Flop-loop`. Godot reads the ending and loops them; `Attack`, `Roar`, `TakeOff`, `Land`, `Leap` and `Death` play once, and `Death` should hold its last frame.
-- The origin is on the ground except in `Roost-loop`, where the bat hangs below it, and in `Dangle-loop`, where the spider does. Fish and whales have it in the middle of the body, except in `Leap` (surface of the water) and `Flop-loop` (ground).
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, animals with a trunk `Trumpet-loop`, frogs `Croak-loop`, bats `Roost-loop`, spiders that spin `Dangle-loop`, seals `Bark-loop` and `Swim-loop`, dinosaurs and toothed sea reptiles `Roar`, and reptiles and frogs `Swim-loop` and `DeathRoll-loop` if they do that. Turtles have `OnBack-loop`, and `Hide`, `Hidden-loop` and `Emerge` if they fit into their shells; those with flippers have `Crawl-loop`. Rabbits, birds, elephants, reptiles, snakes, frogs, bats, spiders, seals and dinosaurs have no trot. Fish and whales have `Idle-loop`, `Swim-loop`, `Dash-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`, and some have `Leap` and `Flop-loop`. Godot reads the ending and loops them; `Attack`, `Roar`, `Hide`, `Emerge`, `TakeOff`, `Land`, `Leap` and `Death` play once, and `Death` should hold its last frame.
+- The origin is on the ground except in `Roost-loop`, where the bat hangs below it, and in `Dangle-loop`, where the spider does. Fish and whales have it in the middle of the body, except in `Leap` (surface of the water) and in `Flop-loop` and `Crawl-loop` (ground).
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
 - `--lods together` puts all three levels in one file. Viewers show them on top of each other: show one at a time, using the `maxDistance` in each mesh node's `extras`.
@@ -526,9 +559,9 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 `AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features`, `Ornaments` and `WingFeatures` (ears, eyes, antlers, hooves, spikes…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
-`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared. The `Reptile…` files do the same for reptiles, the `Snake…` files add the legless body and its movement, the `Frog…` files build on the reptiles and the `Bat…` files on the beasts, the `Spider…` files hold everything about spiders, the `Fish…` files everything that swims, with `SealMotion` for seals and the `SeaReptile…` files for flippers, necks and shells, the `Dino…` files build on the reptiles' heads and tails, and `AttackMotion` holds the attacks of beasts and birds.
+`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared. The `Reptile…` files do the same for reptiles, the `Turtle…` files put a shell on them, the `Snake…` files add the legless body and its movement, the `Frog…` files build on the reptiles and the `Bat…` files on the beasts, the `Spider…` files hold everything about spiders, the `Fish…` files everything that swims, with `SealMotion` for seals and the `SeaReptile…` files for flippers, necks and shells, the `Dino…` files build on the reptiles' heads and tails, and `AttackMotion` holds the attacks of beasts and birds.
 
-A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs), a new reptile one in [ReptileSpecies.cs](src/BadWildlife.Core/ReptileSpecies.cs), a new snake one in [SnakeSpecies.cs](src/BadWildlife.Core/SnakeSpecies.cs), frogs and bats are in [FrogSpecies.cs](src/BadWildlife.Core/FrogSpecies.cs) and [BatSpecies.cs](src/BadWildlife.Core/BatSpecies.cs), spiders in [SpiderSpecies.cs](src/BadWildlife.Core/SpiderSpecies.cs), dinosaurs in [DinoSpecies.cs](src/BadWildlife.Core/DinoSpecies.cs), and sea life in [FishSpecies.cs](src/BadWildlife.Core/FishSpecies.cs), [SealSpecies.cs](src/BadWildlife.Core/SealSpecies.cs) and [SeaReptileSpecies.cs](src/BadWildlife.Core/SeaReptileSpecies.cs).
+A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs), a new reptile one in [ReptileSpecies.cs](src/BadWildlife.Core/ReptileSpecies.cs), a turtle in [TurtleSpecies.cs](src/BadWildlife.Core/TurtleSpecies.cs), a new snake one in [SnakeSpecies.cs](src/BadWildlife.Core/SnakeSpecies.cs), frogs and bats are in [FrogSpecies.cs](src/BadWildlife.Core/FrogSpecies.cs) and [BatSpecies.cs](src/BadWildlife.Core/BatSpecies.cs), spiders in [SpiderSpecies.cs](src/BadWildlife.Core/SpiderSpecies.cs), dinosaurs in [DinoSpecies.cs](src/BadWildlife.Core/DinoSpecies.cs), and sea life in [FishSpecies.cs](src/BadWildlife.Core/FishSpecies.cs), [SealSpecies.cs](src/BadWildlife.Core/SealSpecies.cs) and [SeaReptileSpecies.cs](src/BadWildlife.Core/SeaReptileSpecies.cs).
 
 ## Tests
 
@@ -536,4 +569,4 @@ A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife
 dotnet test -c Release
 ```
 
-They take up to an hour, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, snakes that do not slide, bats that hang by their toes, spiders with feet down on both sides, fish that beat their tails the right way, leaps that clear the water, trunks that stay under their shells, dinosaurs that stand above their feet, smooth loops, falls that stay on the ground, attacks that come back to standing, swinging fur and the exported files.
+They take up to an hour, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, snakes that do not slide, bats that hang by their toes, spiders with feet down on both sides, fish that beat their tails the right way, leaps that clear the water, trunks that stay under their shells, turtles that fit into theirs, dinosaurs that stand above their feet, smooth loops, falls that stay on the ground, attacks that come back to standing, swinging fur and the exported files.

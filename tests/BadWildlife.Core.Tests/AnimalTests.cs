@@ -79,6 +79,15 @@ public class AnimalTests
         Assert.Equal(-min.X, max.X, 0.02f * recipe.Size); // both sides match
     }
 
+    /// <summary>The shortest legs taking the shortest steps still take a few frames over each.</summary>
+    [Theory, InlineData("Kentrosaurus"), InlineData("Velociraptor"), InlineData("Gecko"), InlineData("Box turtle")]
+    public void TinyStepsNeverFlicker(string species)
+    {
+        var recipe = Species.Get(species);
+        foreach (var p in AnimalParameters.All.Where(p => p.Key is "StrideLength" or "LegLength" or "Size" && p.Fits(recipe))) p.Set(recipe, p.Range(recipe).Min);
+        Assert.All(Animal.Generate(recipe).Clips, clip => Assert.True(clip.Duration >= 0.079f, $"{clip.Name} {clip.Duration}"));
+    }
+
     /// <summary>Whatever the sliders say, the result must be usable: finite, inside the budget and closed at the seams.</summary>
     [Fact]
     public void WildSliderCombinationsStillGiveUsableAnimals()
@@ -424,7 +433,7 @@ public class AnimalTests
     {
         var animal = Animal.Generate(Species.Get(species));
         float size = animal.Individual.Size;
-        foreach (var clip in animal.Clips.Where(c => c.Loops && c.Name is not ("Fly" or "Glide" or "Swim" or "DeathRoll" or "Roost" or "Dangle")))
+        foreach (var clip in animal.Clips.Where(c => c.Loops && c.Name is not ("Fly" or "Glide" or "Swim" or "DeathRoll" or "Roost" or "Dangle" or "Hidden" or "OnBack")))
         {
             int frames = clip.Frames.Count - 1;
             float step = clip.Duration / frames;
@@ -456,12 +465,12 @@ public class AnimalTests
     {
         var animal = Animal.Generate(Species.Get(species));
         string[] trot = animal.Individual.Trots ? ["Trot"] : [];
-        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", "Attack", .. animal.Individual.Attack == AttackKind.Snap ? ["DeathRoll"] : Array.Empty<string>(), .. animal.Anatomy.Seal ? ["Bark"] : Array.Empty<string>(), .. animal.Anatomy.Dino ? ["Roar"] : Array.Empty<string>(), .. animal.Individual.Swims ? ["Swim"] : Array.Empty<string>(), .. animal.Individual.Trumpets ? ["Trumpet"] : Array.Empty<string>(), .. animal.Anatomy.Frog && animal.Individual.VocalSac > 0 ? ["Croak"] : Array.Empty<string>(), .. animal.Anatomy.Bat ? ["Roost"] : Array.Empty<string>(), .. animal.Anatomy.Spider && animal.Individual.Dangles ? ["Dangle"] : Array.Empty<string>(), .. animal.Anatomy.Bird || animal.Anatomy.Bat ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Flies ? ["TakeOff", "Fly", "Glide", "Land"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
+        Assert.Equal(["Idle", "Walk", .. trot, "Run", "Eat", "Look", "Attack", .. animal.Individual.Attack == AttackKind.Snap && !animal.Anatomy.Turtle ? ["DeathRoll"] : Array.Empty<string>(), .. animal.Anatomy.Seal ? ["Bark"] : Array.Empty<string>(), .. animal.Anatomy.Dino ? ["Roar"] : Array.Empty<string>(), .. animal.Individual.Swims ? ["Swim"] : Array.Empty<string>(), .. animal.Anatomy.Turtle && animal.Individual.Retract > 0 ? ["Hide", "Hidden", "Emerge"] : Array.Empty<string>(), .. animal.Anatomy.Turtle ? ["OnBack"] : Array.Empty<string>(), .. animal.Individual.Trumpets ? ["Trumpet"] : Array.Empty<string>(), .. animal.Anatomy.Frog && animal.Individual.VocalSac > 0 ? ["Croak"] : Array.Empty<string>(), .. animal.Anatomy.Bat ? ["Roost"] : Array.Empty<string>(), .. animal.Anatomy.Spider && animal.Individual.Dangles ? ["Dangle"] : Array.Empty<string>(), .. animal.Anatomy.Bird || animal.Anatomy.Bat ? ["Flap"] : Array.Empty<string>(), .. animal.Individual.Flies ? ["TakeOff", "Fly", "Glide", "Land"] : Array.Empty<string>(), .. animal.Individual.Crows ? ["Crow"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
         if (trot.Length > 0) Assert.InRange(Clip(animal, "Trot").Speed, Clip(animal, "Walk").Speed * 1.3f, Clip(animal, "Run").Speed * 0.8f);
         Assert.True(Clip(animal, "Run").Speed > Clip(animal, "Walk").Speed * 2);
         foreach (var clip in animal.Clips)
         {
-            Assert.Equal(clip.Name is not ("Death" or "TakeOff" or "Land" or "Attack" or "Roar"), clip.Loops);
+            Assert.Equal(clip.Name is not ("Death" or "TakeOff" or "Land" or "Attack" or "Roar" or "Hide" or "Emerge"), clip.Loops);
             Assert.Contains(clip.Name, Motion.ClipNames);
             Assert.Equal(clip.Loops, ReferenceEquals(clip.Frames[0], clip.Frames[^1]));
             for (int f = 1; f < clip.Frames.Count; f++)

@@ -74,9 +74,10 @@ internal static class FishParameters
         new("HindPlace", "Hind flipper place", "Sea reptile", 0.45f, 0.92f, 0.01f, 0, Fish),
         new("Rowing", "Swims with flippers", "Sea reptile", 0, 1, 0.01f, 0, Fish),
         new("TeethOut", "Teeth show", "Sea reptile", 0, 1, 0.01f, 0, Fish),
-        new("SeaBeak", "Hooked beak", "Sea reptile", 0, 1, 0.01f, 0.05f, Fish),
-        new("Shell", "Shell", "Sea reptile", 0, 1.3f, 0.01f, 0.03f, Fish),
-        new("ShellPlates", "Shell plates", "Sea reptile", 0, 1, 0.01f, 0, Fish),
+        new("Snorkel", "Snorkel", "Shell", 0, 0.2f, 0.005f, 0.1f, Fish),
+        new("SeaBeak", "Hooked beak", "Shell", 0, 1, 0.01f, 0.05f, Fish),
+        new("Shell", "Shell", "Shell", 0, 1.3f, 0.01f, 0.03f, Fish),
+        new("ShellPlates", "Shell plates", "Shell", 0, 1, 0.01f, 0, Fish),
 
         new("SealUpright", "Sits up", "Seal", 0, 1, 0.01f, 0.03f, Seal),
         new("HeadHeight", "Head height", "Seal", 0, 0.3f, 0.01f, 0.05f, Seal),

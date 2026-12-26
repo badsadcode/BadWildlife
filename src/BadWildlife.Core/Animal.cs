@@ -108,7 +108,7 @@ public sealed class Animal
             Features features;
             // A bird is a plain egg with elaborate extras, so those get more of the triangles.
             int full = anatomy.Bird ? 650 : 1000;
-            float extras = anatomy.Bird ? 0.66f : anatomy.Reptile ? 0.58f : r.Winged ? 0.55f : anatomy.Bat ? 0.58f : anatomy.Spider ? 0.80f : anatomy.Ray || anatomy.Shelled ? 0.72f : anatomy.Swimmer ? 0.56f : 0.42f;
+            float extras = anatomy.Bird ? 0.66f : anatomy.Turtle ? 0.72f : anatomy.Reptile ? 0.58f : r.Winged ? 0.55f : anatomy.Bat ? 0.58f : anatomy.Spider ? 0.80f : anatomy.Ray || anatomy.Shelled ? 0.72f : anatomy.Swimmer ? 0.56f : 0.42f;
             int detail = budget >= full ? 3 : budget >= full * 0.42f ? 2 : budget >= full * 0.18f ? 1 : 0;
             int trim = 0;
             int room = anatomy.Spider ? budget - furBudget : budget; // a spider's hair and legs would leave nothing for its body
@@ -124,7 +124,7 @@ public sealed class Animal
             if (anatomy.Spider) furBudget = Math.Min(furBudget, Math.Max(0, budget - builder.TriangleCount - budget / 6)) & ~1;
             int speckles = meshes.Count < 2 ? Speckles.Plan(r, budget) : 0; // too small to see farther away
             int half = (budget - furBudget - speckles * 2 - builder.TriangleCount) / 2;
-            simplifier.Reduce(anatomy.Dino || anatomy.Shelled ? Math.Max(half, 28) : half); // plates, shells and horns must leave something to wear them
+            simplifier.Reduce(anatomy.Dino || anatomy.Shelled ? Math.Max(half, anatomy.Turtle ? 24 : 28) : half); // plates, shells and horns must leave something to wear them
             var body = simplifier.Snapshot();
             // Some extreme shapes cannot shrink that far; then the fur gives way.
             int excess = builder.TriangleCount + simplifier.TriangleCount * 2 + speckles * 2 + furBudget - budget;

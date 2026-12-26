@@ -5,6 +5,17 @@ namespace BadWildlife.Core;
 /// <summary>What sea reptiles have and fish do not: hind flippers, a shell and a hooked beak.</summary>
 internal sealed partial class Features
 {
+    /// <summary>A short tube with a flat end, for breathing without showing the rest.</summary>
+    private void PigNose()
+    {
+        var ahead = a.HeadForward;
+        float size = MathF.Max(0.011f, a.Fish ? _r.HeadSize * 0.085f : _r.MuzzleThickness * _r.MuzzleTaper * 0.42f);
+        var end = Surface(a.Nose - ahead * size * 4, ahead) + ahead * _r.Snorkel;
+        var from = end - ahead * (_r.Snorkel + size * 1.2f);
+        Tube([new(from, Vector3.UnitX * size * 1.6f, a.HeadUp * size * 1.4f, _head, Whole), new(end, Vector3.UnitX * size * 1.1f, a.HeadUp * size, _head, Whole)], detail >= 3 ? 7 : 5,
+            (_, _) => coat.Face, end + ahead * size * 0.15f, coat.Nose * 0.7f, _head, Whole);
+    }
+
     /// <summary>The outline of a flipper: narrow at the shoulder, widest before the middle, and drawn out to a point that is swept back. Across from the front edge at s 0 to the rear one at 1.</summary>
     private static float PaddleEdge(float s, float v, float wide, float length)
     {
@@ -37,6 +48,7 @@ internal sealed partial class Features
     /// <summary>A point of the shell. In plan it is a disc: x from the back's middle to the side, z from the rear at -1 to the front at 1.</summary>
     private Vector3 OnShell(float x, float z, float lift = 0)
     {
+        if (a.Turtle) return a.OnTurtle(x, z, lift, scant);
         var (middle, half) = a.ShellSpan;
         float far = MathF.Min(1, x * x + z * z), wide = _r.ChestWidth * 0.5f * 1.14f * _r.Shell * (1 + 0.10f * z - 0.10f * z * z), high = _r.ChestDepth * 0.5f * (scant ? 1.45f : 1.20f); // a crude shell needs more room
         float dome = MathF.Pow(1 - far, 0.62f) + 0.02f * MathF.Pow(far, 6);
@@ -54,9 +66,13 @@ internal sealed partial class Features
     {
         uint hips = (uint)a["Hips"];
         Vector3 plate = coat.Spike, seam = coat.Spike * 0.36f;
-        const float Inner = 0.86f;
+        // The rim takes the lowest third of the dome, wherever that is.
+        float Inner = a.Turtle ? Math.Clamp(MathF.Sqrt(1 - MathF.Pow(0.30f, 1 / (0.85f - 0.45f * _r.ShellSteep))), 0.84f, 0.97f) : 0.86f;
+        var ink = Geo.Color(_r.ShellMarkColor);
+        bool drawn = a.Turtle && detail >= 2 && MathF.Max(_r.ShellStar, _r.ShellBlotch) > 0.03f;
         // Where the rim is divided, in degrees from the front. The plates of the sides end at the same points.
-        float[] turns = detail >= 2 ? [0, 17.6f, 35, 50, 65, 78, 92, 106, 120, 134, 148, 162.4f, 180] : scant ? [0, 45, 90, 135, 180] : [0, 35, 65, 92, 120, 148, 180];
+        float[] turns = detail >= 2 ? [0, 17.6f, 35, 50, 65, 78, 92, 106, 120, 134, 148, 162.4f, 180] : scant ? a.Turtle ? [0, 58, 122, 180] : [0, 45, 90, 135, 180] : [0, 35, 65, 92, 120, 148, 180];
+        if (a.Turtle) seam = Vector3.Lerp(seam, ink, MathF.Min(0.85f, _r.ShellBlotch * 1.6f));
         var mark = mesh.Mark;
         if (detail >= 2 && _r.ShellPlates > 0.35f)
         {
@@ -95,11 +111,18 @@ internal sealed partial class Features
         for (int i = 0; i + 1 < turns.Length; i++)
         {
             Vector2 p = Round(turns[i], Inner), q = Round(turns[i + 1], Inner), s = Round(turns[i + 1], 1), t = Round(turns[i], 1);
+            if (a.Turtle && _r.ShellSaw > 0.02f && i > 0 && i + 1 < turns.Length)
+            {
+                (s, t) = (Saw(i + 1), Saw(i));
+                Vector2 Saw(int k) => Round(turns[k], 1 + (k % 2 == 1 ? 0.17f : -0.02f) * _r.ShellSaw * Coat.Smooth(70, 130, turns[k]));
+            }
             bool plates = _r.ShellPlates > 0.35f;
             Vector3 inside = plates ? seam : plate * 0.9f, outside = plate * (plates ? (i % 2 == 0 ? 1.12f : 0.92f) : 0.8f);
+            if (a.Turtle && _r.ShellEdge > 0.02f) outside = Vector3.Lerp(outside, ink, _r.ShellEdge * (i % 2 == 0 ? 1 : 0.55f));
             int first = mesh.Mark.Points;
             foreach (var (at, color) in new[] { (p, inside), (q, inside), (s, outside), (t, outside) }) Point(OnShell(at.X, at.Y), color);
             Turned(first, first + 1, first + 2, Vector3.UnitY); Turned(first, first + 2, first + 3, Vector3.UnitY);
+            if (a.Turtle) { BellyPlate(p, q, s, t); continue; }
             // The underside of the rim, back to the body.
             if (scant) continue;
             first = mesh.Mark.Points;
@@ -122,15 +145,21 @@ internal sealed partial class Features
 
         void Plate(List<Vector2> corners, Vector2 middle, bool half)
         {
+            if (drawn) corners = [.. corners.SelectMany((c, i) => new[] { c, (c + corners[(i + 1) % corners.Count]) / 2 })]; // room for the drawing
+            float raised = 0.035f * _r.ShellPlates, peak = 0.065f * _r.ShellPlates;
+            if (a.Turtle) (raised, peak) = (raised + 0.07f * _r.ShellKnobs, peak + 0.42f * _r.ShellKnobs + (half ? 0.22f * _r.ShellKeel : 0));
             int count = corners.Count, first = mesh.Mark.Points;
-            foreach (var c in corners) Point(OnShell(c.X, c.Y), seam);
+            for (int i = 0; i < count; i++) // what was added lies on the line between its neighbours, or gaps would open
+                Point(drawn && i % 2 == 1 ? (OnShell(corners[i - 1].X, corners[i - 1].Y) + OnShell(corners[(i + 1) % count].X, corners[(i + 1) % count].Y)) / 2 : OnShell(corners[i].X, corners[i].Y), seam);
+            int turn = 0;
             foreach (var c in corners)
             {
                 var q = Vector2.Lerp(c, middle, 0.20f);
                 if (half && c.X == 0) q.X = 0;
-                Point(OnShell(q.X, q.Y, 0.035f * _r.ShellPlates), plate);
+                var at = OnShell(q.X, q.Y, raised);
+                Point(at, drawn ? Drawn(at, turn++ % 2 == 0) : plate);
             }
-            int center = Point(OnShell(middle.X, middle.Y, 0.065f * _r.ShellPlates), Vector3.Lerp(plate, coat.Horn, 0.30f));
+            int center = Point(OnShell(middle.X, middle.Y, peak), drawn && _r.ShellStar > 0.03f ? Vector3.Lerp(plate, ink, _r.ShellStar) : Vector3.Lerp(Vector3.Lerp(plate, coat.Horn, 0.30f), ink, a.Turtle ? 0.5f * Blot(OnShell(middle.X, middle.Y, peak)) : 0));
             for (int i = 0; i < count; i++)
             {
                 int j = (i + 1) % count;
@@ -140,13 +169,38 @@ internal sealed partial class Features
             }
         }
 
+        float Blot(Vector3 at) => MathF.Min(0.92f, _r.ShellBlotch * 2.5f) * Coat.Smooth(-0.05f, 0.12f, coat.Cloud(at * 9.5f + new Vector3(3.1f, 0.4f, 0.2f)) + 0.10f + 0.7f * (_r.ShellBlotch - 0.55f));
+        Vector3 Drawn(Vector3 at, bool ray)
+        {
+            var c = ray ? Vector3.Lerp(plate, ink, _r.ShellStar) : plate * (1 - 0.25f * _r.ShellStar);
+            return Vector3.Lerp(c, ink, Blot(at));
+        }
+
+        // A walking turtle's shell is closed: from the edge down to the belly plate, and across to the middle.
+        void BellyPlate(Vector2 p, Vector2 q, Vector2 s, Vector2 t)
+        {
+            // Skin shows where the legs and the head come out.
+            Vector3 Wall(Vector2 at) => Vector3.Lerp(coat.Belly * 0.8f, coat.Plain * 0.42f, Coat.Smooth(0.40f, 0.62f, MathF.Abs(at.Y)));
+            Vector3 below = a.UnderTurtle(q), beside = a.UnderTurtle(p);
+            int first = mesh.Mark.Points;
+            Point(OnShell(t.X, t.Y), Wall(p) * 0.8f); Point(OnShell(s.X, s.Y), Wall(q) * 0.8f); Point(below, Wall(q)); Point(beside, Wall(p));
+            var out_ = new Vector3(p.X + q.X, -0.5f, p.Y + q.Y);
+            Turned(first, first + 1, first + 2, out_); Turned(first, first + 2, first + 3, out_);
+            first = mesh.Mark.Points;
+            Point(beside, coat.Belly); Point(below, coat.Belly); Point(a.UnderTurtle(default), coat.Belly * 0.9f);
+            Turned(first, first + 1, first + 2, -Vector3.UnitY);
+        }
+
         void Quad(Vector2 p, Vector2 q, Vector2 s, Vector2 t)
         {
             int first = mesh.Mark.Points;
             foreach (var at in new[] { p, q, s, t }) Point(OnShell(at.X, at.Y, Ridge(at)), Vector3.Lerp(plate, coat.Horn, 0.8f * Ridge(at) / 0.07f));
+            // From afar the rays run together into one colour.
+            if (a.Turtle && _r.ShellPlates > 0.35f && _r.ShellStar > 0.03f) for (int i = first; i < first + 4; i++) mesh[i] = mesh[i] with { Color = Vector3.Lerp(mesh[i].Color, ink, 0.55f * _r.ShellStar) };
+            if (a.Turtle && _r.ShellBlotch > 0.03f) for (int i = first; i < first + 4; i++) mesh[i] = mesh[i] with { Color = Vector3.Lerp(mesh[i].Color, ink, Blot(mesh[i].Position)) };
             Turned(first, first + 1, first + 2, Vector3.UnitY); Turned(first, first + 2, first + 3, Vector3.UnitY);
         }
-        float Ridge(Vector2 at) => 0.07f * (1 - _r.ShellPlates) * MathF.Pow(MathF.Abs(MathF.Cos(at.X * MathF.PI * 2.6f)), 3) * Coat.Smooth(Inner, 0.6f, at.Length());
+        float Ridge(Vector2 at) => a.Turtle ? 0.16f * _r.ShellKnobs * MathF.Pow(MathF.Abs(MathF.Cos(at.X * MathF.PI * 2.6f)), 3) * Coat.Smooth(Inner, 0.6f, at.Length()) + 0.2f * _r.ShellKeel * Coat.Smooth(0.2f, 0, at.X) * Coat.Smooth(Inner, 0.6f, at.Length()) : 0.07f * (1 - _r.ShellPlates) * MathF.Pow(MathF.Abs(MathF.Cos(at.X * MathF.PI * 2.6f)), 3) * Coat.Smooth(Inner, 0.6f, at.Length());
 
         void Turned(int p, int q, int s, Vector3 way)
         {

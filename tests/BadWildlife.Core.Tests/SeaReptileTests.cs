@@ -30,7 +30,7 @@ public class SeaReptileTests
                 Assert.Contains(animal.Lods[0].Mesh.Vertices, v => (v.Joints & 255) == b);
         }
         Assert.True(a[a["Fin1L"]].Z > a[a["Paddle1L"]].Z);
-        Assert.Equal("Sea reptiles", SpeciesGroups.Of(animal.Recipe));
+        Assert.Equal(animal.Recipe.Shell > 0 ? "Turtles" : "Sea reptiles", SpeciesGroups.Of(animal.Recipe));
     }
 
     /// <summary>The flippers beat, the hind ones at another time than the front ones, and the trunk does not wave.</summary>
@@ -108,9 +108,9 @@ public class SeaReptileTests
     [Fact]
     public void EverySliderOfTheirsDoesSomething()
     {
-        foreach (var p in AnimalParameters.All.Where(p => p.Group == "Sea reptile"))
+        foreach (var p in AnimalParameters.All.Where(p => p.Group == "Sea reptile" || p.Group == "Shell" && p.Only == BodyKind.Fish))
         {
-            string species = p.Key is "SeaBeak" or "Shell" or "ShellPlates" ? "Sea turtle" : "Plesiosaurus";
+            string species = p.Key is "SeaBeak" or "Shell" or "ShellPlates" or "Snorkel" ? "Sea turtle" : "Plesiosaurus";
             var recipe = Species.Get(species);
             var (least, most) = p.Range(recipe);
             float now = p.Get(recipe);

@@ -12,7 +12,7 @@ internal sealed partial class Features
         if (_r.NoseHorn > 0.02f) NoseHorns();
         if (detail >= 1) Tongue();
         Jaws();
-        if (_r.Scutes > 0.05f && detail >= 1) Scutes();
+        if (_r.Scutes > 0.05f && detail >= 1 && !a.Turtle) Scutes();
         if (a.Snake && _r.Rattle > 0.02f) Rattle();
         if (a.Dino) DinoMiddle();
         if (a.Find("Sac") >= 0 && detail >= 1) VocalSac();
@@ -20,12 +20,13 @@ internal sealed partial class Features
         if (_r.HornLength > 0.02f) Horn();
         if (detail >= 1) Eye();
         if (detail >= 3) Nostril();
-        if (detail >= 3 && (a.Frog || _r.EyesHigh < 0.6f && _r.EyeBulge < 0.5f && !a.Snake)) EarDrum();
+        if (detail >= 3 && (a.Frog || _r.EyesHigh < 0.6f && _r.EyeBulge < 0.5f && !a.Snake && !a.Turtle)) EarDrum();
         if (_r.Teeth > 0.02f && detail >= 2) Teeth();
         if (_r.Thorns > 0.01f && detail >= 1) Thorns();
         if (a.Frog && _r.Warts > 0.02f) Warts();
         if (_r.Fringe > 0.01f && detail >= 1) Fringe();
         if (_r.Frill > 0.02f) Frill();
+        if (a.Turtle) { Shell(); if (_r.Snorkel > 0.02f && detail >= 1) PigNose(); if (_r.SeaBeak > 0.05f && detail >= 1) TurtleHook(); if (_r.CheekPatch > 0.02f && detail >= 1) Cheek(); }
         if (a.Snake && _r.Fangs > 0.005f && detail >= 2) PoisonFang();
         if (a.Dino) DinoLeft(); else if (detail >= 1) foreach (var leg in a.Legs.Where(l => l.Left)) Fingers(leg);
         mesh.Mirror(left, Opposite);
@@ -63,7 +64,7 @@ internal sealed partial class Features
     {
         uint jaw = (uint)a["Jaw"];
         var (hinge, lip) = a.Mouth;
-        var stations = MouthStations(detail switch { 3 => 7, 2 => 5, 1 => 4, _ => a.Dino && scant ? 2 : 3 });
+        var stations = MouthStations(detail switch { 3 => 7, 2 => 5, 1 => 4, _ => (a.Dino || a.Turtle) && scant ? 2 : 3 });
         float gap = a.Snake ? 0.0016f : 0.004f;
         Span<float> parts = stackalloc float[Enum.GetValues<Part>().Length];
         parts[(int)Part.Head] = 1;
@@ -148,6 +149,7 @@ internal sealed partial class Features
     {
         uint root = (uint)a["Tongue"], tip = (uint)a["TongueTip"];
         Vector3 from = a[(int)root], to = a[(int)tip];
+        if (a.Lure) { Lure(from, root, tip); return; }
         float wide = MathF.Max(0.006f, MathF.Min(_r.MuzzleThickness * _r.SnoutWidth * 0.42f, _r.HeadSize * 0.32f)), lift = -0.002f;
         bool club = _r.Attack == AttackKind.Tongue;
         if (_r.TongueForked) wide *= 0.45f;
@@ -392,6 +394,6 @@ internal sealed partial class Features
 
             Ring Ring(Vector3 at, float by) => new(at, side * thick * by, Vector3.UnitY * thick * by * 0.9f, bone, Whole);
         }
-        if (_r.Webbed > 0.05f && !leg.Front && toes > 2) Web(web, skin, bone);
+        if (_r.Webbed > 0.05f && (!leg.Front || a.Turtle) && toes > 2) Web(web, skin, bone);
     }
 }
