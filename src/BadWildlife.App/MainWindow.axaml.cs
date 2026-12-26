@@ -23,11 +23,13 @@ public sealed partial class MainWindow : Window
 
     private readonly EditorSession _session = new();
     private readonly List<(Button Button, AvaloniaImage Picture, AnimalRecipe Recipe)> _species = [];
+    /// <summary>Pictures made so far. Each group is only drawn when it is opened for the first time in a style.</summary>
+    private readonly Dictionary<(string Species, AnimalStyle Style), WriteableBitmap> _pictures = [];
     private readonly List<(Button Button, AvaloniaImage Picture)> _variations = [];
     private readonly AnimalRecipe?[] _variationRecipes = new AnimalRecipe?[6];
     private int _speciesRun, _variationRun;
     private bool _updating;
-    private string? _framedSpecies;
+    private string? _framedSpecies, _shownSpecies;
 
     public MainWindow()
     {
@@ -51,6 +53,8 @@ public sealed partial class MainWindow : Window
             RefreshSpecies();
             Shuffle();
         };
+        GroupList.ItemsSource = SpeciesGroups.All.Select(g => g.Name).ToList();
+        GroupList.SelectionChanged += (_, _) => { if (GroupList.SelectedIndex >= 0) OpenGroup(SpeciesGroups.All[GroupList.SelectedIndex].Presets); };
         ClipList.SelectionChanged += (_, _) => { Viewport.Playing = _clipNames[Math.Max(ClipList.SelectedIndex, 0)]; ShowStats(); };
         ClipList.SelectedIndex = 2;
         SpeedList.SelectionChanged += (_, _) => Viewport.Speed = Speeds[Math.Max(SpeedList.SelectedIndex, 0)];
@@ -73,7 +77,6 @@ public sealed partial class MainWindow : Window
         ExportButton.Click += async (_, _) => await Guard(Export);
 
         _session.Start();
-        RefreshSpecies();
         Shuffle();
     }
 
@@ -83,19 +86,6 @@ public sealed partial class MainWindow : Window
 
     private void BuildTiles()
     {
-        foreach (var recipe in Species.All)
-        {
-            var (button, picture) = Tile(recipe.Species, true);
-            button.Click += (_, _) =>
-            {
-                var next = recipe.Clone();
-                next.Style = _session.Recipe.Style;
-                _session.Replace(next);
-                Shuffle();
-            };
-            SpeciesGrid.Children.Add(button);
-            _species.Add((button, picture, recipe));
-        }
         for (int i = 0; i < _variationRecipes.Length; i++)
         {
             int index = i;
@@ -109,6 +99,27 @@ public sealed partial class MainWindow : Window
             VariationGrid.Children.Add(button);
             _variations.Add((button, picture));
         }
+    }
+
+    private void OpenGroup(IReadOnlyList<AnimalRecipe> presets)
+    {
+        SpeciesGrid.Children.Clear();
+        _species.Clear();
+        foreach (var recipe in presets)
+        {
+            var (button, picture) = Tile(recipe.Species, true);
+            button.Classes.Set("selected", recipe.Species == _session.Recipe.Species);
+            button.Click += (_, _) =>
+            {
+                var next = recipe.Clone();
+                next.Style = _session.Recipe.Style;
+                _session.Replace(next);
+                Shuffle();
+            };
+            SpeciesGrid.Children.Add(button);
+            _species.Add((button, picture, recipe));
+        }
+        RefreshSpecies();
     }
 
     private static (Button, AvaloniaImage) Tile(string name, bool caption)
@@ -126,13 +137,15 @@ public sealed partial class MainWindow : Window
     {
         int run = ++_speciesRun;
         var style = _session.Recipe.Style;
-        foreach (var (_, picture, preset) in _species)
+        var tiles = _species.ToList(); // another group may be opened meanwhile
+        foreach (var (_, picture, preset) in tiles) picture.Source = _pictures.GetValueOrDefault((preset.Species, style));
+        foreach (var (_, picture, preset) in tiles.Where(t => t.Picture.Source is null))
         {
             var recipe = preset.Clone();
             recipe.Style = style;
             var image = await Task.Run(() => Thumbnail(recipe));
+            picture.Source = _pictures[(preset.Species, style)] = ToBitmap(image);
             if (run != _speciesRun) return;
-            picture.Source = ToBitmap(image);
         }
     }
 
@@ -177,6 +190,13 @@ public sealed partial class MainWindow : Window
         BudgetBox.Value = budget;
         UndoButton.IsEnabled = _session.CanUndo;
         RedoButton.IsEnabled = _session.CanRedo;
+        if (_shownSpecies != r.Species)
+        {
+            // An opened recipe or an undo may bring an animal from another group; browsing the groups does not change the animal.
+            _shownSpecies = r.Species;
+            GroupList.SelectedItem = SpeciesGroups.Of(r);
+            Shuffle();
+        }
         foreach (var (button, _, preset) in _species) button.Classes.Set("selected", preset.Species == r.Species);
         _updating = false;
     }

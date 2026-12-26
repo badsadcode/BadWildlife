@@ -48,7 +48,7 @@ dotnet run -c Release --project src/BadWildlife.App
 
 ![The editor](docs/images/app.png)
 
-Pick an animal, move sliders, click a variation to breed the next batch from it, and press **Export GLB**. The lock beside a slider keeps that setting out of the variations.
+Open a group, pick an animal, move sliders, click a variation to breed the next batch from it, and press **Export GLB**. The lock beside a slider keeps that setting out of the variations.
 
 ## Attacks
 
