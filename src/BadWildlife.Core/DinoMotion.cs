@@ -71,6 +71,8 @@ public static partial class Motion
         float shortest = a.Legs.Min(l => a[l.Upper].Y);
         var (travel, crouch) = Footing(a, length * ground * shortest * r.StrideLength, name == "Run");
         float speed = MathF.Sqrt(froude * Gravity * shortest * r.Size) * MathF.Sqrt(r.StrideLength) * MathF.Min(1, MathF.Sqrt(travel / (length * ground * shortest * r.StrideLength) + 0.05f));
+        // No step is quicker than a few frames, or it would flicker instead of run.
+        speed = MathF.Min(speed, travel / ground * r.Size / 0.08f);
         float duration = travel / ground * r.Size / speed, push = PushOff(a, name == "Run");
         bool fast = name == "Run", two = r.Biped;
         float highest = aerial ? (ground + 0.5f) / 2 : ground / 2, first = beat[two ? 0 : 1];

@@ -1273,7 +1273,7 @@ public static class Varieties
                 (r.Patches, r.Blaze, r.MuzzleBand, r.Belt, r.NoseColor) = (0, 0, 0, 0.42f, "#141110");
             }),
         ],
-    }.Concat(DinoVarieties.All).ToDictionary(StringComparer.OrdinalIgnoreCase);
+    }.Concat(DinoVarieties.All).Concat(SeaReptileSpecies.Varieties).ToDictionary(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Empty for a species that comes in one look.</summary>
     public static IReadOnlyList<string> Of(AnimalRecipe r) => All.TryGetValue(r.Species ?? "", out var list) ? [.. list.Select(v => v.Name)] : [];

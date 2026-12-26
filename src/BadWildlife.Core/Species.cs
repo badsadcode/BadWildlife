@@ -593,6 +593,7 @@ public static class Species
         .. BatSpecies.All,
         .. SpiderSpecies.All,
         .. FishSpecies.All,
+        .. SeaReptileSpecies.All,
         .. SealSpecies.All,
         .. DinoSpecies.All,
     ];

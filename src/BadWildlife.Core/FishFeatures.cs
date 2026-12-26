@@ -20,6 +20,7 @@ internal sealed partial class Features
                 float along = Math.Clamp(_r.DorsalBase * 0.6f, 0.08f, 0.95f);
                 MiddleFin(MathF.Max(0.5f, 0.94f - along / 2), along, _r.AnalFin, _r.DorsalFringe, -1);
             }
+            if (_r.SeaBeak > 0.02f && detail >= 1) Hook();
             if (_r.Finlets > 0.02f && detail >= 2) Finlets();
             if (!_r.Flukes && _r.TailSpan > 0.04f) TailFin();
             if (a.Ray) Whip();
@@ -28,10 +29,12 @@ internal sealed partial class Features
             if (_r.Lamp > 0.02f) Lamp();
         }
         else if (detail >= 1) SealNose();
-        if (a.Jawed) SwimJaw();
+        if (a.Jawed && !(scant && _r.HindFin > 0.02f)) SwimJaw(); // too far away to see it
         var left = mesh.Mark;
         if (_r.Flukes && _r.TailSpan > 0.04f) TailFin();
         if (a.Ray) RayWing(); else if (_r.SideFin > 0.02f) SideFin();
+        if (a.PaddleLine.Count > 0) HindPaddle();
+        if (_r.Shell > 0.02f) Shell();
         if (_r.BellyFins > 0.01f && detail >= 1) BellyFin();
         if (_r.HeadFins > 0.02f) HeadFin();
         if (_r.Gills > 0 && detail >= 2) Gills();
@@ -155,9 +158,9 @@ internal sealed partial class Features
         }, flat ? Vector3.UnitY : Vector3.UnitX, stalk * (flat ? 0.5f : 0.35f), (s, v) => FinColor(s, v, paint), flat ? Underside((s, v) => FinColor(s, v, paint)) : null);
     }
 
-    private (uint, Vector4) FinShare(float t)
+    private (uint, Vector4) FinShare(float t, string root = "Fin1L")
     {
-        uint first = (uint)a["Fin1L"];
+        uint first = (uint)a[root];
         float f = Math.Clamp(t, 0, 1) * Anatomy.FinBones;
         int k = Math.Min((int)f, Anatomy.FinBones - 1);
         float into = f - k;
@@ -167,18 +170,20 @@ internal sealed partial class Features
         return (first + (uint)k, Whole);
     }
 
-    private Vector3 OnFin(float t)
+    private Vector3 OnFin(float t) => OnFin(a.FinLine, t);
+    private static Vector3 OnFin(IReadOnlyList<Vector3> line, float t)
     {
         float f = Math.Clamp(t, 0, 1) * Anatomy.FinBones;
         int k = Math.Min((int)f, Anatomy.FinBones - 1);
-        return Vector3.Lerp(a.FinLine[k], a.FinLine[k + 1], f - k);
+        return Vector3.Lerp(line[k], line[k + 1], f - k);
     }
 
     private void SideFin()
     {
         var (along, back) = a.FinFrame;
         float wide = _r.SideFinWidth, length = _r.SideFin;
-        int deep = detail >= 1 ? 3 : 1, across = detail >= 2 ? 2 : 1;
+        bool paddle = _r.HindFin > 0.02f;
+        int deep = paddle && detail >= 3 ? 5 : detail >= 1 ? 3 : 1, across = detail >= 2 ? 2 : 1;
         var normal = Vector3.Normalize(Vector3.Cross(back, along));
         if (normal.Y < 0) normal = -normal;
         if (_r.Gills == 1)
@@ -192,10 +197,11 @@ internal sealed partial class Features
         Func<float, float, Vector3> paint = (s, v) => FinColor(s, v);
         Blade(across, deep, (s, v) =>
         {
+            if (paddle) return OnFin(v) - along * length * 0.06f * (1 - v) + back * PaddleEdge(s, v, wide, length);
             float chord = wide * ((a.Seal ? 0.45f + 1.0f * v - 1.2f * v * v * v : 0.72f + 0.55f * v - 1.05f * v * v * v));
             float ahead = (a.Seal ? 0.22f : 0.42f) * wide * (1 - v) - length * 0.10f * v * v;
             return OnFin(v) - along * length * (a.Seal ? 0.16f : 0.06f) * (1 - v) + back * (s * chord - ahead);
-        }, (_, v) => a.Seal && v < 0.01f ? ((uint)a["Chest"], Whole) : FinShare(v), normal, MathF.Min(0.035f, wide * (a.Seal || _r.Flukes ? 0.20f : 0.10f)), paint, Underside(paint));
+        }, (_, v) => a.Seal && v < 0.01f ? ((uint)a["Chest"], Whole) : FinShare(v), normal, MathF.Min(0.035f, wide * (a.Seal || _r.Flukes || _r.HindFin > 0.02f ? 0.20f : 0.10f)), paint, Underside(paint));
     }
 
     private void BellyFin()
@@ -435,14 +441,14 @@ internal sealed partial class Features
         uint jaw = (uint)a["Jaw"];
         var (hinge, lip) = a.Gape;
         var stations = JawStations(9);
-        int count = detail >= 3 ? 7 : 4;
+        int count = (detail >= 3 ? 7 : 4) + (_r.HindFin > 0.02f ? 3 : 0);
         float size = _r.Teeth;
         for (int i = 0; i < count; i++)
             foreach (int side in new[] { -1, 1 }) // hanging, standing
             {
                 float t = (i + (side > 0 ? 0.65f : 0.15f)) / count, f = (0.25f + 0.72f * t) * 8;
                 int k = Math.Min((int)f, 7);
-                float z = Mix(stations[k].Z, stations[k + 1].Z, f - k), wide = Mix(stations[k].Wide, stations[k + 1].Wide, f - k) * (side > 0 ? 0.88f * (1 - _r.JawNarrow) : 0.93f);
+                float z = Mix(stations[k].Z, stations[k + 1].Z, f - k), wide = Mix(stations[k].Wide, stations[k + 1].Wide, f - k) * (side > 0 ? 0.88f * (1 - _r.JawNarrow) + 0.16f * _r.TeethOut : 0.93f + 0.09f * _r.TeethOut);
                 float tall = size * (0.65f + 0.35f * t);
                 var root = new Vector3(wide, lip - side * 0.002f, z);
                 // Turned with the bow of the jaw, and hidden in it while the mouth is shut.

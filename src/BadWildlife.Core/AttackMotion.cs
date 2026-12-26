@@ -23,7 +23,7 @@ public static partial class Motion
         BodyKind.Snake => [AttackKind.Strike, AttackKind.Constrict],
         BodyKind.Frog => [AttackKind.Tongue, AttackKind.Bite],
         BodyKind.Bat => [AttackKind.Bite],
-        BodyKind.Fish => [AttackKind.Bite, AttackKind.Butt, AttackKind.Lash, AttackKind.Slash, AttackKind.Threat],
+        BodyKind.Fish => [AttackKind.Bite, AttackKind.Butt, AttackKind.Lash, AttackKind.Slash, AttackKind.Threat, .. r.HindFin > 0.02f ? [AttackKind.Snap, AttackKind.Swipe] : Array.Empty<AttackKind>(), .. r.SeaNeck > r.HeadSize / 2 + 0.03f ? [AttackKind.Strike] : Array.Empty<AttackKind>()],
         BodyKind.Seal => [AttackKind.Bite, AttackKind.Tusks],
         BodyKind.Spider => [AttackKind.Bite, AttackKind.Pounce, AttackKind.Threat],
         BodyKind.Dinosaur => [AttackKind.Bite, AttackKind.Butt, AttackKind.Lash, .. r.Biped ? [AttackKind.Pounce, AttackKind.Swipe, AttackKind.Kick] : new[] { AttackKind.Stomp }, .. r.Frill > 0.05f ? [AttackKind.Threat] : Array.Empty<AttackKind>()],

@@ -14,6 +14,25 @@ public sealed partial class Anatomy
     public bool Seal => Recipe.Body == BodyKind.Seal;
     public bool Swimmer => Fish || Seal;
     public bool Ray => Fish && Recipe.Disc > 0.02f;
+    public bool Shelled => Fish && Recipe.Shell > 0.02f;
+    /// <summary>Where the shell starts, its middle and half its length, as shares of the body.</summary>
+    public (float Middle, float Half) ShellSpan
+    {
+        get
+        {
+            float front = (Necked ? Recipe.SeaNeck : HeadU) + 0.01f, rear = MathF.Min(0.97f, Recipe.HindPlace + 0.12f);
+            return ((front + rear) / 2, (rear - front) / 2 * Recipe.Shell);
+        }
+    }
+    /// <summary>How far the trunk has widened here, so that it stays inside its shell.</summary>
+    private float UnderShell(float u)
+    {
+        var (middle, half) = ShellSpan;
+        float z = Math.Clamp((middle - u) / half, 0, 1);
+        return 0.94f * MathF.Pow(1 - z * z, 1.15f) + 0.06f * Coat.Smooth(middle - 0.1f, middle, u);
+    }
+    /// <summary>With a neck between its head and its trunk.</summary>
+    public bool Necked => Fish && !Ray && Recipe.SeaNeck > HeadU + 0.03f;
     public const int FinBones = 3;
     /// <summary>Where the root sits.</summary>
     private const float Middle = 0.46f;
@@ -22,6 +41,8 @@ public sealed partial class Anatomy
     public IReadOnlyList<(int Bone, float At)> Chain { get; private set; } = [];
     /// <summary>From the shoulder to the tip of the left side fin: where its bones start, and its end.</summary>
     public IReadOnlyList<Vector3> FinLine { get; private set; } = [];
+    /// <summary>The same for a sea reptile's left hind flipper.</summary>
+    public IReadOnlyList<Vector3> PaddleLine { get; private set; } = [];
     /// <summary>The same for a seal's left hind flipper.</summary>
     public IReadOnlyList<Vector3> HindLine { get; private set; } = [];
 
@@ -40,6 +61,18 @@ public sealed partial class Anatomy
         var r = Recipe;
         float full = r.ChestDepth / 2, deepest = r.Deepest, stalk = r.Stalk / 2;
         u = Math.Clamp(u, 0, 1);
+        if (Necked && u < deepest)
+        {
+            float neck = r.SeaNeckThickness, head = MathF.Max(neck, r.SeaHeadHeight / 2), hu = HeadU;
+            if (u < hu * 0.62f)
+            {
+                float f = 1 - u / (hu * 0.62f);
+                return MathF.Max(0.004f, head * MathF.Pow(1 - f * f, 0.22f + 0.95f * r.NosePoint));
+            }
+            // Behind the head it narrows to the neck, which widens slowly at first and then becomes the trunk.
+            float along = MathF.Max(0, u - hu) / (deepest - hu), slim = Mix(head, neck, Coat.Smooth(hu * 0.62f, hu * 1.12f, u)) * (1 + 0.45f * along);
+            return Mix(slim, full, Shelled ? UnderShell(u) : Coat.Smooth(r.SeaNeck - 0.10f * (r.SeaNeck - hu) / 0.3f, deepest, u));
+        }
         if (u >= deepest)
         {
             float x = Math.Clamp((u - deepest) / (MathF.Max(deepest + 0.1f, r.TailFrom) - deepest), 0, 1);
@@ -58,7 +91,9 @@ public sealed partial class Anatomy
     public float SwimFlat(float u)
     {
         var r = Recipe;
-        float body = r.ChestWidth / r.ChestDepth, front = Mix(r.HeadFlat, body, Coat.Smooth(0.02f, MathF.Max(0.1f, r.Deepest), u));
+        float body = r.ChestWidth / r.ChestDepth;
+        if (Necked && u < r.Deepest) return Mix(Mix(r.HeadFlat, 1, Coat.Smooth(HeadU * 0.5f, HeadU * 1.1f, u)), body, Shelled ? UnderShell(u) : Coat.Smooth(MathF.Max(HeadU, r.SeaNeck - 0.08f), r.Deepest, u));
+        float front = Mix(r.HeadFlat, body, Coat.Smooth(0.02f, MathF.Max(0.1f, r.Deepest), u));
         return Mix(front, r.Flukes ? 0.62f : Ray ? 1 : MathF.Min(body, 0.75f), Coat.Smooth(MathF.Min(r.Deepest + 0.1f, 0.6f), 0.95f, u));
     }
 
@@ -105,33 +140,45 @@ public sealed partial class Anatomy
     public Vector3 HammerTip => SwimPoint(0.055f) + new Vector3(Recipe.Hammer, 0, -Recipe.Hammer * 0.16f);
 
     /// <summary>Lengths of the side fin along its front edge, and the directions along it and across it, towards the tail.</summary>
-    public (Vector3 Out, Vector3 Back) FinFrame
+    public (Vector3 Out, Vector3 Back) FinFrame => Frame(Recipe.SideFinDroop, Recipe.SideFinSweep);
+
+    /// <summary>The same for the hind flippers, which are swept back a little more.</summary>
+    public (Vector3 Out, Vector3 Back) HindFrame => Frame(Recipe.SideFinDroop, MathF.Min(75, Recipe.SideFinSweep + 10));
+
+    private static (Vector3, Vector3) Frame(float drooping, float swept)
     {
-        get
-        {
-            float droop = Radians(Recipe.SideFinDroop), sweep = Radians(Recipe.SideFinSweep);
-            var along = new Vector3(MathF.Cos(droop) * MathF.Cos(sweep), -MathF.Sin(droop) * MathF.Cos(sweep), -MathF.Sin(sweep));
-            return (along, Vector3.Normalize(-Vector3.UnitZ - along * Vector3.Dot(-Vector3.UnitZ, along)));
-        }
+        float droop = Radians(drooping), sweep = Radians(swept);
+        var along = new Vector3(MathF.Cos(droop) * MathF.Cos(sweep), -MathF.Sin(droop) * MathF.Cos(sweep), -MathF.Sin(sweep));
+        return (along, Vector3.Normalize(-Vector3.UnitZ - along * Vector3.Dot(-Vector3.UnitZ, along)));
     }
 
     private List<Bone> SwimBones(AnimalRecipe r)
     {
         var bones = new List<Bone>();
-        float neck = MathF.Min(HeadU, 0.42f);
-        int root = Add("Root", -1, Vector3.Zero), hips = Add("Hips", root, SwimPoint(MathF.Max(Middle, neck + 0.12f)));
-        float middle = MathF.Max(Middle, neck + 0.12f), front = middle - 0.08f, rear = middle + 0.08f;
+        float neck = MathF.Min(HeadU, 0.42f), throat = Necked ? r.SeaNeck : neck; // where the head ends, and where the trunk begins
+        int root = Add("Root", -1, Vector3.Zero), hips = Add("Hips", root, SwimPoint(MathF.Max(Middle, throat + 0.12f)));
+        float middle = MathF.Max(Middle, throat + 0.12f), front = middle - 0.08f, rear = middle + 0.08f;
         // Towards the head every bone starts at its rear end, towards the tail at its front end.
         string[] ahead = Seal ? ["Spine", "Chest", "Neck", "Neck2"] : ["Chest"];
         var chain = new List<(int, float)>();
         int last = hips;
         for (int i = 0; i < ahead.Length; i++)
         {
-            float from = Mix(front, neck, i / (float)ahead.Length), to = Mix(front, neck, (i + 1f) / ahead.Length);
+            float from = Mix(front, throat, i / (float)ahead.Length), to = Mix(front, throat, (i + 1f) / ahead.Length);
             last = Add(ahead[i], last, SwimPoint(from));
             chain.Insert(0, (last, (from + to) / 2));
         }
-        if (Fish) _index["Neck"] = last;
+        if (Necked)
+        {
+            int joints = Math.Clamp((int)MathF.Round((throat - neck) / 0.07f), 1, 6);
+            for (int i = 0; i < joints; i++)
+            {
+                float from = Mix(throat, neck, i / (float)joints), to = Mix(throat, neck, (i + 1f) / joints);
+                last = Add(i == 0 ? "Neck" : $"Neck{i + 1}", last, SwimPoint(from));
+                chain.Insert(0, (last, (from + to) / 2));
+            }
+        }
+        else if (Fish) _index["Neck"] = last;
         int head = Add("Head", last, SwimPoint(neck));
         chain.Insert(0, (head, neck * 0.55f));
         chain.Add((hips, middle));
@@ -167,7 +214,7 @@ public sealed partial class Anatomy
         // Side fins: arm, middle and tip.
         if (r.SideFin > 0.02f || Ray)
         {
-            float u = Ray ? 0.5f * (r.DiscFrom + r.TailFrom) : Seal ? r.Deepest - 0.04f : neck + 0.03f + r.SideFinWidth * 0.25f;
+            float u = Ray ? 0.5f * (r.DiscFrom + r.TailFrom) : Seal ? r.Deepest - 0.04f : throat + 0.03f + r.SideFinWidth * 0.25f;
             var at = SwimPoint(u);
             float radius = SwimRadius(u), wide = radius * SwimFlat(u), low = Ray ? 0 : Seal ? 0.38f : 0.42f;
             var shoulder = at + new Vector3(wide * MathF.Sqrt(1 - low * low) * (Ray ? 0.5f : 0.82f), -radius * low, 0);
@@ -181,6 +228,17 @@ public sealed partial class Anatomy
             FinLine = line;
             foreach (int side in new[] { 1, -1 })
                 for (int i = 0, parent = Ray ? hips : _index["Chest"]; i < FinBones; i++) parent = Add(Side($"Fin{i + 1}", side), parent, Flip(line[i], side));
+        }
+        if (Fish && r.HindFin > 0.02f)
+        {
+            var at = SwimPoint(r.HindPlace);
+            float radius = SwimRadius(r.HindPlace);
+            var hip = at + new Vector3(radius * SwimFlat(r.HindPlace) * 0.72f, -radius * 0.42f, 0);
+            var (along, _) = HindFrame;
+            PaddleLine = [.. Enumerable.Range(0, FinBones + 1).Select(i => hip + along * r.HindFin * i / FinBones)];
+            int holds = chain.MinBy(c => MathF.Abs(c.Item2 - r.HindPlace)).Item1;
+            foreach (int side in new[] { 1, -1 })
+                for (int i = 0, parent = holds; i < FinBones; i++) parent = Add(Side($"Paddle{i + 1}", side), parent, Flip(PaddleLine[i], side));
         }
         int tail = _index[$"Tail{count}"];
         if (Fish)

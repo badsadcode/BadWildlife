@@ -19,6 +19,7 @@ Game-ready animals from a recipe and a seed. Part of Bad Ideas Works, where bad 
 - **Sharks and rays:** great white shark, hammerhead, tiger shark, whale shark, manta ray, stingray
 - **Whales and dolphins:** dolphin, orca, beluga, narwhal, humpback whale, blue whale, sperm whale
 - **Seals:** seal, sea lion, walrus, elephant seal
+- **Sea reptiles:** Mosasaurus, Liopleurodon, Plesiosaurus, Elasmosaurus, Ichthyosaurus, Archelon, sea turtle
 - **Dinosaurs on two legs:** T. rex, Allosaurus, Carnotaurus, Spinosaurus, Dilophosaurus, Velociraptor, Utahraptor, Compsognathus, Gallimimus, Oviraptor, Therizinosaurus, Pachycephalosaurus
 - **Dinosaurs on four:** Triceratops, Styracosaurus, Protoceratops, Stegosaurus, Kentrosaurus, Ankylosaurus, Parasaurolophus, Corythosaurus, Iguanodon, Brachiosaurus, Diplodocus, Apatosaurus
 
@@ -26,9 +27,9 @@ Each has:
 
 - a body with one material and **no texture**; colours and soft shading live in the vertices
 - tufts of longer hair for ruffs, crests and tails, and long locks for a horse's mane and tail, with one shared 256×256 texture
-- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, a mammoth 3,200, birds 900 to 1,400, fish 1,400, a whale shark 3,000, dinosaurs 1,500 to 2,600)
-- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24; reptiles have 34, or 42 with a frill; snakes 27 or 28, and 34 with a hood; frogs 29, bats 49, spiders 43; fish and whales 17 to 20, a pufferfish 26, seals 22; dinosaurs 32 to 38, and 8 more with a frill
-- looping idle, walk, trot (not birds, rabbits, elephants, reptiles, snakes, frogs, bats, spiders, seals or dinosaurs), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, swimming for reptiles, snakes and frogs at home in the water, a croak for frogs, a roost for bats, hanging on a thread for spiders that spin, a roar for dinosaurs, a bark for seals, swimming, dashing, leaping and flopping for fish, an attack that suits the animal, and a death; the last two play once
+- a triangle budget you choose, fur included (150 to 12,000; the presets use 1,200 to 2,600, a mammoth 3,200, birds 900 to 1,400, fish 1,400, a whale shark 3,000, sea reptiles 2,000 to 2,400, dinosaurs 1,500 to 2,600)
+- three levels of detail on one skeleton of 31 bones, plus up to 6 for swaying fur and 4 for every extra tail, 14 for a pair of wings and 6 for a trunk; birds need only 23, and a rooster 24; reptiles have 34, or 42 with a frill; snakes 27 or 28, and 34 with a hood; frogs 29, bats 49, spiders 43; fish and whales 17 to 20, a pufferfish 26, seals 22, sea reptiles 24 to 30; dinosaurs 32 to 38, and 8 more with a frill
+- looping idle, walk, trot (not birds, rabbits, elephants, reptiles, snakes, frogs, bats, spiders, seals or dinosaurs), run, eat and look-around, a wing flap, take-off, flying, gliding and landing for birds and anything else with wings, a crow for roosters, a trumpet for elephants, swimming for reptiles, snakes and frogs at home in the water, a croak for frogs, a roost for bats, hanging on a thread for spiders that spin, a roar for dinosaurs and sea reptiles with teeth, a bark for seals, swimming, dashing, leaping and flopping for fish, an attack that suits the animal, and a death; the last two play once
 - planted feet, and fur and tails that swing after the body
 - two styles: smooth *stylized* and faceted *low-poly*
 
@@ -76,6 +77,9 @@ Every animal has an `Attack` clip that fits its body. **Attack** (Animal) picks 
 | Slash | swordfish, sailfish, narwhal | Sword over to one side, then across through the shoal |
 | Tail slap (Lash) | humpback and blue whale, stingray | A whale stands on its head and brings its flukes down; a ray throws its sting forward over its back |
 | Puff (Threat) | pufferfish | Swallows water until it is a ball |
+| Neck strike (Strike) | Plesiosaurus, Elasmosaurus | Folds its neck into an S and lets it fly, while the rest of it hardly moves |
+| Bite and roll (Snap) | Mosasaurus, Kronosaurus | Grabs its catch and turns once around itself |
+| Flipper slap (Swipe) | Archelon, sea turtle | Leans over, lifts one front flipper and brings it down |
 | Tusks (seal) | walrus | Rears up on its flippers and stabs down |
 | Bite (dinosaurs) | T. rex and other hunters | Two steps, jaws wide, a snap, and then the shaking starts |
 | Pounce (dinosaurs) | raptors | A leap with both sickle claws first |
@@ -88,7 +92,7 @@ Every animal has an `Attack` clip that fits its body. **Attack** (Animal) picks 
 | Strike | snakes | Draws back, opens wide with its fangs out, and darts ahead faster than you can step back |
 | Constrict | python, boa, anaconda | Bites, pulls its catch in, and squeezes in waves |
 
-The clip starts and ends standing and stays in place, apart from the lunge itself. Its `contact` says how many seconds in the blow lands: deal the damage then. Only reptiles, frogs, snakes, fish, whales, seals, dinosaurs and roosters have a jaw that opens, so a wolf still bites with its mouth shut.
+The clip starts and ends standing and stays in place, apart from the lunge itself. Its `contact` says how many seconds in the blow lands: deal the damage then. Only reptiles, frogs, snakes, fish, whales, seals, sea reptiles, dinosaurs and roosters have a jaw that opens, so a wolf still bites with its mouth shut.
 
 ## Reptiles
 
@@ -267,6 +271,29 @@ Seals have the same spine with a neck, and flippers instead of fins. Their origi
 | Sea lion | Brown, Golden, Black, Fur seal, Bull with a mane |
 | Walrus | Cinnamon, Pink, Grey-brown, Cow |
 | Elephant seal | Bull, Cow, Grey bull |
+
+## Sea reptiles
+
+![A Mosasaurus with its jaws open among plesiosaurs, ichthyosaurs and turtles under water in Godot](docs/images/seareptiles.png)
+
+None of them was a dinosaur. They are built like the fish above, with the same clips and the origin in the middle of the body, and have four flippers, each on three bones of its own.
+
+- **Swims with flippers** (Sea reptile) decides who does the work. At 0 the tail does, as in a Mosasaurus or Ichthyosaurus; at 1 the trunk stays stiff and the flippers beat like wings, the hind pair half a beat later.
+- `Roar` plays once, for everyone with teeth.
+- Mosasaurus and Ichthyosaurus have a `Leap`. Twelve metres of lizard leaving the water is as sensible as it sounds.
+- **Neck ends at** makes room for a neck between head and trunk; a long one gets up to six bones and the strike.
+- **Shell** puts a carapace on it, and **Shell plates** goes from leather with ridges to plates. It is made for wide, flat bodies: on a tall, narrow fish such as a tuna most of it sinks into the back.
+- **Teeth show** leaves them outside when the mouth closes, and **Hooked beak** is for turtles.
+
+| Animal | Varieties |
+|---|---|
+| Mosasaurus | Storm, Reef, Rust, Tylosaurus |
+| Liopleurodon | Magpie, Slate, Kronosaurus |
+| Plesiosaurus | Olive, Blue, Nessie |
+| Elasmosaurus | Blue-grey, Sand, Banded |
+| Ichthyosaurus | Dusk, Silver, Shonisaurus |
+| Archelon | Mud, Slate, Plated |
+| Sea turtle | Green, Loggerhead, Hawksbill, Leatherback |
 
 ## Dinosaurs
 
@@ -489,7 +516,7 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 - Metres, +Y up, facing +Z, feet at the origin.
 - Fur is a second material with an alpha cutoff, so it needs no sorting. It costs one extra draw call.
-- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, animals with a trunk `Trumpet-loop`, frogs `Croak-loop`, bats `Roost-loop`, spiders that spin `Dangle-loop`, seals `Bark-loop` and `Swim-loop`, dinosaurs `Roar`, and reptiles and frogs `Swim-loop` and `DeathRoll-loop` if they do that. Rabbits, birds, elephants, reptiles, snakes, frogs, bats, spiders, seals and dinosaurs have no trot. Fish and whales have `Idle-loop`, `Swim-loop`, `Dash-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`, and some have `Leap` and `Flop-loop`. Godot reads the ending and loops them; `Attack`, `Roar`, `TakeOff`, `Land`, `Leap` and `Death` play once, and `Death` should hold its last frame.
+- Clips are `Idle-loop`, `Walk-loop`, `Trot-loop`, `Run-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`; birds and winged animals add `Flap-loop`, `TakeOff`, `Fly-loop`, `Glide-loop` and `Land`, roosters `Crow-loop`, animals with a trunk `Trumpet-loop`, frogs `Croak-loop`, bats `Roost-loop`, spiders that spin `Dangle-loop`, seals `Bark-loop` and `Swim-loop`, dinosaurs and toothed sea reptiles `Roar`, and reptiles and frogs `Swim-loop` and `DeathRoll-loop` if they do that. Rabbits, birds, elephants, reptiles, snakes, frogs, bats, spiders, seals and dinosaurs have no trot. Fish and whales have `Idle-loop`, `Swim-loop`, `Dash-loop`, `Eat-loop`, `Look-loop`, `Attack` and `Death`, and some have `Leap` and `Flop-loop`. Godot reads the ending and loops them; `Attack`, `Roar`, `TakeOff`, `Land`, `Leap` and `Death` play once, and `Death` should hold its last frame.
 - The origin is on the ground except in `Roost-loop`, where the bat hangs below it, and in `Dangle-loop`, where the spider does. Fish and whales have it in the middle of the body, except in `Leap` (surface of the water) and `Flop-loop` (ground).
 - `Death` falls to the animal's left and ends beside the origin. `Eat` starts with the head already down, so blend into it over about half a second.
 - Clips play **in place**. Move the animal at the clip's `speed` (metres per second, in the animation's `extras`) and its feet will not slide.
@@ -499,9 +526,9 @@ An export writes one GLB per level of detail, a preview picture, and the `.wildl
 
 `AnimalRecipe` → `Anatomy` (bones and legs) → `Flesh` (rounded cones melted into one distance field) → `Polygonizer` (dense surface) → `Simplifier` (down to the budget, minding colour and joints) → `Features`, `Ornaments` and `WingFeatures` (ears, eyes, antlers, hooves, spikes…) → `Fur` and `Hair` → `Export`. `Motion` makes the clips by placing the feet and solving the legs. `Death` fits the fall to the finished body, and `Sway` adds the swing of fur and tail.
 
-`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared. The `Reptile…` files do the same for reptiles, the `Snake…` files add the legless body and its movement, the `Frog…` files build on the reptiles and the `Bat…` files on the beasts, the `Spider…` files hold everything about spiders, the `Fish…` files everything that swims, with `SealMotion` for seals, the `Dino…` files build on the reptiles' heads and tails, and `AttackMotion` holds the attacks of beasts and birds.
+`BirdFlesh`, `BirdFeatures` and `BirdMotion` are the bird's versions of those steps; everything else is shared. The `Reptile…` files do the same for reptiles, the `Snake…` files add the legless body and its movement, the `Frog…` files build on the reptiles and the `Bat…` files on the beasts, the `Spider…` files hold everything about spiders, the `Fish…` files everything that swims, with `SealMotion` for seals and the `SeaReptile…` files for flippers, necks and shells, the `Dino…` files build on the reptiles' heads and tails, and `AttackMotion` holds the attacks of beasts and birds.
 
-A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs), a new reptile one in [ReptileSpecies.cs](src/BadWildlife.Core/ReptileSpecies.cs), a new snake one in [SnakeSpecies.cs](src/BadWildlife.Core/SnakeSpecies.cs), frogs and bats are in [FrogSpecies.cs](src/BadWildlife.Core/FrogSpecies.cs) and [BatSpecies.cs](src/BadWildlife.Core/BatSpecies.cs), spiders in [SpiderSpecies.cs](src/BadWildlife.Core/SpiderSpecies.cs), dinosaurs in [DinoSpecies.cs](src/BadWildlife.Core/DinoSpecies.cs), and sea life in [FishSpecies.cs](src/BadWildlife.Core/FishSpecies.cs) and [SealSpecies.cs](src/BadWildlife.Core/SealSpecies.cs).
+A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife.Core/Species.cs), a new reptile one in [ReptileSpecies.cs](src/BadWildlife.Core/ReptileSpecies.cs), a new snake one in [SnakeSpecies.cs](src/BadWildlife.Core/SnakeSpecies.cs), frogs and bats are in [FrogSpecies.cs](src/BadWildlife.Core/FrogSpecies.cs) and [BatSpecies.cs](src/BadWildlife.Core/BatSpecies.cs), spiders in [SpiderSpecies.cs](src/BadWildlife.Core/SpiderSpecies.cs), dinosaurs in [DinoSpecies.cs](src/BadWildlife.Core/DinoSpecies.cs), and sea life in [FishSpecies.cs](src/BadWildlife.Core/FishSpecies.cs), [SealSpecies.cs](src/BadWildlife.Core/SealSpecies.cs) and [SeaReptileSpecies.cs](src/BadWildlife.Core/SeaReptileSpecies.cs).
 
 ## Tests
 
@@ -509,4 +536,4 @@ A new four-legged animal or bird is a new preset in [Species.cs](src/BadWildlife
 dotnet test -c Release
 ```
 
-They take thirty to forty minutes, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, snakes that do not slide, bats that hang by their toes, spiders with feet down on both sides, fish that beat their tails the right way, leaps that clear the water, dinosaurs that stand above their feet, smooth loops, falls that stay on the ground, attacks that come back to standing, swinging fur and the exported files.
+They take up to an hour, and check budgets, closed surfaces, bone weights, rooted fur, repeatability, planted feet, snakes that do not slide, bats that hang by their toes, spiders with feet down on both sides, fish that beat their tails the right way, leaps that clear the water, trunks that stay under their shells, dinosaurs that stand above their feet, smooth loops, falls that stay on the ground, attacks that come back to standing, swinging fur and the exported files.

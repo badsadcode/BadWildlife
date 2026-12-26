@@ -20,8 +20,10 @@ public static partial class Motion
         public float Jaw, Puff, Lamp;
         /// <summary>By side (1 is left) and bone: tip up, and swept back.</summary>
         public Func<int, int, (float Up, float Back)> Fins = (_, _) => default;
-        /// <summary>The same for a seal's hind flippers, of which there are two bones each.</summary>
-        public Func<int, int, (float Up, float Back)> Hind = (_, _) => default;
+        /// <summary>The same for the hind flippers, of which a seal has two bones each. A sea reptile's do what the front ones do unless told otherwise.</summary>
+        public Func<int, int, (float Up, float Back)>? Hind;
+        /// <summary>How far the front edges of the flippers are turned down, front and hind.</summary>
+        public Func<int, float> Feather = _ => 0, HindFeather = _ => 0;
     }
 
     private static Stroke Drift(Anatomy a) => new(a.Chain.Count);
@@ -35,7 +37,7 @@ public static partial class Motion
         return
         [
             Hover(a), Cruise(a, "Swim", pace, 1), Cruise(a, "Dash", pace * 3, 1.25f), FishEat(a), FishLook(a), FishAttack(a),
-            .. r.Leaps ? [Leap(a)] : Array.Empty<Clip>(), .. r.Flops ? [Flop(a, body)] : Array.Empty<Clip>(), FishDeath(a),
+            .. SeaRoars(r) ? [SeaRoar(a)] : Array.Empty<Clip>(), .. r.Leaps ? [Leap(a)] : Array.Empty<Clip>(), .. r.Flops ? [Flop(a, body)] : Array.Empty<Clip>(), FishDeath(a),
         ];
     }
 
@@ -44,11 +46,11 @@ public static partial class Motion
     private static void Undulate(Anatomy a, Stroke s, float t, float amount)
     {
         var r = a.Recipe;
-        float w = r.Wriggle, waves = 1 / (1.5f - 0.85f * w), size = amount * (0.17f + 0.05f * w) * (r.Flukes ? 0.85f : 1);
+        float w = r.Wriggle, waves = 1 / (1.5f - 0.85f * w), size = amount * (0.17f + 0.05f * w) * (r.Flukes ? 0.85f : 1) * (1 - 0.85f * r.Rowing);
         for (int k = 0; k < s.Side.Length; k++)
         {
             float slope = MathF.Atan(-(Place(a.Chain[k].At + 0.01f) - Place(a.Chain[k].At - 0.01f)) / 0.04f);
-            if (r.Flukes) s.Up[k] += slope; else s.Side[k] += slope;
+            if (r.Flukes) s.Up[k] += slope * Flex(a, k); else s.Side[k] += slope * Flex(a, k);
         }
         float middle = Place(0.46f);
         s.At += r.Flukes ? new Vector3(0, middle, 0) : new Vector3(middle, 0, 0);
@@ -66,6 +68,7 @@ public static partial class Motion
         for (int k = 0; k < s.Side.Length; k++)
         {
             float from = 0.46f - a.Chain[k].At, x = from > 0 ? from / 0.46f * front : from / 0.60f * rear;
+            x *= Flex(a, k);
             s.Side[k] += side * x; s.Up[k] += up * x;
         }
     }
@@ -91,6 +94,7 @@ public static partial class Motion
                 Curl(a, s, 0, 0.06f * wave, 0, 1);
                 return SolveSwim(a, s);
             }
+            if (r.Rowing > 0.02f) { Row(a, s, t, amount); return SolveSwim(a, s); }
             Undulate(a, s, t, amount);
             s.Roll = r.Flukes ? 0 : 0.03f * wave;
             float fold = fast ? 0.55f : 0.10f;
@@ -136,6 +140,7 @@ public static partial class Motion
             float phase = Wrap(t * bites), reach = Hold(phase, gulps ? 0.12f : 0.22f, gulps ? 0.92f : 0.72f, gulps ? 0.28f : 0.18f), open = Hold(phase, gulps ? 0.14f : 0.26f, gulps ? 0.78f : 0.55f, gulps ? 0.24f : 0.13f);
             s.Pitch = gulps ? 0.14f * reach : -0.30f - 0.08f * reach;
             s.At = new(0, 0, 0.16f * reach);
+            if (a.Necked) { s.Pitch *= 0.45f; Crane(a, s, 0.5f * MathF.Sin(t * MathF.Tau) * reach, -0.95f * reach); }
             s.Jaw = wide * open;
             s.Yaw = gulps ? 0 : 0.10f * MathF.Sin(t * MathF.Tau);
             if (a.Ray) s.Fins = Flapping(a, t * 3, 0.45f);
@@ -157,7 +162,8 @@ public static partial class Motion
             float left = Hold(t, 0.05f, 0.44f, 0.12f), right = Hold(t, 0.46f, 0.90f, 0.13f), turn = left - right;
             Undulate(a, s, t * 3, 0.30f);
             Curl(a, s, 0.42f * turn, 0, 1, 0.7f);
-            s.Yaw = 0.42f * turn; s.Roll = -0.14f * turn;
+            if (a.Necked) Crane(a, s, 0.75f * turn, 0.35f * (left + right));
+            s.Yaw = 0.42f * turn * (a.Necked ? 0.3f : 1); s.Roll = -0.14f * turn;
             s.Pitch = 0.10f * (left - right);
             s.Fins = a.Ray ? (side, bone) => (0.10f * MathF.Sin(t * MathF.Tau * 3 - bone) + 0.16f * turn * side, 0) : (side, bone) => (0.10f * MathF.Sin(t * MathF.Tau * 3), -0.22f * MathF.Max(0, turn * side) + 0.12f * MathF.Sin((t * 3 + side * 0.25f) * MathF.Tau));
             s.Lamp = 0.12f * MathF.Sin(t * MathF.Tau * 3);
@@ -171,9 +177,9 @@ public static partial class Motion
     {
         var r = a.Recipe;
         float quick = Math.Clamp(MathF.Pow(SwimSize(a), 0.28f), 0.7f, 2.4f);
-        var kind = r.Attack switch { AttackKind.Lash or AttackKind.Slash or AttackKind.Butt => r.Attack, AttackKind.Threat when r.Puff > 0.02f => AttackKind.Threat, _ when a.Jawed => AttackKind.Bite, _ => AttackKind.Butt };
-        var (duration, hit) = kind switch { AttackKind.Threat => (4.0f, 0.24f), AttackKind.Lash => (1.7f * quick, 0.48f), AttackKind.Slash => (1.4f * quick, 0.46f), _ => (1.5f * quick, 0.42f) };
-        return Sample(a, "Attack", duration, 0, Soft(duration, kind switch { AttackKind.Threat => Swell, AttackKind.Lash => a.Ray ? Sting : Slap, AttackKind.Slash => Slash, _ => Lunge }), loops: false, rate: 60) with { Contact = duration * hit };
+        var kind = r.Attack switch { AttackKind.Lash or AttackKind.Slash or AttackKind.Butt => r.Attack, AttackKind.Threat when r.Puff > 0.02f => AttackKind.Threat, AttackKind.Strike when a.Necked && a.Jawed => AttackKind.Strike, AttackKind.Swipe when a.PaddleLine.Count > 0 && a.FinLine.Count > 0 => AttackKind.Swipe, AttackKind.Snap when a.Jawed => AttackKind.Snap, _ when a.Jawed => AttackKind.Bite, _ => AttackKind.Butt };
+        var (duration, hit) = kind switch { AttackKind.Threat => (4.0f, 0.24f), AttackKind.Lash => (1.7f * quick, 0.48f), AttackKind.Slash => (1.4f * quick, 0.46f), AttackKind.Strike => (1.5f * quick, 0.44f), AttackKind.Swipe => (1.4f * quick, 0.46f), AttackKind.Snap => (2.4f * quick, 0.30f), _ => (1.5f * quick, 0.42f) };
+        return Sample(a, "Attack", duration, 0, Soft(duration, kind switch { AttackKind.Threat => Swell, AttackKind.Lash => a.Ray ? Sting : Slap, AttackKind.Slash => Slash, AttackKind.Strike => t => Strike(a, t), AttackKind.Swipe => t => Swat(a, t), AttackKind.Snap => t => GrabAndRoll(a, t), _ => Lunge }), loops: false, rate: 60) with { Contact = duration * hit };
 
         // Coils up, shoots ahead, and shakes what it caught.
         Pose Lunge(float t)
@@ -383,10 +389,15 @@ public static partial class Motion
             if (name == "Jaw") return Turn(s.Jaw, 0);
             if (name is "Rod" or "Lamp") return Turn(s.Lamp * 1.2f, s.Lamp * 0.5f);
             bool fin = name.StartsWith("Fin"), hind = name.StartsWith("Hind");
-            if (!fin && !hind) return Quaternion.Identity;
-            int side = name[^1] == 'L' ? 1 : -1, bone = fin ? name[3] - '1' : name.Length > 5 ? 1 : 0;
-            var (up, back) = fin ? s.Fins(side, bone) : s.Hind(side, bone);
-            return Quaternion.CreateFromAxisAngle(Vector3.UnitY, back * side) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, up * side);
+            bool paddle = name.StartsWith("Paddle");
+            if (!fin && !hind && !paddle) return Quaternion.Identity;
+            int side = name[^1] == 'L' ? 1 : -1, bone = fin ? name[3] - '1' : paddle ? name[6] - '1' : name.Length > 5 ? 1 : 0;
+            var (up, back) = fin ? s.Fins(side, bone) : paddle ? (s.Hind ?? s.Fins)(side, bone) : s.Hind?.Invoke(side, bone) ?? default;
+            var turn = Quaternion.CreateFromAxisAngle(Vector3.UnitY, back * side) * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, up * side);
+            float feather = bone > 0 || hind ? 0 : fin ? s.Feather(side) : s.HindFeather(side);
+            if (feather == 0) return turn;
+            var axis = (fin ? a.FinFrame : a.HindFrame).Out;
+            return turn * Quaternion.CreateFromAxisAngle(axis with { X = axis.X * side }, feather * side);
         }
     }
 }

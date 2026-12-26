@@ -66,6 +66,18 @@ internal static class FishParameters
         new("TailFork", "Tail fork", "Fins", 0, 1, 0.01f, 0.05f, Fish),
         new("TailLobe", "Upper lobe", "Fins", -0.6f, 0.6f, 0.01f, 0.05f, Fish),
 
+        new("SeaNeck", "Neck ends at", "Sea reptile", 0, 0.62f, 0.01f, 0, Fish),
+        new("SeaNeckThickness", "Neck thickness", "Sea reptile", 0.025f, 0.3f, 0.005f, 0.06f, Fish),
+        new("SeaHeadHeight", "Head height", "Sea reptile", 0.05f, 0.6f, 0.01f, 0.05f, Fish),
+        new("HindFin", "Hind flippers", "Sea reptile", 0, 1.2f, 0.01f, 0.05f, Fish),
+        new("HindFinWidth", "Hind flipper width", "Sea reptile", 0.04f, 0.6f, 0.01f, 0.05f, Fish),
+        new("HindPlace", "Hind flipper place", "Sea reptile", 0.45f, 0.92f, 0.01f, 0, Fish),
+        new("Rowing", "Swims with flippers", "Sea reptile", 0, 1, 0.01f, 0, Fish),
+        new("TeethOut", "Teeth show", "Sea reptile", 0, 1, 0.01f, 0, Fish),
+        new("SeaBeak", "Hooked beak", "Sea reptile", 0, 1, 0.01f, 0.05f, Fish),
+        new("Shell", "Shell", "Sea reptile", 0, 1.3f, 0.01f, 0.03f, Fish),
+        new("ShellPlates", "Shell plates", "Sea reptile", 0, 1, 0.01f, 0, Fish),
+
         new("SealUpright", "Sits up", "Seal", 0, 1, 0.01f, 0.03f, Seal),
         new("HeadHeight", "Head height", "Seal", 0, 0.3f, 0.01f, 0.05f, Seal),
         new("Whiskers", "Whiskers", "Seal", 0, 1, 0.01f, 0.08f, Seal),
@@ -98,6 +110,13 @@ internal static class FishParameters
         // Whatever the sliders say, the parts have to fit on each other.
         if (r.Disc > 0.02f) r.Disc = MathF.Max(r.Disc, r.ChestWidth * 0.5f + 0.15f);
         if (seal) r.HeadHeight = MathF.Max(r.HeadHeight, r.TuskLength + 0.07f - r.NeckThickness + r.HeadSize * 0.15f + r.MuzzleThickness * 0.3f);
+        if (r.SeaNeck > 0.01f)
+        {
+            r.SeaNeck = MathF.Max(r.SeaNeck, MathF.Min(r.HeadSize / 2, 0.42f) + 0.04f); // a big head must not swallow it
+            r.SeaNeckThickness = MathF.Min(r.SeaNeckThickness, r.ChestDepth * 0.45f);
+            r.Deepest = MathF.Max(r.Deepest, r.SeaNeck + 0.10f);
+            r.HindPlace = MathF.Max(r.HindPlace, r.SeaNeck + 0.20f);
+        }
         r.Stalk = MathF.Min(r.Stalk, r.ChestDepth * 0.9f);
         r.DorsalBase = MathF.Min(r.DorsalBase, 2 * (0.98f - r.DorsalPlace));
 

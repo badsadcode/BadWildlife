@@ -121,7 +121,8 @@ public sealed class Coat
     {
         float u = Anatomy.SwimU(p.Z), radius = _a.SwimRadius(u), height = (p.Y - _a.SwimPoint(u).Y) / radius, mark = -1, pale = -1;
         if (Striped) mark = MathF.Cos(MathF.Tau * (2 * (u - _a.HeadU * 0.92f) / (_r.StripeSize * _spread) + 0.45f * _r.StripeWild * Noise(p * 4))) - 1 + 2 * _r.Stripes + Noise(p * new Vector3(5, 5, 11)) * 1.2f * _r.StripeWild - 3 * Smooth(1, 1.04f, u) - 3 * Smooth(_a.HeadU * 0.62f, _a.HeadU * 0.42f, u);
-        else if (Netted || Spotted || _r.Patches > 0.01f)
+        if (Striped && _r.HindFin > 0.02f) mark -= 3 * Smooth(0.05f, -0.55f, height); // a sea reptile's end on its flanks
+        else if (!Striped && (Netted || Spotted || _r.Patches > 0.01f))
         {
             mark = Common(p, parts, 0, right);
             if (Spotted) mark -= 1.5f * _r.SpotsHigh * Smooth(0.1f, -0.35f, height);
@@ -143,9 +144,11 @@ public sealed class Coat
     private Vector3 SwimSkin(Vector3 p, Vector3 n, ReadOnlySpan<float> parts, bool? inside, bool border, bool right)
     {
         float u = Anatomy.SwimU(p.Z), radius = _a.SwimRadius(u), height = (p.Y - _a.SwimPoint(u).Y) / radius;
+        if (_r.HindFin > 0.02f && p.Z > 0.97f) height = (p.Y - _a.Gape.Lip) / MathF.Max(0.01f, _r.MuzzleThickness); // the beak
         float up = _a.Ray ? n.Y : (height * 0.6f + n.Y * 0.4f);
         var c = Vector3.Lerp(_coat, _back, Smooth(1.0f - 1.5f * _r.BackStripe, 1.35f - 1.5f * _r.BackStripe, up));
         if (_r.FaceMask > 0) c = Vector3.Lerp(c, _muzzle, Smooth(_r.FaceMask * 1.25f * _a.HeadU + 0.02f, _r.FaceMask * 1.25f * _a.HeadU - 0.02f, u));
+        if (_r.SeaBeak > 0.01f) c = Vector3.Lerp(c, Horn, Smooth(0.44f, 0.36f, u / _a.HeadU + 0.22f * MathF.Max(0, height + 0.1f)) * MathF.Min(1, _r.SeaBeak * 2));
         if (_r.Saddle > 0.01f)
         {
             float behind = _r.DorsalPlace + _r.DorsalBase / 2;

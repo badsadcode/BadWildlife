@@ -539,6 +539,26 @@ public sealed class AnimalRecipe
     public float TailFork { get; set; } = 0.5f;
     /// <summary>How much longer the upper half of the tail fin is than the lower one.</summary>
     public float TailLobe { get; set; }
+
+    // Sea reptiles: fish with four flippers, and some with a neck or a shell.
+    /// <summary>Where along the body a neck ends that is thinner than the head and the trunk; no such neck if 0.</summary>
+    public float SeaNeck { get; set; }
+    /// <summary>Half as thick as this neck, and the height of the head in front of it.</summary>
+    public float SeaNeckThickness { get; set; } = 0.06f;
+    public float SeaHeadHeight { get; set; } = 0.14f;
+    /// <summary>Length of the hind flippers, their width, and where they sit along the body.</summary>
+    public float HindFin { get; set; }
+    public float HindFinWidth { get; set; } = 0.15f;
+    public float HindPlace { get; set; } = 0.62f;
+    /// <summary>How much of the swimming the flippers do: 0 leaves it to the tail, 1 is flying under water with a stiff trunk.</summary>
+    public float Rowing { get; set; }
+    /// <summary>Teeth that stay outside when the mouth closes.</summary>
+    public float TeethOut { get; set; }
+    /// <summary>A turtle's horny beak with a hook.</summary>
+    public float SeaBeak { get; set; }
+    /// <summary>Size of the shell relative to the trunk; and from leather with ridges at 0 to separate plates at 1.</summary>
+    public float Shell { get; set; }
+    public float ShellPlates { get; set; } = 1;
     /// <summary>The tail fin lies flat and beats up and down, as a whale's.</summary>
     public bool Flukes { get; set; }
     /// <summary>Jumps out of the water.</summary>

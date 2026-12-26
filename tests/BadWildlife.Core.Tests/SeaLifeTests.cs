@@ -32,12 +32,12 @@ public class SeaLifeTests
     public void FishMovementsLoopWithoutJumps(string species)
     {
         var animal = Animal.Generate(Species.Get(species));
-        Assert.Equal(["Idle", "Swim", "Dash", "Eat", "Look", "Attack", .. animal.Individual.Leaps ? ["Leap"] : Array.Empty<string>(), .. animal.Individual.Flops ? ["Flop"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
+        Assert.Equal(["Idle", "Swim", "Dash", "Eat", "Look", "Attack", .. animal.Individual.HindFin > 0 && animal.Individual.Teeth > 0.01f ? ["Roar"] : Array.Empty<string>(), .. animal.Individual.Leaps ? ["Leap"] : Array.Empty<string>(), .. animal.Individual.Flops ? ["Flop"] : Array.Empty<string>(), "Death"], animal.Clips.Select(c => c.Name));
         Assert.True(Clip(animal, "Dash").Speed > Clip(animal, "Swim").Speed * 2);
         foreach (var clip in animal.Clips)
         {
             Assert.Contains(clip.Name, Motion.ClipNames);
-            Assert.Equal(clip.Name is not ("Death" or "Attack" or "Leap"), clip.Loops);
+            Assert.Equal(clip.Name is not ("Death" or "Attack" or "Leap" or "Roar"), clip.Loops);
             Assert.Equal(clip.Loops, ReferenceEquals(clip.Frames[0], clip.Frames[^1]));
             for (int f = 1; f < clip.Frames.Count; f++)
                 for (int b = 0; b < animal.Anatomy.Bones.Count; b++)
@@ -68,6 +68,7 @@ public class SeaLifeTests
         var beat = high - low;
         float size = animal.Individual.Size;
         if (a.Ray) Assert.True(wingHigh.Y - wingLow.Y > 0.06f * size);
+        else if (animal.Individual.Rowing > 0.5f) return; // see SeaReptileTests
         else if (animal.Individual.Flukes) Assert.True(beat.Y > 0.08f * size && beat.X < 0.01f * size, $"{beat / size}");
         else Assert.True(beat.X > 0.08f * size && beat.Y < 0.04f * size, $"{beat / size}");
     }
